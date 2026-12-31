@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "task_id": "W8-1",
+  "phase": "W8",
+  "mode": "implement",
+  "title": "Wine nulldrv desktop and win32u input over the Android surface bridge",
+  "objective": "Compose real Wine GDI windows, forward throttled frames without interrupting Vulkan, and deliver mouse and keyboard events on Wine threads.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "tasks/active/W8-1.json",
+      "tasks/reports/W8-1.gates.json",
+      "tasks/reports/W8-1.result.json",
+      "tasks/reports/W8-1.audit.json",
+      "crates/runtime-core/native/build_w8_1_apk.sh",
+      "crates/runtime-core/native/build_w7_2c_apk.sh",
+      "crates/runtime-core/native/w8_1_win32u.sh",
+      "crates/runtime-core/native/w8_1_win32u.patch",
+      "crates/runtime-core/native/w8_1_win32u.h",
+      "crates/runtime-core/native/w8_1_host_test.c",
+      "crates/runtime-core/native/w8_1_live.sh",
+      "crates/runtime-core/native/w7_2a_launcher_jni.c",
+      "crates/runtime-core/native/w7_2a_launcher_jni.h",
+      "crates/runtime-core/native/w7_2a_surface_bridge.c",
+      "crates/runtime-core/native/w7_2b_input.c",
+      "crates/runtime-core/native/w7_2b_input.h",
+      "crates/runtime-core/native/w7_2c_host_test.c",
+      "android/w7_2a_launcher/AndroidManifest.xml",
+      "android/w7_2a_launcher/test/W72cJvmTest.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/GameSurfaceActivity.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/LauncherBridge.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/TouchOverlayView.java"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "docs/**",
+      "AGENTS.md",
+      "Cargo.toml",
+      "Cargo.lock",
+      "**/Cargo.toml",
+      "**/Cargo.lock",
+      "scripts/gates/**",
+      "tests/**",
+      "crates/abi-defs/**",
+      "tasks/done/**",
+      "tasks/reports/W5*",
+      "tasks/reports/W6*",
+      "tasks/reports/W7*"
+    ],
+    "max_diff_lines": 4500,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "Local W6-2 Bionic Wine staging",
+    "W7-2c Android launcher and W7 audits",
+    "RMX5051"
+  ],
+  "deliverables": [
+    "Offline win32u-only patch and 0.8.1 APK builder",
+    "GDI SHM publisher and Win32 input consumer",
+    "Host and live checks",
+    "tasks/reports/W8-1.result.json"
+  ],
+  "acceptance_gates": [
+    "G0-G9; G9 reserved for independent review",
+    "cargo fmt --all -- --check",
+    "cargo test --workspace --offline --locked",
+    "Host ASan+UBSan+LSan and TSan W8-1/W7-2c/W7-1/W6-2; JVM tests",
+    "G2 --require-scan, G3 historical SHA-256, ELF and APK checks",
+    "RMX5051 visible Wine desktop, D: link, acknowledged and visually effective input, DX11 SGSR 1 HQ relaunch, W^X and cleanup"
+  ],
+  "handoff": "Leave uncommitted for independent G9. Do not edit historical reports or commit binaries.",
+  "rollback_policy": "Revert only W8-1 source edits and remove generated W8 staging output; retain the W6-2 baseline."
+}

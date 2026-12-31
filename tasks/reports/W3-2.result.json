@@ -1,0 +1,159 @@
+{
+  "task_id": "W3-2",
+  "mode": "implement",
+  "base_commit": "6af14f2a502eaf5d08b874133e7cf6e6fc212808",
+  "status": "awaiting_re_audit",
+  "facts": {
+    "w3_1_commit": {
+      "hash": "6af14f2a502eaf5d08b874133e7cf6e6fc212808",
+      "subject": "W3-1: add aotmap v1.1 compact codec and async-signal-safe fault reconstruction",
+      "files_committed": 15,
+      "git_remote_v": ""
+    },
+    "modified_and_created_files": {
+      "modified": [
+        "crates/aot-compiler/src/pe_compile.rs",
+        "crates/aot-compiler/tests/aotmap_v1_1.rs"
+      ],
+      "created": [
+        "crates/runtime-core/native/w3_2_seh.h",
+        "crates/runtime-core/native/w3_2_seh.c",
+        "crates/runtime-core/native/w3_2_trampoline.S",
+        "crates/runtime-core/native/w3_2_runner.c",
+        "crates/runtime-core/native/build_w3_2_runner.sh",
+        "tasks/active/W3-2.json",
+        "tasks/reports/W3-2.gates.json",
+        "tasks/reports/W3-2.result.json"
+      ]
+    },
+    "audit_findings_resolved": {
+      "W3-2-F1": "Closed: added ceiling_x29 bound and expected_ret_va==0 rejection in unwind_native_frames_to_ret_va() (non-zero AOTX_W3_2_ROOT_RET_VA=0xDEAD000000000F00 in enter_aot/reset_guest_ctx); Case C and NtContinue stop cleanly at sentinel_ret_va via aotx_w3_2_rev_abort_return when active rev_stack depth > 0 instead of walking past ceiling_x29 across native C frames.",
+      "W3-2-F2": "Closed: TrapKind::Rmw (safepoint_kind==2) with changed_mask!=0 routes to Stage 1 fallback (never commits stale x23); 0x03/0x2B/0x3B include dst reg in full_gpr_mask and update saved_x21 at exact operand width; 0x88 with rex==0 and reg>=4 decodes AH/CH/DH/BH as bits [15:8] of RAX..RBX (0..3) instead of RSP..RDI.",
+      "W3-2-F3": "Closed: aotx_w3_2_virtual_unwind() extracts EHANDLER/UHANDLER and primary EstablisherFrame across UNW_FLAG_CHAININFO chains while keeping depth limit 16 and cycle detection.",
+      "W3-2-F4": "Closed: propagated is_return_pc and is_mach_frame_out from aotx_w3_2_virtual_unwind(); RaiseException subtracts 1 on frame 0/step 0 (catching calls at EndRva/EndAddress), and UWOP_PUSH_MACHFRAME suppresses -1 on the following frame (preserving ControlPc==BeginAddress).",
+      "W3-2-F5": "Closed: verified x17 (Aux) is never live at any hardware may_trap site while x16 (Tmp) is live on SETcc [mem] and STMXCSR [mem]; w3_2_sig_handler saves uc->regs[16] and aotx_w3_2_resume_fault_pc() restores x16 and branches via x17.",
+      "W3-2-F6": "Closed: 0x66 0xC7 (non-REX.W) sets imm_bytes=2 and requires modrm.reg==0; 0x0F 0x28/0x29 (and packed 0x58/0x59/0x5C/0x5E) recheck (new_x24 & 15)==0 and refuse unaligned remap with STATUS_DATATYPE_MISALIGNMENT + Stage 1 fallback.",
+      "W3-2-F7": "Closed: finish_continue_execution() rejects EXCEPTION_NONCONTINUABLE (0x1) with STATUS_NONCONTINUABLE_EXCEPTION (0xC0000025); ExceptionCollidedUnwind (3) re-reads updated DISPATCHER_CONTEXT (ContextRecord/ControlPc) with loop cap 16.",
+      "W3-2-F8": "Deferred (low, intentionally untouched in crates/aot-compiler/src/pe_compile.rs): unexported leaf .xdata handler_rva without its own .pdata entry is not auto-inserted into starts; v1.0 (entry_flags==0) and verify_map.rs are unaffected."
+    },
+    "seh_contract_verified": {
+      "win64_context_layout": "sizeof == 1232 (0x4D0), align == 16; _Static_assert verified P1Home=0x00, P6Home=0x28, ContextFlags=0x30, MxCsr=0x34, EFlags=0x44, Rax=0x78, Rsp=0x98, R15=0xF0, Rip=0xF8, Xmm0=0x1A0, Xmm15=0x290",
+      "exception_record_layout": "sizeof == 152 (0x98), ExceptionAddress=0x10, NumberParameters=0x18, ExceptionInformation=0x20",
+      "dispatcher_context_layout": "sizeof == 80 (0x50), EstablisherFrame=0x18, HandlerData=0x38",
+      "reuses_w3_1_object": "Links directly with target/native-arm64/w3_1_fault_recon.o for async-signal-safe aotx_w3_1_reconstruct_from_sig / soft_trap / MXCSR / EFLAGS"
+    },
+    "seh_probe_artifacts": {
+      "pe_path": "target/w32/seh_probe.exe",
+      "pe_bytes": 10240,
+      "pe_sha256": "9f8f5f03d00e8e3a3688c920fb0aa2968c3f8f92ff6aec1b0466a19f6437c9f1",
+      "aot_path": "target/w32/seh_probe.aot",
+      "aot_bytes": 65536,
+      "aot_sha256": "74d5ab7d894c093c06e791d74f8cfb9995c7fb440438a8cae5147e780fb13cd9",
+      "compile_stats": {
+        "lifted": 62,
+        "deopt": 0,
+        "l1_sites": 55,
+        "bound_iat_sites": 12,
+        "format_variant": "v1.1",
+        "safepoints": 631,
+        "fn_dir_bytes": 1984,
+        "safepoint_pool_size": 3443,
+        "loc_pool_size": 67,
+        "flags_pool_size": 16,
+        "unwind_pool_size": 7,
+        "metadata_bytes": 5517,
+        "code_bytes_unpadded": 36184,
+        "metadata_to_code_pct": 15.2,
+        "entry_flags_counts": {
+          "has_guest_pdata": 62,
+          "rev_thunk_entry": 54
+        }
+      }
+    },
+    "rmx5051_w3_2_live": {
+      "device": "RMX5051 (ANDROID_SERIAL=<device-serial>)",
+      "exit_code": 0,
+      "json": {
+        "all_ok": true,
+        "context_sizeof": 1232,
+        "veh_order_remove_ok": true,
+        "veh_page_guard_ok": true,
+        "w3_0_n1_stale_x24_ok": true,
+        "veh_rip_redirect_loop_ok": true,
+        "redirect_loop_sp_delta": 0,
+        "midfunc_stage1_ok": true,
+        "seh_segv_multiframe_finally_ok": true,
+        "seh_div0_multiframe_finally_ok": true,
+        "seh_raise_params_finally_ok": true,
+        "callee_saved_all_ok": true,
+        "nt_continue_ok": true,
+        "rev_thunk_caught_ok": true,
+        "rev_thunk_boundary_stop_ok": true,
+        "nested_exc_depth2_ok": true,
+        "nested_peak_depth": 2,
+        "recursion_cap_depth8_ok": true,
+        "unhandled_exc_ok": true,
+        "chaininfo_cycle_depth17_ok": true,
+        "f1_ceiling_ok": true,
+        "f2_w3_0_n1_ok": true,
+        "f3_chaininfo_ok": true,
+        "f4_controlpc_ok": true,
+        "f5_x16_resume_ok": true,
+        "f6_c7_movaps_ok": true,
+        "f7_noncont_collided_ok": true,
+        "rwxp_count": 0
+      },
+      "device_tmp_leftover_count": 0
+    },
+    "g2_abi_scan": {
+      "w3_1_fault_recon_o_instructions": 1781,
+      "w3_2_emitted_check_o_instructions": 12288,
+      "w3_2_runner_instructions": 9026,
+      "w3_2_seh_o_instructions": 4327,
+      "w3_2_trampoline_o_instructions": 479,
+      "wx_source_files_scanned": 79,
+      "x18_violations": 0
+    },
+    "g3_determinism": {
+      "artifact": "seh_probe.aot",
+      "runs": 2,
+      "sha256": "74d5ab7d894c093c06e791d74f8cfb9995c7fb440438a8cae5147e780fb13cd9",
+      "status": "PASS"
+    }
+  },
+  "commands": [
+    {
+      "cmd": "bash crates/runtime-core/native/build_w3_2_runner.sh --pe && target/debug/recomp-cli compile target/w32/seh_probe.exe -o target/w32/seh_probe.aot --preserve-flags --flagm --flagm2 --compact-map --stats-json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w3_2_runner.sh && bash crates/runtime-core/native/build_w3_2_runner.sh --emitted target/w32/seh_probe.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/g2_abi_audit.sh --require-scan --scan target/native-arm64/w3_1_fault_recon.o --scan target/native-arm64/w3_2_seh.o --scan target/native-arm64/w3_2_trampoline.o --scan target/native-arm64/w3_2_runner --scan target/native-arm64/w3_2_emitted_check.o",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/g3_determinism.sh --command '\"$REPO_ROOT/target/debug/recomp-cli\" compile \"$REPO_ROOT/target/w32/seh_probe.exe\" -o \"$ARTIFACT\" --preserve-flags --flagm --flagm2 --compact-map >/dev/null' --artifact seh_probe.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w3_2_runner.sh --live target/w32/seh_probe.aot target/w32/seh_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash scripts/gates/run_all.sh tasks/active/W3-2.json --report tasks/reports/W3-2.gates.json",
+      "exit_code": 1,
+      "note": "G0-G8 PASS; G9 FAIL expected until independent re-auditor overwrites stale tasks/reports/W3-2.audit.json"
+    }
+  ],
+  "skips": [],
+  "hypotheses_and_limitations": [
+    "Single-threaded W3-2 VEH list, exception depth slots, and NtContinue transfer buffer; multi-threaded TLS/lock-free VEH registration and per-thread SEH state are deferred to W4.",
+    "Mid-function CONTEXT.Rip redirects and unsafe W3-0-N1 cases cleanly stop via Stage 1 fallback marker until the Stage 1 JIT/interpreter executes arbitrary mid-function guest RIPs in W4.",
+    "Reverse-thunk boundary unwinding terminates cleanly at sentinel_ret_va with STATUS_UNWIND_CONSOLIDATE after running inner __finally handlers so native C frames are never bypassed.",
+    "W3-2-F8 (low): unexported leaf .xdata handler_rva without its own .pdata entry is intentionally left unchanged in pe_compile.rs for W3-2.",
+    "Full acceptance requires an independent read_only_audit pass to regenerate tasks/reports/W3-2.audit.json and clear G9."
+  ]
+}

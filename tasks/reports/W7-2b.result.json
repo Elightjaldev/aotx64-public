@@ -1,0 +1,88 @@
+{
+  "task_id": "W7-2b",
+  "mode": "implement",
+  "base_commit": "526b26ea0e8acc487401ec71b371499158894371",
+  "status": "remediated_pending_independent_reaudit",
+  "prior_failures": [
+    "Pre-remediation G9 audit (tasks/reports/W7-2b.audit.json) reported 4 HIGH and 4 MEDIUM findings (verdict BLOCK); all 8 findings remediated without modifying W7-2b.audit.json.",
+    "Initial host ASan run of w7_2a_host_test failed at line 228 (IPC rollback) because non-contiguous inherited FDs > RLIMIT_NOFILE remained open from the IDE terminal; fixed in build_w7_2b_apk.sh by closing FDs >= 3 before execv. Final ASan, TSan, APK, and live RMX5051 runs exited 0."
+  ],
+  "skips": [
+    "Physical 16 KiB kernel: SKIP (RMX5051 runs 4096-byte pages); ELF LOAD 0x4000, zipalign -P 16 4, and host page-size alignment checks passed.",
+    "Physical USB/BT gamepad hardware and interactive SAF picker: SKIP (automated ADB test); host ASan/TSan tests cover XInput slots 0..3, physical auto-hide/override, and SHM seqlock/ring, and live RMX5051 verifies 1536 cross-process input events.",
+    "Live custom Turnip ICD rendering: SKIP on RMX5051 (Adreno 810 classified as non-Turnip -> AUTO selects System Vulkan); invalid Turnip probe fallback and ANativeWindow System Vulkan reinitialization verified live on RMX5051."
+  ],
+  "hypotheses_and_limitations": [
+    "G9 checks the unmodified pre-fix BLOCK audit report (tasks/reports/W7-2b.audit.json) and therefore fails as expected; independent re-audit is required before full acceptance.",
+    "Live RMX5051 measurements apply to bundled dx11_window_probe.exe (792x513 DX11 frame upscaled to 2800x1272); arbitrary commercial Win64 games remain untested.",
+    "Bundled dx11_window_probe.exe produces no audio; live cross-process SHM PCM delivery into AAudio LOW_LATENCY was verified via the explicit diagnostic PCM producer inside libaotx_surface_bridge.so on the Wine child process (bridge_pid=14220, pcm_frames_received=480, pcm_energy_q30=47196160). When Wine emits no PCM, AAudio outputs natural silence with zero synthetic tone generation.",
+    "Shared-memory input ring and seqlock mailbox are drained/exposed by libaotx_surface_bridge.so (sb_io_worker + weak aotx_wine_input_event hook + aotx_sb_read_input_mailbox); full Wine win32u/XInput DLL consumer hooks remain outside W7-2b scope."
+  ],
+  "commands": [
+    {"cmd": "cargo fmt --all -- --check && cargo test --workspace --offline --locked && cargo metadata --offline --locked --format-version 1", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w7_2b_apk.sh --host-asan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w7_2b_apk.sh --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w7_1_runner.sh --host-asan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w7_1_runner.sh --host-tsan", "exit_code": 0},
+    {"cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w7_2b_apk.sh --live", "exit_code": 0},
+    {"cmd": "bash scripts/gates/g3_determinism.sh + SHA-256 comparison of all 9 historical W7-2a baseline artifacts", "exit_code": 0},
+    {"cmd": "git diff --check && git remote -v && git status --short", "exit_code": 0},
+    {"cmd": "bash scripts/gates/run_all.sh tasks/active/W7-2b.json --report tasks/reports/W7-2b.gates.json", "exit_code": 1, "note": "G0-G8 PASS; G9 FAIL expected on unmodified pre-fix BLOCK audit"}
+  ],
+  "facts": {
+    "repo_hygiene": {"git_remote_empty": true, "git_diff_check_ok": true, "binary_files_in_git": 0, "uncommitted": true},
+    "rust": {"fmt_check": "PASS", "workspace_tests_passed": 110, "failed": 0, "ignored": 0, "local_packages": 8, "external_packages": 0, "abi_v1_sizes": ["AotHeaderV1=0x100", "FnDirEntryV1=0x20", "ThreadContext=0x340"]},
+    "host_sanitizers": {
+      "w7_2b_asan": {"status": "PASS", "w7_2b_input_drain_ok": true, "w7_2b_input_shm_seqlock_ok": true, "w7_2b_upscaler_fence_guard_ok": true, "w7_2b_audio_shm_pcm_ok": true, "w7_2b_audio_reconnect_ok": true, "w7_2b_upscaler_swapchain_recovery_ok": true, "w7_2b_driver_window_reinit_ok": true, "w7_2b_audio_ring_ok": true, "w7_2b_driver_fallback_ok": true, "w7_2b_input_ok": true, "w7_2b_metrics_ok": true, "w7_2a_cache_ok": true, "w7_2a_hwcap_sha256_mismatch_ok": true, "w7_2a_surface_lifecycle_ok": true, "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "w7_2b_tsan": {"status": "PASS", "w7_2b_input_drain_ok": true, "w7_2b_input_shm_seqlock_ok": true, "w7_2b_upscaler_fence_guard_ok": true, "w7_2b_audio_shm_pcm_ok": true, "w7_2b_audio_reconnect_ok": true, "w7_2b_upscaler_swapchain_recovery_ok": true, "w7_2b_driver_window_reinit_ok": true, "w7_2b_audio_ring_ok": true, "w7_2b_driver_fallback_ok": true, "w7_2b_input_ok": true, "w7_2b_metrics_ok": true, "w7_2a_cache_ok": true, "w7_2a_hwcap_sha256_mismatch_ok": true, "w7_2a_surface_lifecycle_ok": true, "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "w6_2_asan": {"status": "PASS", "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "w6_2_tsan": {"status": "PASS", "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "w7_1_asan": {"status": "PASS", "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "w7_1_tsan": {"status": "PASS", "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0}
+    },
+    "apk_elf_g2_g3": {
+      "apk_path": "target/w72b/aotx64-launcher-debug.apk",
+      "apk_bytes": 42008407,
+      "apk_sha256": "73b4e6608da97ab6f072354e5d13f353f92608a834367ad812b97de355c8ab64",
+      "permissions_count": 0,
+      "game_surface_exported": false,
+      "zipalign_16k_ok": true,
+      "apksigner_v3_ok": true,
+      "packaged_arm64_so_count": 37,
+      "elf_audit": {"sos": 4, "objs": 22, "load_align": "0x4000", "gnu_stack": "RW", "dt_needed_subset_libc_libdl": true, "emutls_refs": 0},
+      "g2_abi_audit": {"self_test": "PASS", "wx_sources_scanned": 145, "arm64_objects_scanned": 26, "arm64_insns_scanned": 140550, "x18_w18_violations": 0},
+      "g3_historical_sha256_preserved_count": 9
+    },
+    "device_live_rmx5051": {
+      "device": "RMX5051 (serial <device-serial>, Android 15 / API 35, Adreno (TM) 810, host_page_size=4096)",
+      "telemetry_artifact": "target/w72b/live_telemetry.json",
+      "selinux": {"untrusted_app_ok": true, "ctx": "u:r:untrusted_app:s0:c201,c257,c512,c768", "avc_denial_count": 0, "fatal_crash": false},
+      "aaudio_and_shm_pcm": {"w7_2b_aaudio_live_ok": true, "aaudio_loaded": true, "aaudio_low_latency": true, "sample_rate": 48000, "callbacks": 5359, "w7_2b_audio_shm_pcm_ok": true, "pcm_frames_received": 480, "pcm_energy_q30": 47196160, "bridge_pid": 14220},
+      "vulkan_driver": {"vendor_id": "0x5143", "device_id": "0x44010000", "device_name": "Adreno (TM) 810", "active_driver": "system", "w7_2b_driver_fallback_ok": true, "w7_2b_driver_window_reinit_ok": true},
+      "upscaler_5_modes": {
+        "0_Off": {"frames": 57, "pass_p50_ms": 14.407, "pass_p99_ms": 28.398, "screencap_ok": true},
+        "1_SGSR1": {"frames": 63, "pass_p50_ms": 7.072, "pass_p99_ms": 7.568, "screencap_ok": true},
+        "2_SGSR1_HQ": {"frames": 69, "pass_p50_ms": 8.447, "pass_p99_ms": 8.603, "screencap_ok": true},
+        "3_NIS": {"frames": 75, "pass_p50_ms": 6.325, "pass_p99_ms": 6.972, "screencap_ok": true},
+        "4_Integer": {"frames": 84, "pass_p50_ms": 2.222, "pass_p99_ms": 9.4, "screencap_ok": true}
+      },
+      "metrics_and_thermal": {"fps": 62.24, "p50_ms": 16.362, "p99_ms": 57.911, "avg_ms": 16.068, "low_1pct_fps": 17.27, "low_01pct_fps": 17.27, "thermal_headroom": 0.069, "cpu_freq_khz": [1344000, 633600, 633600], "frame_ms_x10_count": 49},
+      "input_ipc": {"input_preset": 3, "mouse_mode": 0, "input_enqueued": 1536, "input_received": 1536, "input_dropped": 0, "input_types": 98, "w7_2b_input_drain_ok": true},
+      "lifecycle_and_wx": {"resize_buffers_ok": true, "pause_count": 1, "resume_count": 1, "relaunch_same_pid_ok": true, "pid": 14013, "session2_child_pid": 15371, "session2_frames": 23, "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0, "wine_maps_scan_ok": true, "wine_total_wx_count": 0},
+      "cleanup_verified": {"pm_path_empty": true, "wineserver_running": 0, "remaining_aotx_tmp_dirs": 0}
+    },
+    "audit_remediation": [
+      {"id": "HIGH-1", "status": "fixed_pending_independent_review", "evidence": "Continuous SHM input ring consumer (sb_io_worker in w7_2a_surface_bridge.c) drains events from launcher JNI; host ASan/TSan and live RMX5051 verified 1536 events (>2x 512) with input_dropped=0, input_received=1536, w7_2b_input_drain_ok=true."},
+      {"id": "HIGH-2", "status": "fixed_pending_independent_review", "evidence": "Atomic seqlock (_Atomic uint32_t seq + atomic words) protects SHM input snapshot and atomic acquire/release head/tail protects SHM event ring; 50k-iteration multithreaded ASan/TSan test passes with 0 races (w7_2b_input_shm_seqlock_ok=true)."},
+      {"id": "HIGH-3", "status": "fixed_pending_independent_review", "evidence": "wait_frame() checks vkWaitForFences strictly: VK_TIMEOUT increments fence_timeout_count and returns -EAGAIN without vkResetFences or GPU resource reuse; VK_ERROR_DEVICE_LOST sets reset_required; covered by test_vk_faults (w7_2b_upscaler_fence_guard_ok=true)."},
+      {"id": "HIGH-4", "status": "fixed_pending_independent_review", "evidence": "Removed zero-amplitude test tone from JNI; added cross-process lock-free SPSC SHM PCM buffer (aotx_pcm_shm_t, 48kHz stereo, acquire/release) published via aotx_sb_publish_pcm_f32 and consumed by AAudio callback; host ASan/TSan and live RMX5051 confirmed pcm_frames_received=480, pcm_energy_q30=47196160, w7_2b_audio_shm_pcm_ok=true."},
+      {"id": "MEDIUM-1", "status": "fixed_pending_independent_review", "evidence": "Separate reconnect_ok_count/reconnect_fail_count with stream_active=false and builder/stream cleanup on failure; onPause suppresses reconnect until onResume; destroy wakes pipe2 and joins worker before closing FDs; covered under ASan/TSan (w7_2b_audio_reconnect_ok=true)."},
+      {"id": "MEDIUM-2", "status": "fixed_pending_independent_review", "evidence": "build_swapchain rolls back partial views/semaphores/framebuffers and clears swapchain=VK_NULL_HANDLE, swapchain_valid=false, sc_count=0 on failure so next present cleanly retries; covered by 5-phase test_vk_faults (w7_2b_upscaler_swapchain_recovery_ok=true)."},
+      {"id": "MEDIUM-3", "status": "fixed_pending_independent_review", "evidence": "GameSurfaceActivity calls releaseTouchInputs() -> TouchOverlayView.releaseAll() in surfaceDestroyed, onPause, and onDestroy alongside native aotx_w72b_input_release_all()."},
+      {"id": "MEDIUM-4", "status": "fixed_pending_independent_review", "evidence": "MainActivity -> GameSurfaceActivity -> JNI passes canonically validated filesDir/drivers/*.so before nativeSetSurface (rejected from external Intent); attach_window_locked_swap detaches failed Turnip context and reinitializes System Vulkan on the same ANativeWindow; verified in host ASan/TSan and live RMX5051 (w7_2b_driver_window_reinit_ok=true)."}
+    ],
+    "gates_summary": {"G0": "PASS", "G1": "PASS", "G2": "PASS", "G3": "PASS", "G4": "PASS", "G5": "PASS", "G6": "PASS", "G7": "PASS", "G8": "PASS", "G9": "FAIL (expected on unmodified pre-fix BLOCK audit)"}
+  }
+}

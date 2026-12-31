@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "task_id": "W0-1",
+  "phase": "W0",
+  "mode": "spec_amendment",
+  "title": "Первичная фиксация ABI v1 и каркас workspace aotx64",
+  "objective": "Заморозить контракты v1 и проверять размеры, выравнивание и каждое смещение при компиляции без внешних зависимостей.",
+  "frozen_contracts": [
+    "spec/invariants.md", "spec/abi_v1.md", "spec/aotmap_v1.md", "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "AGENTS.md", "Cargo.toml", "Cargo.lock", ".gitignore", "spec/**", "crates/**",
+      "scripts/gates/.gitkeep", "tests/**/.gitkeep", "tasks/**/.gitkeep",
+      "tasks/active/W0-1.json", "tasks/reports/W0-1.result.json"
+    ],
+    "forbidden_paths": ["docs/**", ".git/**"],
+    "max_diff_lines": 1200,
+    "allow_new_deps": false
+  },
+  "invariants_required": ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6", "INV-7", "INV-8"],
+  "inputs": ["Задание W0-1: ABI_VERSION = 1, раскладки ThreadContext, AotHeaderV1 и FnDirEntryV1"],
+  "deliverables": [
+    "Замороженные спецификации и схема задач draft 2020-12",
+    "AGENTS.md, структура каталогов и Rust workspace из восьми локальных крейтов",
+    "abi-defs с compile-time проверками и unit-тестами; recomp-cli --version и --abi-check",
+    "tasks/active/W0-1.json", "tasks/reports/W0-1.result.json"
+  ],
+  "acceptance_gates": [
+    "cargo fmt --all -- --check",
+    "cargo test --workspace",
+    "cargo clippy --workspace --all-targets -- -D warnings (при наличии Clippy)",
+    "cargo run -p cli -- --abi-check",
+    "Python json.load для схемы и задачи; при наличии jsonschema проверить схему и задачу по draft 2020-12",
+    "cargo check --workspace --target aarch64-linux-android (при установленном таргете)"
+  ],
+  "handoff": "Записать факты, статусы проверок и ограничения в tasks/reports/W0-1.result.json. Не подменять G0–G9 самопроверками W0-1.",
+  "rollback_policy": "При откате удалить только созданные W0-1 файлы после проверки отсутствия последующих изменений. Не затрагивать docs/ и чужие файлы."
+}

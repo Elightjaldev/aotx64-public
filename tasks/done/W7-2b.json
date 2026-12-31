@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "task_id": "W7-2b",
+  "phase": "W7",
+  "mode": "implement",
+  "title": "Playable Android vertical slice: AAudio, Vulkan 5-mode upscaler, driver policy, touch/mouse/XInput, and HUD metrics",
+  "objective": "Extend the W7-2a untrusted_app Android launcher into a playable vertical slice with lock-free AAudio low-latency playback and async disconnect recovery, Vulkan 5-mode fullscreen upscaling/presentation (Off, SGSR 1, SGSR 1 HQ, NIS, Integer), Vulkan driver manager with Adreno 810 System Vulkan AUTO policy and validated Turnip fallback, 3-mode touch/mouse and 4-slot XInput subsystem with touch overlay, and lock-free HUD frame-time metrics (FPS, 1%/0.1% lows, 64-point graph) with AThermal headroom and CPU cluster frequencies.",
+  "frozen_contracts": ["spec/invariants.md", "spec/abi_v1.md", "spec/aotmap_v1.md", "spec/json_task.schema.json"],
+  "scope": {
+    "allowed_paths": [
+      "tasks/active/W7-2b.json",
+      "tasks/reports/W7-2b.gates.json",
+      "tasks/reports/W7-2b.result.json",
+      "tasks/reports/W7-2b.audit.json",
+      "crates/runtime-core/native/w7_2a_launcher_jni.h",
+      "crates/runtime-core/native/w7_2a_launcher_jni.c",
+      "crates/runtime-core/native/w7_2a_surface_bridge.c",
+      "crates/runtime-core/native/w7_2b_audio.h",
+      "crates/runtime-core/native/w7_2b_audio.c",
+      "crates/runtime-core/native/w7_2b_driver.h",
+      "crates/runtime-core/native/w7_2b_driver.c",
+      "crates/runtime-core/native/w7_2b_upscaler.h",
+      "crates/runtime-core/native/w7_2b_upscaler.c",
+      "crates/runtime-core/native/w7_2b_input.h",
+      "crates/runtime-core/native/w7_2b_input.c",
+      "crates/runtime-core/native/w7_2b_metrics.h",
+      "crates/runtime-core/native/w7_2b_metrics.c",
+      "crates/runtime-core/native/w7_2b_host_test.c",
+      "crates/runtime-core/native/build_w7_2b_apk.sh",
+      "crates/runtime-core/native/shaders/w7_2b_fullscreen.vert",
+      "crates/runtime-core/native/shaders/w7_2b_bilinear.frag",
+      "crates/runtime-core/native/shaders/w7_2b_sgsr1.frag",
+      "crates/runtime-core/native/shaders/w7_2b_sgsr1_hq.frag",
+      "crates/runtime-core/native/shaders/w7_2b_nis.frag",
+      "crates/runtime-core/native/shaders/w7_2b_integer.frag",
+      "android/w7_2a_launcher/AndroidManifest.xml",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/LauncherBridge.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/GameSurfaceActivity.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/TouchOverlayView.java"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "docs/**",
+      "AGENTS.md",
+      "Cargo.toml",
+      "Cargo.lock",
+      "**/Cargo.toml",
+      "**/Cargo.lock",
+      "scripts/gates/**",
+      "tests/**",
+      "crates/abi-defs/**",
+      "tasks/done/**",
+      "tasks/reports/W5*",
+      "tasks/reports/W6*",
+      "tasks/reports/W7-1*",
+      "tasks/reports/W7-2a*"
+    ],
+    "allow_new_deps": false,
+    "max_diff_lines": 5000
+  },
+  "invariants_required": ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6", "INV-7", "INV-8"],
+  "inputs": [
+    "526b26ea0e8acc487401ec71b371499158894371",
+    "Local offline Android SDK API 35, Android NDK 26.3.11579264, glslc, W62 Wine/DXVK staging, and RMX5051."
+  ],
+  "deliverables": [
+    "AAudio dynamic low-latency audio module (w7_2b_audio.{h,c}) with lock-free SPSC ring and async pipe2 disconnect reconnect",
+    "Vulkan driver manager (w7_2b_driver.{h,c}), 6 GLSL shaders, and 5-mode Vulkan upscaler/presenter (w7_2b_upscaler.{h,c})",
+    "Touch/mouse/XInput input subsystem (w7_2b_input.{h,c}) and updated pure-Android-SDK launcher UI with TouchOverlayView",
+    "Lock-free HUD metrics ring with 1%/0.1% lows, AThermal headroom, and CPU cluster frequency telemetry (w7_2b_metrics.{h,c})",
+    "Integrated JNI/surface bridge, host ASan/TSan suite (w7_2b_host_test.c), offline build/live script (build_w7_2b_apk.sh), and verified W7-2b reports"
+  ],
+  "acceptance_gates": [
+    "cargo fmt --all -- --check and cargo test --workspace --offline --locked with zero external dependencies",
+    "Host ASan+UBSan+LSan and TSan clean across W7-2b, W6-2, and W7-1 runners",
+    "Offline APK build with zipalign -c -P 16 4, apksigner verify --verbose, G2 --require-scan, and ELF invariants (0 x18, 0 emutls, LOAD 0x4000, GNU_STACK RW, DT_NEEDED <= {libc.so, libdl.so})",
+    "Live RMX5051 verification of all 5 upscaler modes, live LOW_LATENCY AAudio, Adreno 810 driver fallback, input modes/XInput, HUD metrics/thermal headroom, 0 W+X, 0 AVC denials, and full device cleanup",
+    "G0-G8 PASS with diff_lines <= 5000; G9 SKIP pending_independent_audit"
+  ],
+  "handoff": "Leave W7-2b uncommitted at HEAD 526b26e for independent G9 audit.",
+  "rollback_policy": "Revert W7-2b working tree edits and untracked files relative to HEAD 526b26e."
+}

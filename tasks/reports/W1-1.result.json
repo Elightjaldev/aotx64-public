@@ -1,0 +1,147 @@
+{
+  "task_id": "W1-1",
+  "status": "completed_with_skips",
+  "base_commit": "0970ea03dc51a019b557b19e892c8f31be7e1ae9",
+  "facts": {
+    "git_remotes": [],
+    "new_dependencies": false,
+    "host": {
+      "arch": "x86_64",
+      "cc": "GCC 16.2.1",
+      "clang": "23.1.7"
+    },
+    "device": {
+      "model": "RMX5051",
+      "adb_state": "device",
+      "features_source": "adb shell grep -m1 Features /proc/cpuinfo",
+      "relevant_tokens": [
+        "flagm",
+        "flagm2",
+        "lrcpc",
+        "ilrcpc",
+        "asimd",
+        "aes"
+      ],
+      "lrcpc2": "ilrcpc (literal lrcpc2 token absent)",
+      "ndk": "26.3.11579264",
+      "cleanup_confirmed": true
+    },
+    "gates_report": "tasks/reports/W1-1.gates.json",
+    "checks": [
+      {
+        "command": "bash scripts/gates/run_all.sh tasks/active/W1-1.json --report tasks/reports/W1-1.gates.json",
+        "exit_code": 0,
+        "statuses": {
+          "G0": "PASS",
+          "G1": "PASS",
+          "G2": "SKIP",
+          "G3": "PASS"
+        }
+      },
+      {
+        "command": "bash scripts/gates/g2_abi_audit.sh --scan target/native-arm64/w1_runner.o --scan target/native-arm64/w1_runner --scan target/native-arm64/w1_emitted_check.o",
+        "status": "PASS",
+        "exit_code": 0,
+        "x18_w18_hits": 0,
+        "instructions": {
+          "w1_runner.o": 211,
+          "w1_runner": 619,
+          "w1_emitted_check.o": 18846
+        },
+        "dump": "394 ручных вектора в обоих режимах, число .inst совпало с числом дизассемблированных инструкций."
+      },
+      {
+        "command": "cargo test --workspace",
+        "exit_code": 0,
+        "passed": 33,
+        "failed": 0,
+        "ignored": 0,
+        "decoder_random_inputs": 5000
+      },
+      {
+        "command": "cargo test -p aot-compiler --test diff_w1 -- --nocapture",
+        "exit_code": 0,
+        "passed": 3,
+        "sha256": "Двойная компиляция всего корпуса, SHA-256 конкатенации ARM64 слов little-endian внутри каждого режима."
+      },
+      {
+        "command": "bash scripts/gates/g6_oracle_selftest.sh",
+        "exit_code": 0,
+        "status": "PASS: 2 matching runs"
+      },
+      {
+        "command": "grep -nRE '(unwrap|expect)[[:space:]]*\\(' crates/guest-ir/src",
+        "exit_code": 1,
+        "status": "PASS: совпадений нет"
+      },
+      {
+        "command": "bash -n crates/runtime-core/native/build_w1_runner.sh",
+        "exit_code": 0
+      },
+      {
+        "command": "git diff --check",
+        "exit_code": 0
+      }
+    ],
+    "live_diff": {
+      "command": "cargo run --release -p aot-compiler --bin w1_diff",
+      "exit_code": 0,
+      "seed": "0x8d4264a07e11503b",
+      "random_branches": 11593,
+      "random_program_instructions_including_ret": [
+        3,
+        16
+      ],
+      "comparison": "Все 16 GPR, включая RSP до завершающего RET, и CF/PF/AF/ZF/SF/OF. Хост исполняет исходные байты, начальный RSP временного стека передаётся ARM64 как x4. Для сравнения применяется динамическая маска w20 по реально выполненному ARM64 пути: AF после логики или ненулевого сдвига, OF при маскированном count > 1. При count=0 маска не меняется.",
+      "metric": "Статическое число инверсий в скомпилированном корпусе против одной инверсии на SUB/CMP/SBB. Не измерение времени и не динамический счётчик CPU. Живые флаги материализуются напрямую.",
+      "runs": [
+        {
+          "manual": 394,
+          "random": 10000,
+          "total": 10394,
+          "gpr_mismatches": 0,
+          "eflags_mismatches": 0,
+          "undefined_af_exits": 4764,
+          "undefined_of_exits": 1551,
+          "naive_cf_inversions": 16762,
+          "emitted_cf_inversions": 1658,
+          "saved_inversions": 15104,
+          "saved_percent": 90.109,
+          "lazy_flag_saves": 0,
+          "use_flagm": false,
+          "arm64_words": 769494,
+          "sha256": "9715f459e3b1b60a4f78bef0f03112cc5bcf1bf4b43d040f10489d9260386c7f"
+        },
+        {
+          "manual": 394,
+          "random": 10000,
+          "total": 10394,
+          "gpr_mismatches": 0,
+          "eflags_mismatches": 0,
+          "undefined_af_exits": 4764,
+          "undefined_of_exits": 1551,
+          "naive_cf_inversions": 16762,
+          "emitted_cf_inversions": 1658,
+          "saved_inversions": 15104,
+          "saved_percent": 90.109,
+          "lazy_flag_saves": 0,
+          "use_flagm": true,
+          "arm64_words": 766178,
+          "sha256": "400c11fc394f32735191b7dba7f4b2b8582643e8ef13afa34aaf733e006ec65a"
+        }
+      ],
+      "mre_files": []
+    }
+  },
+  "skips": {
+    "run_all.G2": "Замороженный run_all.sh не передаёт --scan, объекты в target/, а не в crates/runtime-core/. Явный G2 прошёл без SKIP.",
+    "jsonschema": "Пакет отсутствует. json.load и обязательные ключи задачи и scope проверены.",
+    "G4-G5,G8-G9": "Отдельных скриптов нет.",
+    "G7": "Не перезапускался в W1-1, вместо него отдельное живое сравнение W1 на RMX5051."
+  },
+  "limitations": [
+    "Регистровые сниппеты с локальными переходами. RET обозначает конец сниппета. Нет разыменований гостевой памяти и RIP-relative LEA.",
+    "Раннеры исполняют только доверенные тестовые программы, не являются песочницей. Генератор не создаёт циклов. Уменьшение MRE в живом прогоне не понадобилось."
+  ],
+  "hypotheses": []
+}

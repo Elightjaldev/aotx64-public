@@ -1,0 +1,591 @@
+{
+  "task_id": "W5-2c",
+  "mode": "implement",
+  "base_commit": "362fa359cc52535f90952906f31f95b81a3896ec",
+  "status": "offline_checks_passed_external_integration_skipped",
+  "full_acceptance": false,
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS",
+    "G4": "PASS",
+    "G5": "PASS",
+    "G6": "PASS",
+    "G7": "PASS",
+    "G8": "PASS",
+    "G9": "SKIP (deferred_to_wave_W5_audit)"
+  },
+  "facts": {
+    "scope": {
+      "manifest_at_gates": "tasks/active/W5-2c.json",
+      "handoff_manifest": "tasks/done/W5-2c.json",
+      "max_diff_lines": 5000,
+      "source_sha256": {
+        "crates/runtime-core/native/w5_2_wine_bridge.h": "9d19328c025c7172cafb00f7dc4f45dbb56d456a809ccfd6d52b4699cc607b5e",
+        "crates/runtime-core/native/w5_2_wine_bridge.c": "f8ca9ea16eccce3cb1750824c7522677ecec5a6323bbd8f64847ef5a35a27a3e",
+        "crates/runtime-core/native/w5_2_dx11_probe_src.c": "06c5c1221873edf22d1d0b826704ab34b01df656a25ec06e547e64ba466f38c1",
+        "crates/runtime-core/native/w5_2_dx11_dxbc.h": "31e9671d50fc805727e8fee5f83e5402cba335d7b75ee0d8864e01b2796e1f4e",
+        "crates/runtime-core/native/build_w5_2c_runner.sh": "bef51e79d4aa6822e0bae6a71b044a7f04826e4ec71dba480a221814ace798b7",
+        "tasks/active/W5-2c.json": "4e8265dfc24671e360a124c48ef29bc96a7060f7c7019dbb11c0067666c43d7b"
+      },
+      "diff_lines": 2475,
+      "paths": [
+        "crates/runtime-core/native/build_w5_2c_runner.sh",
+        "crates/runtime-core/native/w5_2_dx11_dxbc.h",
+        "crates/runtime-core/native/w5_2_dx11_probe_src.c",
+        "crates/runtime-core/native/w5_2_wine_bridge.c",
+        "crates/runtime-core/native/w5_2_wine_bridge.h",
+        "tasks/active/W5-2c.json",
+        "tasks/reports/W5-2c.gates.json",
+        "tasks/reports/W5-2c.result.json"
+      ],
+      "raw_G9": [
+        "SKIP G9 pending_independent_audit"
+      ]
+    },
+    "staging": {
+      "directory": "$HOME/aotx64_staging/w52",
+      "exists": false,
+      "files": [],
+      "ignored": [],
+      "selected": {},
+      "slots": {
+        "wine": "SKIP (wine_missing)",
+        "d3d11": "SKIP (d3d11_missing)",
+        "dxgi": "SKIP (dxgi_missing)",
+        "turnip": "SKIP (turnip_missing)",
+        "validation": "SKIP (validation_missing)",
+        "fex": "SKIP (fex_missing)",
+        "box64": "SKIP (box64_missing)",
+        "armor": "SKIP (armor_missing)"
+      },
+      "wine_dx11": "SKIP (wine_missing)"
+    },
+    "staging_diagnostics": "Directory absent. No external files, hence no per-file SHA-256, ELF dynamic sections, PE Machine or CHPE values. Nothing downloaded or added to staging.",
+    "artifacts": {
+      "target/w52c/dx11_window_probe.exe": {
+        "bytes": 20480,
+        "sha256": "4f59f90d38b17b35443f81e612f152ce5fa159d620a0b51d042ae39f68aa4fa4"
+      },
+      "target/w52c/dx11_window_probe.aot": {
+        "bytes": 32768,
+        "sha256": "3eb85503c8ca8ef4cc7fe81b7dcc84b9a7f697e77c95b2e5cf50c2dd6c489021"
+      },
+      "target/native-arm64/libaotx_w5_2_wine_bridge.so": {
+        "bytes": 44584,
+        "sha256": "df9a63484f770f752be635c27496d5e1950f4a12abb3df40a2129f8d64b87eef"
+      },
+      "target/native-arm64/w5_2c_runner": {
+        "bytes": 23224,
+        "sha256": "87b957b8a2a520b571c2935b9237c2fd9ff7c17cf91888bbc5990ab61715517f"
+      }
+    },
+    "pe": {
+      "machine": "0x8664",
+      "format": "PE32+",
+      "imports": [
+        "kernel32.dll",
+        "user32.dll",
+        "d3d11.dll"
+      ],
+      "base": "0x40000000",
+      "export": "probe_frame_budget @ 0x1000",
+      "warmup": 30,
+      "measured": 300
+    },
+    "dxbc": {
+      "vs_4_0": {
+        "length": 524,
+        "offset_in_pe": 8496,
+        "checksum": "8b0822e533caf930d16d898cc8f8fc00",
+        "chunks": [
+          "ISGN",
+          "OSGN",
+          "RDEF",
+          "SHDR",
+          "STAT"
+        ],
+        "sha256": "b792339ed75b4a8d1a4688f0ce2d3b830ac10e29bfd8deebe6370a64ca6a97c4"
+      },
+      "ps_4_0": {
+        "length": 444,
+        "offset_in_pe": 9024,
+        "checksum": "754b8c7e2ff87d61169420a81aa24aae",
+        "chunks": [
+          "ISGN",
+          "OSGN",
+          "RDEF",
+          "SHDR",
+          "STAT"
+        ],
+        "sha256": "9e8b40a5f63fa9636b82273dd53c75955b8f1dce4c97fb7d4b5e8f90657ca296"
+      }
+    },
+    "dxbc_checks": "PASS: checksum and SM4.0 structure for both shaders embedded byte-for-byte in the PE; truncations, single-bit changes in every byte, malformed chunks with recomputed hashes rejected.",
+    "aot": {
+      "stats": {
+        "lifted": 3,
+        "deopt": 2,
+        "l1_sites": 7,
+        "l1_hit_words": 6,
+        "bytes": 32768,
+        "bound_iat_sites": 0,
+        "format_variant": "v1.1",
+        "fn_dir_bytes": 160,
+        "safepoint_pool_size": 555,
+        "loc_pool_size": 67,
+        "flags_pool_size": 7,
+        "unwind_pool_size": 7,
+        "metadata_bytes": 796,
+        "code_bytes_unpadded": 6004,
+        "entry_flags_counts": {
+          "has_guest_pdata": 4,
+          "rev_thunk_entry": 1
+        }
+      },
+      "verify_map": {
+        "status": "PASS",
+        "functions": 5,
+        "code_bytes": 16384,
+        "safepoints": 98,
+        "states": 1,
+        "flags": 3,
+        "unwind": 1,
+        "format_variant": "v1.1",
+        "fn_dir_bytes": 160,
+        "safepoint_pool_size": 555,
+        "loc_pool_size": 67,
+        "flags_pool_size": 7,
+        "unwind_pool_size": 7,
+        "metadata_bytes": 796,
+        "entry_flags_counts": {
+          "has_guest_pdata": 4,
+          "rev_thunk_entry": 1
+        }
+      },
+      "G3": "/tmp/tmp.1t9oe7Mh8r/1/dx11_window_probe.aot: 3 lifted, 2 deopt\n/tmp/tmp.1t9oe7Mh8r/2/dx11_window_probe.aot: 3 lifted, 2 deopt\nPASS dx11_window_probe.aot: SHA-256 3eb85503c8ca8ef4cc7fe81b7dcc84b9a7f697e77c95b2e5cf50c2dd6c489021 (2 runs)"
+    },
+    "host": {
+      "sanitizers": "PASS",
+      "asan_errors": 0,
+      "ubsan_errors": 0,
+      "lsan_detected_leaks": 0,
+      "checks": "PASS host: DXBC SM4.0, truncation/mutation, checksummed malformed chunks, PE/CHPE, ELF, HODLL64, ICD, HWND",
+      "negative_controls_not_staging": [
+        {
+          "path": "d3d11.dll",
+          "machine": "0x8664",
+          "status": "REJECT (x86_64_dll_rejected)",
+          "sha256": "1e8b5d9b9854a893275ba54d3143084dbeefbfbd3f4c2a9bc22288a6f75211eb"
+        },
+        {
+          "path": "dxgi.dll",
+          "machine": "0x8664",
+          "status": "REJECT (x86_64_dll_rejected)",
+          "sha256": "ef4078ceb84f3babb1986f83afeb338dff53b6bcf81649c2482e17a30f78c37b"
+        },
+        {
+          "path": "wine",
+          "machine": "0x003e",
+          "status": "SKIP (libc_mismatch_glibc_vs_bionic)",
+          "sha256": "8f2616f9f7a2ad76c2b10b1549d5096457de2105e806e71d19b2f0d85f68be1d",
+          "needed": [
+            "libc.so.6"
+          ]
+        },
+        {
+          "path": "/usr/lib/wine/x86_64-windows/d3d11.dll",
+          "machine": "0x8664",
+          "elf": false,
+          "bionic": false,
+          "glibc": false,
+          "pe64": true,
+          "dll": true,
+          "chpe_arm64ec": false,
+          "arm64ec": false
+        },
+        {
+          "path": "/usr/lib/wine/x86_64-windows/dxgi.dll",
+          "machine": "0x8664",
+          "elf": false,
+          "bionic": false,
+          "glibc": false,
+          "pe64": true,
+          "dll": true,
+          "chpe_arm64ec": false,
+          "arm64ec": false
+        }
+      ],
+      "synthetic_arm64ec_header_control": {
+        "machine": "0x8664",
+        "elf": false,
+        "bionic": false,
+        "glibc": false,
+        "pe64": true,
+        "dll": true,
+        "chpe_arm64ec": true,
+        "arm64ec": true
+      },
+      "desktop_wine_x86_64_only": {
+        "probe": "dx11_window",
+        "resize_buffers_ok": true,
+        "resize_count": 2,
+        "warmup_discarded": 30,
+        "measured_frames": 300,
+        "frame_ms_p50": 5.542,
+        "frame_ms_p99": 6.438,
+        "frame_ms_avg": 5.551
+      }
+    },
+    "abi": {
+      "G2_require_scan": "PASS",
+      "scanned_instructions": {
+        "target/native-arm64/libaotx_hodll64.so": 15261,
+        "target/native-arm64/libaotx_w5_2_wine_bridge.so": 5808,
+        "target/native-arm64/w5_2_icd.o": 2157,
+        "target/native-arm64/w5_2_wine_bridge.o": 1935,
+        "target/native-arm64/w5_2_wsi.o": 1560,
+        "target/native-arm64/w5_2c_emitted_check.o": 4096,
+        "target/native-arm64/w5_2c_runner": 2011,
+        "target/native-arm64/w5_2c_runner.o": 1833
+      },
+      "x18_w18_violations": 0,
+      "elf": [
+        "PASS libaotx_w5_2_wine_bridge.so LOAD=0x4000 GNU_STACK=RW NEEDED=libc.so,libdl.so",
+        "PASS w5_2c_runner LOAD=0x4000 GNU_STACK=RW NEEDED=libaotx_w5_2_wine_bridge.so,libc.so,libdl.so"
+      ],
+      "exports": [
+        "aotx_wine_bind",
+        "aotx_wine_classify",
+        "aotx_wine_close",
+        "aotx_wine_drop_surface",
+        "aotx_wine_dxbc",
+        "aotx_wine_hodll",
+        "aotx_wine_icd",
+        "aotx_wine_open",
+        "aotx_wine_open_env",
+        "aotx_wine_sample",
+        "aotx_wine_snapshot",
+        "aotx_wine_surface",
+        "aotx_wine_unbind"
+      ],
+      "ndk": "26.3.11579264"
+    },
+    "RMX5051": {
+      "offline_bridge": {
+        "mode": "offline_bridge",
+        "dxbc_vs_4_0_ok": true,
+        "dxbc_ps_4_0_ok": true,
+        "staging_validator_ok": true,
+        "hodll64_version": 1,
+        "aot_export": "probe_frame_budget",
+        "aot_result": 330,
+        "aot_hits": 1,
+        "stage1_deopts": 0,
+        "icd": "system",
+        "gpu": "Adreno (TM) 810",
+        "hwnd_generation_ok": true,
+        "anativewindow": "AImageReader",
+        "vk_surface_ok": true,
+        "rss_mb": 46.18,
+        "aotx_rwxp_count": 0,
+        "total_rwxp_count": 0,
+        "rwxp_maps_diag": "",
+        "total_wx_count": 0,
+        "teardown_total_rwxp_count": 0,
+        "dx11_present_tested": false
+      },
+      "wine_runs": {
+        "aotx64-system": {
+          "status": "SKIP (wine_missing)"
+        },
+        "aotx64-turnip": {
+          "status": "SKIP (wine_missing)"
+        },
+        "fex-system": {
+          "status": "SKIP (wine_missing)"
+        },
+        "fex-turnip": {
+          "status": "SKIP (wine_missing)"
+        },
+        "box64-system": {
+          "status": "SKIP (wine_missing)"
+        },
+        "box64-turnip": {
+          "status": "SKIP (wine_missing)"
+        },
+        "armor-system": {
+          "status": "SKIP (wine_missing)"
+        },
+        "armor-turnip": {
+          "status": "SKIP (wine_missing)"
+        }
+      },
+      "cleanup": {
+        "removed": "/data/local/tmp/aotx_w52c_VtDvssPo",
+        "remaining": []
+      }
+    },
+    "workspace": {
+      "passed": 89,
+      "failed": 0,
+      "ignored": 0,
+      "workspace_packages": 8,
+      "external_packages": 0,
+      "cli_sha256_same_as_W5_2b": {
+        "version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+        "abi_check": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+        "inspect_synthetic_minimal_x64": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1"
+      }
+    },
+    "regressions": {
+      "W5-2b": {
+        "status": "PASS",
+        "checks_true": 7,
+        "aot_hits": 24,
+        "stage1_deopts": 0,
+        "nested_depth": 3,
+        "peak_depth": 16,
+        "altstack_signals": 2,
+        "rwxp_count": 0
+      },
+      "W5-2a": {
+        "status": "PASS",
+        "cli": {
+          "icd_load_ok": true,
+          "invalid_custom_icd_rejected": true,
+          "hwnd_table_ok": true,
+          "mock_wsi_recreate_ok": true,
+          "mock_w5_1b_a4_ok": true,
+          "quantiles_ok": true,
+          "turnip_icd_probe": "PASS",
+          "validation_layers": "SKIP (validation_layer_unavailable)",
+          "aotx_rwxp_count": 0,
+          "total_rwxp_count": 0
+        },
+        "activity": {
+          "anativewindow_present_ok": true,
+          "swapchain_recreate_ok": true,
+          "surface_width": 1272,
+          "surface_height": 2800,
+          "measured_frames": 180,
+          "teardown_ok": true,
+          "aotx_rwxp_count": 0,
+          "total_rwxp_count": 0
+        },
+        "screen_check": "PASS",
+        "apk_removed": true,
+        "turnip_source": "Separate W5-2a regression uses its own local search; no Turnip in W5-2c staging."
+      },
+      "W5-1": {
+        "status": "PASS",
+        "checks_true": 18,
+        "guest_exit_code": 0,
+        "stage1_deopts": 0,
+        "gpu_render_pixel_check_ok": true,
+        "com_refcount_leaks": 0,
+        "anativewindow_present": "SKIP (no_android_surface_in_cli)",
+        "aotx_rwxp_count": 0,
+        "total_rwxp_count": 0
+      },
+      "W4-2": {
+        "status": "PASS",
+        "checks_true": 24,
+        "host_granule": 16384,
+        "os_page_size": 4096,
+        "threads": 4,
+        "mt_shared_smc_shootdown_ok": true,
+        "rwxp_count": 0
+      }
+    }
+  },
+  "skips": {
+    "G9": "SKIP (deferred_to_wave_W5_audit)",
+    "Wine_ARM64EC_Hangover": "SKIP (wine_missing)",
+    "dxvk-arm64ec": "SKIP (d3d11_and_dxgi_missing)",
+    "dx11_window_present_RMX5051": "SKIP (no_staged_Wine_or_DXVK)",
+    "android_frame_metrics_resize_buffers": "SKIP (no_DX11_run)",
+    "turnip_validation_FEX_Box64_ARMOR_AB": "SKIP (staging_directory_missing)"
+  },
+  "limitations": [
+    "An Android Wine driver must consume the Unix bridge API and provide the Win32 import/exit table and native window. No PE BTCpu DLL, Wine patch or external Wine distribution is supplied. The external execution, logging and A/B paths could not be exercised.",
+    "Device AOT numbers are for the exported frame-budget function in this PE, not WinMain, COM or Present. Two compile-time deopt entries and no bound IAT sites; no full-guest execution claim.",
+    "AImageReader supplied a real ANativeWindow and vkCreateAndroidSurfaceKHR on the phone, not a displayed DXGI swapchain. Desktop Wine timings are not Android timings. W5-2a verifies its own display path independently.",
+    "Architecture, ELF dependency and format checks do not certify driver compatibility. W^X snapshots are measurements, not continuous monitoring."
+  ],
+  "hypotheses": [],
+  "commands": [
+    {
+      "cmd": "git status --short; git rev-parse --short HEAD; git remote -v",
+      "exit_code": 0,
+      "note": "Clean base 362fa35, no remotes."
+    },
+    {
+      "cmd": "ls -ld $HOME/aotx64_staging/w52",
+      "exit_code": 2,
+      "note": "ENOENT during read-only preflight. No staging files to hash or inspect."
+    },
+    {
+      "cmd": "python3 target/w52b/validate.py tasks/active/W5-2c.json",
+      "exit_code": 0,
+      "note": "Local checker for the keywords of spec/json_task.schema.json; no package installation."
+    },
+    {
+      "cmd": "unshare -Urn timeout 90 wine ./compile.exe",
+      "exit_code": 0,
+      "note": "Temporary offline WINEPREFIX outside repository. Local d3dcompiler_47 D3DCompile of two original strings from w5_2_dx11_dxbc.h. No fxc or downloaded bytecode."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2c_runner.sh --probe",
+      "exit_code": 0,
+      "note": "Clang Win64 + lld-link; G3; verify-map."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2c_runner.sh --host-asan",
+      "exit_code": 0,
+      "note": "Final build: ASAN_OPTIONS=detect_leaks=1:halt_on_error=1, UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1. Includes G2 and G3 commands below."
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w52c/dx11_window_probe.exe --compact-map --preserve-flags -o target/w52c/dx11_window_probe.aot --stats-json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli verify-map target/w52c/dx11_window_probe.aot --format json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/g3_determinism.sh --artifact dx11_window_probe.aot --command '\"$REPO_ROOT/target/debug/recomp-cli\" compile \"$REPO_ROOT/target/w52c/dx11_window_probe.exe\" --compact-map --preserve-flags -o \"$ARTIFACT\"; cmp \"$ARTIFACT\" \"$REPO_ROOT/target/w52c/dx11_window_probe.aot\"'",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/g2_abi_audit.sh --require-scan --scan target/native-arm64/w5_2_wine_bridge.o --scan target/native-arm64/libaotx_w5_2_wine_bridge.so --scan target/native-arm64/w5_2c_emitted_check.o --scan target/native-arm64/w5_2c_runner.o --scan target/native-arm64/w5_2c_runner --scan target/native-arm64/w5_2_icd.o --scan target/native-arm64/w5_2_wsi.o --scan target/native-arm64/libaotx_hodll64.so",
+      "exit_code": 0
+    },
+    {
+      "cmd": "readelf -lWd target/native-arm64/libaotx_w5_2_wine_bridge.so",
+      "exit_code": 0
+    },
+    {
+      "cmd": "readelf -lWd target/native-arm64/w5_2c_runner",
+      "exit_code": 0
+    },
+    {
+      "cmd": "AOTX_W52_STAGING_DIR=\"$tmp_negative\" bash crates/runtime-core/native/build_w5_2c_runner.sh --inventory",
+      "exit_code": 0,
+      "note": "Separate non-executed glibc ELF and two AMD64 DLL controls generated in /tmp, deleted. Not actual staging."
+    },
+    {
+      "cmd": "target/w52c/host/w5_2c_runner --inspect /usr/lib/wine/x86_64-windows/d3d11.dll",
+      "exit_code": 0,
+      "note": "Read-only negative control outside staging."
+    },
+    {
+      "cmd": "target/w52c/host/w5_2c_runner --inspect /usr/lib/wine/x86_64-windows/dxgi.dll",
+      "exit_code": 0,
+      "note": "Read-only negative control outside staging."
+    },
+    {
+      "cmd": "lld-link /machine:arm64ec /dll /noentry /nodefaultlib /timestamp:0 /out:abi.dll abi.obj arch.obj; llvm-readobj --coff-load-config --file-headers abi.dll; target/w52c/host/w5_2c_runner --inspect \"$tmp/ec-control/abi.dll\"",
+      "exit_code": 0,
+      "note": "Temporary clang ARM64EC object, minimal synthetic load config and CHPE v2 range table, no CRT, no execution. LLVM reported COFF-ARM64EC 0x1004-0x100c; raw 0x8664."
+    },
+    {
+      "cmd": "unshare -Urn timeout 90 wine \"$REPO_ROOT/target/w52c/dx11_window_probe.exe\"",
+      "exit_code": 0,
+      "note": "Wine 11.23 x86-64 only, separate offline prefix in /tmp; mscoree, mshtml and winemenubuilder.exe disabled. Prefix deleted."
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w5_2c_runner.sh --live",
+      "exit_code": 0,
+      "note": "Inventory via Path.is_dir / rglob, SHA-256, --inspect, readelf -dW for available ELF; device w5_2c_runner --live, no staged payload."
+    },
+    {
+      "cmd": "adb shell 'find /data/local/tmp -maxdepth 1 -name \"aotx_w52c_*\" -print; pm path org.aotx.w52a || :'",
+      "exit_code": 0,
+      "note": "Empty output after cleanup."
+    },
+    {
+      "cmd": "cargo test --workspace --offline --locked",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo metadata --offline --locked --format-version 1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli --version",
+      "exit_code": 0,
+      "note": "SHA-256 of stdout matched W5-2b."
+    },
+    {
+      "cmd": "target/debug/recomp-cli --abi-check",
+      "exit_code": 0,
+      "note": "SHA-256 of stdout matched W5-2b."
+    },
+    {
+      "cmd": "target/debug/recomp-cli inspect tests/fixtures/pe/synthetic_minimal_x64.exe --all --format json",
+      "exit_code": 0,
+      "note": "SHA-256 of stdout matched W5-2b."
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w5_2b_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w5_2a_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w5_1_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w5_1_runner.sh --pe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w51/d3d11_probe.exe --compact-map -o target/w51/d3d11_probe.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w5_1_runner.sh --live target/w51/d3d11_probe.aot target/w51/d3d11_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w4_2_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "git diff --check",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python3 scripts/gates/g0_scope_guard.py tasks/active/W5-2c.json",
+      "exit_code": 0,
+      "note": "Preflight; final scope including reports in gates.json."
+    },
+    {
+      "cmd": "bash scripts/gates/run_all.sh tasks/active/W5-2c.json --report tasks/reports/W5-2c.gates.json",
+      "exit_code": 0,
+      "note": "Executed before the explicitly requested byte-identical handoff to tasks/done. Repeated to include complete reports in G0."
+    }
+  ],
+  "development_notes": [
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2c_runner.sh --host-asan",
+      "exit_code": 1,
+      "cause": "Initial C locale could not represent the workspace path in Java apksigner invoked by W5-2a. Fixed by C.UTF-8; final runs passed."
+    },
+    {
+      "cmd": "lld-link /machine:arm64ec /dll /noentry /nodefaultlib /timestamp:0 /out:abi.dll abi.obj",
+      "exit_code": 1,
+      "cause": "Optional header fixture lacked CRT symbols; supplied a non-executable metadata fixture in /tmp, then checked only headers."
+    },
+    {
+      "cmd": "python3: assert final G0 scope == saved G0 scope",
+      "exit_code": 1,
+      "cause": "Intermediate report now lists itself (+1 line). G0 passed, but the extra exact-count assertion failed. Regenerated the report and reran all gates to recheck the final count."
+    }
+  ]
+}

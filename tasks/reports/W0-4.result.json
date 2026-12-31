@@ -1,0 +1,125 @@
+{
+  "task_id": "W0-4",
+  "status": "completed_with_skips",
+  "base_commit": "29baec3a1d829555be9fcd30e71e16590cde37bd",
+  "facts": {
+    "scope": "Пользователь явно разрешил добавить G6 и G7 в режиме implement. Существующие гейты, Cargo-файлы и контракты не изменены.",
+    "ndk": "26.3.11579264",
+    "flags": "--target=aarch64-linux-android21 -ffixed-x18 -Wall -Wextra -Werror -O2",
+    "native_outputs": "target/native-arm64/",
+    "native_abi": {
+      "size": 832,
+      "align": 64,
+      "offsets_checked_against_rust": 28
+    },
+    "elf": "LOAD R/RX/RW, выравнивание 0x4000, GNU_STACK RW. Единственный внешний вызов обработчика в rt_sig.o: _exit для постороннего сигнала.",
+    "device": {
+      "model": "RMX5051",
+      "abi": "arm64-v8a",
+      "api": 35,
+      "cleanup_confirmed": true,
+      "rt_smoke": {
+        "page_size": 4096,
+        "page_aligned_arena_size": 8192,
+        "dual_map": 1,
+        "rc_42": 42,
+        "rc_99": 99,
+        "rwxp_count": 0,
+        "signal_rc": 0,
+        "caught": 1,
+        "signo": 11,
+        "ran_on_altstack": 1,
+        "fault_addr": 0,
+        "pc": 409816571116,
+        "pstate": 1610616832,
+        "sp": 549343483232,
+        "has_fpsimd": 1,
+        "neon_ok": 1,
+        "has_esr": 1,
+        "esr": 2449473541,
+        "save_ctx_ok": 1
+      }
+    },
+    "checks": [
+      {
+        "command": "bash scripts/gates/run_all.sh tasks/active/W0-4.json --report tasks/reports/W0-4.gates.json",
+        "exit_code": 0,
+        "gates": {
+          "G0": "PASS",
+          "G1": "PASS",
+          "G2": "SKIP",
+          "G3": "PASS"
+        }
+      },
+      {
+        "command": "bash crates/runtime-core/native/build_native.sh",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "command": "bash scripts/gates/g2_abi_audit.sh --scan target/native-arm64/rt_memfd.o --scan target/native-arm64/rt_sig.o --scan target/native-arm64/rt_trampoline.o --scan target/native-arm64/libaotx_rt.a",
+        "exit_code": 0,
+        "status": "PASS",
+        "scan": "4 из 4 проверены, x18/w18 не найдены; дополнительные сканы rt_smoke.o и ELF в G7."
+      },
+      {
+        "command": "bash scripts/gates/g6_oracle_selftest.sh",
+        "exit_code": 0,
+        "status": "PASS",
+        "result": [
+          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "PASS G6 oracle: 2 matching runs"
+        ],
+        "comparison": "Два однопоточных запуска cargo test -p oracle-fuzz -- --nocapture. Сравнение stdout без длительности libtest."
+      },
+      {
+        "command": "bash scripts/gates/g7_device_smoke.sh",
+        "exit_code": 0,
+        "status": "PASS",
+        "result": [
+          "PASS NDK 26.3.11579264: target/native-arm64 (Android API 21, -ffixed-x18)",
+          "PASS ABI v1: 4 exact lines",
+          "PASS W^X: 27 source files",
+          "llvm-objdump: $HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump",
+          "PASS x18: target/native-arm64/libaotx_rt.a (622 instructions)",
+          "PASS x18: target/native-arm64/rt_memfd.o (278 instructions)",
+          "PASS x18: target/native-arm64/rt_sig.o (259 instructions)",
+          "PASS x18: target/native-arm64/rt_smoke.o (241 instructions)",
+          "PASS x18: target/native-arm64/rt_trampoline.o (85 instructions)",
+          "PASS x18: target/native-arm64/rt_smoke (1001 instructions)",
+          "PASS G7 device run"
+        ]
+      },
+      {
+        "command": "cargo test --workspace",
+        "exit_code": 0,
+        "passed": 26,
+        "failed": 0,
+        "oracle_tests": 6,
+        "runtime_tests": 3
+      },
+      {
+        "command": "python3 -m py_compile: g0_scope_guard.py и временные копии встроенного Python из гейтов",
+        "exit_code": 0
+      },
+      {
+        "command": "bash -n scripts/gates/*.sh crates/runtime-core/native/build_native.sh и проверка каждого файла отдельно",
+        "exit_code": 0
+      },
+      {
+        "command": "git diff --check",
+        "exit_code": 0
+      }
+    ]
+  },
+  "skips": {
+    "run_all.G2.auto_discovery": "Замороженный run_all.sh не передаёт --scan, а G2 ищет файлы только под crates/runtime-core. Обязательный аудит G2 --scan из target/native-arm64 выполнен без SKIP.",
+    "G4,G5,G8,G9": "Отдельных скриптов нет, в объём W0-4 не входят. Полная приёмка G0–G9 не заявлена.",
+    "jsonschema": "Пакет не установлен. JSON проверен через json.load и сверку обязательных полей задачи и scope."
+  },
+  "limitations": [
+    "На физическом устройстве проверены страницы 4 КиБ. 16 и 64 КиБ проверены на уровне Rust-валидатора, не на устройстве.",
+    "Сигнальная проба однопоточная. G6 проверяет эталон, а не трансляцию ARM64. Для логических операций неопределённый AF исключается из маски."
+  ],
+  "hypotheses": []
+}

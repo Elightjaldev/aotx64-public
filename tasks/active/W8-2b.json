@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "task_id": "W8-2b",
+  "phase": "W8",
+  "mode": "implement",
+  "title": "DX11 23-DLL closure, honest CPUID/atomics/SIMD parity, and Stage 1B W^X JIT",
+  "objective": "Close DX11 23-DLL PE import closure with automatic validator, enforce honest CPUID/XGETBV/LOCK atomics/real fences and SSE3/SSSE3/SSE4.1 parity in w6_2_unixlib, integrate Stage 1B dual-mapped memfd W^X JIT with telemetry and extended live RMX5051 verification.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "tasks/active/W8-2b.json",
+      "tasks/reports/W8-2b.gates.json",
+      "tasks/reports/W8-2b.result.json",
+      "tasks/reports/W8-2b.audit.json",
+      "crates/runtime-core/native/build_w6_2_runner.sh",
+      "crates/runtime-core/native/build_w7_1_runner.sh",
+      "crates/runtime-core/native/build_w7_2c_apk.sh",
+      "crates/runtime-core/native/build_w8_2b_apk.sh",
+      "crates/runtime-core/native/w8_2b_live.sh",
+      "crates/runtime-core/native/w6_2_jit.h",
+      "crates/runtime-core/native/w6_2_jit.c",
+      "crates/runtime-core/native/w6_2_unixlib.h",
+      "crates/runtime-core/native/w6_2_unixlib.c",
+      "crates/runtime-core/native/w6_2_aotx64ec_dll.c",
+      "crates/runtime-core/native/w6_2_runner.c",
+      "crates/runtime-core/native/w7_2a_launcher_jni.c",
+      "crates/runtime-core/native/w7_2b_audio.c",
+      "crates/runtime-core/native/w8_2_readonly.c",
+      "crates/runtime-core/native/w7_2b_metrics.h",
+      "crates/runtime-core/native/w7_2b_metrics.c",
+      "crates/runtime-core/native/w7_2c_host_test.c",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/LauncherBridge.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/PerfHudView.java",
+      "android/w7_2a_launcher/test/W72cJvmTest.java"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "docs/**",
+      "AGENTS.md",
+      "Cargo.toml",
+      "Cargo.lock",
+      "**/Cargo.toml",
+      "**/Cargo.lock",
+      "scripts/gates/**",
+      "tests/**",
+      "crates/abi-defs/**",
+      "tasks/done/**",
+      "tasks/reports/W5*",
+      "tasks/reports/W6*",
+      "tasks/reports/W7*",
+      "tasks/reports/W8-1*",
+      "tasks/reports/W8-2.*"
+    ],
+    "max_diff_lines": 5000,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "W8-2 7d98768355831d450ae70e614d26553f93b266f4",
+    "W6-2 offline staging",
+    "RMX5051 shared games, read only"
+  ],
+  "deliverables": [
+    "DX11 23-DLL APK closure, automatic PE import validator, honest CPUID/LOCK/SIMD parity, Stage 1B W^X JIT and live RMX5051 diagnostics",
+    "tasks/reports/W8-2b.result.json",
+    "tasks/reports/W8-2b.gates.json"
+  ],
+  "acceptance_gates": [
+    "G0-G9; G9 reserved for independent review",
+    "cargo fmt --all -- --check",
+    "cargo test --workspace --offline --locked",
+    "W6-2/W7-1/W8-1/W8-2b host ASan+UBSan+LSan, TSan and launcher JVM tests",
+    "build_w8_2b_apk.sh --apk with zipalign 16K, apksigner v3, G2 --require-scan, PE closure PASS, DXVK intact, ELF LOAD 0x4000",
+    "G3 determinism and all 9 historical SHA-256 hashes unchanged",
+    "RMX5051 build_w6_2_runner.sh --live PASS with Stage 1B JIT active and W^X=0",
+    "RMX5051 w8_1_live.sh control regression PASS (dx11_window_probe SGSR 1 HQ relaunch + Wine Explorer visual input)",
+    "RMX5051 untrusted_app extended w8_2b_live.sh diagnostics for The Long Dark and Lushfoil with screenshots and W8-2 vs W8-2b comparison",
+    "Device cleanup verified and 0 diffs in /storage/emulated/0/games before/after stat and sha256 snapshots"
+  ],
+  "handoff": "Leave uncommitted for independent G9 review. Do not edit historical reports or commit binaries.",
+  "rollback_policy": "Revert W8-2b changes only; uninstall dev.aotx64.launcher. Never remove or modify game data."
+}

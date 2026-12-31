@@ -1,0 +1,84 @@
+{
+  "task_id": "W4-2",
+  "title": "SMC write-tracking (smc_epoch), virtual 4 KiB subpage permissions over 16 KiB host granule (INV-7), and multi-threaded per-thread TLS/VEH isolation on RMX5051",
+  "mode": "implement",
+  "goal": "Close wave W4 by implementing a 4 KiB-over-16 KiB virtual memory permission manager (INV-5/INV-7), self-modifying code detection with smc_epoch, cross-page invalidation, deferred reset, and CODE_THRASH interpret-only fallback over Stage 1B JIT, and per-thread TLS/sigaltstack/VEH isolation verified across 4 concurrent pthreads on RMX5051.",
+  "scope": {
+    "allowed_paths": [
+      "crates/runtime-core/native/w4_2_vmem.h",
+      "crates/runtime-core/native/w4_2_vmem.c",
+      "crates/runtime-core/native/w4_2_mt.h",
+      "crates/runtime-core/native/w4_2_mt.c",
+      "crates/runtime-core/native/w4_2_runner.c",
+      "crates/runtime-core/native/build_w4_2_runner.sh",
+      "tasks/active/W4-2.json",
+      "tasks/reports/W4-2.gates.json",
+      "tasks/reports/W4-2.result.json",
+      "tasks/reports/W4-2.audit.json"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "Cargo.toml",
+      "Cargo.lock",
+      "AGENTS.md",
+      "docs/**",
+      "scripts/gates/**",
+      "tests/**",
+      "crates/abi-defs/**",
+      "crates/pe-parser/**",
+      "crates/thunk-abi/**",
+      "crates/guest-ir/**",
+      "crates/aot-compiler/**",
+      "crates/cli/**",
+      "crates/runtime-core/native/rt_*",
+      "crates/runtime-core/native/build_native.sh",
+      "crates/runtime-core/native/w1_*",
+      "crates/runtime-core/native/build_w1*",
+      "crates/runtime-core/native/w2_*",
+      "crates/runtime-core/native/build_w2*",
+      "crates/runtime-core/native/w3_*",
+      "crates/runtime-core/native/build_w3*",
+      "crates/runtime-core/native/w4_1_*",
+      "crates/runtime-core/native/build_w4_1*"
+    ],
+    "max_diff_lines": 5500,
+    "allow_new_deps": false
+  },
+  "invariants": [
+    "INV-1",
+    "INV-2",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "acceptance_gates": [
+    "G0",
+    "G1",
+    "G2",
+    "G3",
+    "G4",
+    "G5",
+    "G6",
+    "G7",
+    "G8",
+    "G9"
+  ],
+  "acceptance_criteria": [
+    "Virtual 4 KiB subpage manager operates over emulated 16 KiB host granule (host_granule=16384) with mixed RX/RW/GUARD/NOACCESS subpages and strict W^X (rwxp_count == 0)",
+    "VirtualProtect transitions RW -> RX -> RW -> RX cleanly and rejects direct PAGE_EXECUTE_READWRITE requests",
+    "SMC write-tracking increments smc_epoch, invalidates single-page and cross-page JIT blocks, defers arena resets while active_jit_depth > 0, and transitions thrashing pages (>= 4 writes) to CODE_THRASH interpret_only",
+    "4 concurrent pthreads on RMX5051 run isolated ThreadContext, sigaltstack, Stage 1 JIT, SMC patches, and thread-safe VEH add/remove/dispatch with 0 cookie mismatches and 0 races",
+    "All W4-2 ARM64 objects, runner, and emitted JIT dump pass G2 --require-scan with 0 x18/w18 references, and host ASan/UBSan (+ TSan if available) pass"
+  ],
+  "deliverables": [
+    "crates/runtime-core/native/w4_2_vmem.h",
+    "crates/runtime-core/native/w4_2_vmem.c",
+    "crates/runtime-core/native/w4_2_mt.h",
+    "crates/runtime-core/native/w4_2_mt.c",
+    "crates/runtime-core/native/w4_2_runner.c",
+    "crates/runtime-core/native/build_w4_2_runner.sh",
+    "tasks/reports/W4-2.gates.json",
+    "tasks/reports/W4-2.result.json"
+  ]
+}

@@ -1,0 +1,264 @@
+{
+  "task_id": "W3-1",
+  "mode": "implement",
+  "base_commit": "6c9bce7d9a46b277cea7774b9a90b9ed788fcedf",
+  "status": "completed_with_skips",
+  "facts": {
+    "w3_0_commit": {
+      "hash": "6c9bce7d9a46b277cea7774b9a90b9ed788fcedf",
+      "subject": "W3-0: freeze aotmap v1 byte codec, v1.1 compact plan and seh_v1 contract",
+      "files_committed": 6,
+      "pre_commit_gates": "G0-G6, G8, G9 = PASS; G7 = SKIP (--fast); exit_code = 0",
+      "git_remote_v": ""
+    },
+    "modified_and_created_files": {
+      "modified": [
+        "crates/aot-compiler/src/aot_format.rs",
+        "crates/aot-compiler/src/lib.rs",
+        "crates/aot-compiler/src/pe_compile.rs",
+        "crates/aot-compiler/src/verify_map.rs",
+        "crates/cli/src/main.rs",
+        "crates/cli/tests/compile.rs"
+      ],
+      "created": [
+        "crates/aot-compiler/tests/aotmap_v1_1.rs",
+        "crates/runtime-core/native/w3_1_fault_recon.h",
+        "crates/runtime-core/native/w3_1_fault_recon.c",
+        "crates/runtime-core/native/w3_1_trampoline.S",
+        "crates/runtime-core/native/w3_1_runner.c",
+        "crates/runtime-core/native/build_w3_1_runner.sh",
+        "tasks/active/W3-1.json",
+        "tasks/reports/W3-1.gates.json",
+        "tasks/reports/W3-1.result.json"
+      ]
+    },
+    "aotmap_v1_1_and_audit_fixes": {
+      "feature_bit": "0x10 (AOTMAP_COMPACT_V1_1)",
+      "cli_flag": "recomp-cli compile --compact-map (default remains v1.0 for W2-1/W2-2 backward compatibility)",
+      "w3_0_f4_enforced": [
+        "delta pc_word_off = pc - prev_pc - 1 starting from prev_pc = -1 (strictly monotonic, overflow-checked)",
+        "sparse loc_pool header 0x01 forbidden at state_id == 0; count in 1..=33; strictly increasing slot < 33; nested PATCH_PREV forbidden",
+        "flags_pool tag 3 (MATERIALIZED_REG): reg in 0..=17 | 19..=30 (18 and >=31 rejected)",
+        "flags_pool tag 4 (NZCV_WITH_MASK): cf_style in 0..=2 (Dirty == 3 rejected)",
+        "kind_and_flags <= 0x3F in v1.1 (POST_COMMIT=0x10, REV_THUNK_BOUNDARY=0x20) and <= 15 in v1.0; canonical ULEB128/SLEB128 enforced"
+      ],
+      "w3_0_f6_closed": [
+        "verify_map.rs and decode_header reject feature_flags without PAGE16K_SAFE (bit 3)",
+        "verify_map.rs and w3_1_fault_recon.c enforce entry_flags == 0 in v1.0, (entry_flags & !0x0003) == 0 in v1.1, and reserved == 0"
+      ],
+      "w3_0_f1_implemented": "Signal handler saves (fault_arm64_pc, fault_native_sp, x19..x30, fpcr, fpsr, pstate) into pre-allocated aotx_fault_snapshot before redirecting uc_mcontext to aotx_w3_1_safe_trap_trampoline on host_tramp_sp; live PAGE_GUARD-style mprotect + direct resume via aotx_w3_1_resume_fault_pc verified on RMX5051",
+      "w3_0_f2_implemented": "Bidirectional RD/RU swap between MXCSR.RC[14:13] and FPCR.RMode[23:22] verified across all 4 modes on RMX5051 hardware FPCR; pre-fp_begin SSE memory fault with deliberately dirty FPSR=0x1F confirmed used_fpsr=0 and unpolluted MXCSR=0x3F80",
+      "w3_0_f5_implemented": "GsBaseNull soft trap populates ExceptionInformation[1] == x24 (effective base + index*scale + disp = 0x1498 for gs:[rcx*8+0x1480] with rcx=3)"
+    },
+    "compression_measurements": {
+      "fault_probe_pe": {
+        "pe_bytes": 2560,
+        "pe_sha256": "a8321ed63984cd736fe3f31ff6365693c2d640f794101c700fa6e79bc86726f7",
+        "functions": 13,
+        "safepoints": 74,
+        "v1_0": {
+          "aot_bytes": 32768,
+          "sha256": "b9645d4fbf3cc87e1613c9c28a3581c7cf81b136ee86b1d84b24e485963a9e51",
+          "fn_dir_bytes": 416,
+          "safepoint_pool_bytes": 453,
+          "loc_pool_bytes": 66,
+          "flags_pool_bytes": 1,
+          "unwind_pool_bytes": 7,
+          "metadata_bytes": 943,
+          "code_bytes_unpadded": 7616,
+          "metadata_to_code_pct": 12.4
+        },
+        "v1_1": {
+          "aot_bytes": 32768,
+          "sha256": "5a04d356d3ed6c079f23af39214933afbf607b131615f9686a12e513c6583c06",
+          "fn_dir_bytes": 416,
+          "safepoint_pool_bytes": 408,
+          "safepoint_delta_pct": -9.9,
+          "loc_pool_bytes": 67,
+          "flags_pool_bytes": 13,
+          "flags_entries": 5,
+          "unwind_pool_bytes": 7,
+          "metadata_bytes": 911,
+          "metadata_delta_pct": -3.4,
+          "code_bytes_unpadded": 7384,
+          "code_delta_pct": -3.0,
+          "metadata_to_code_pct": 12.3,
+          "entry_flags_counts": {
+            "has_guest_pdata": 13,
+            "rev_thunk_entry": 12
+          }
+        }
+      },
+      "cli_probe_pe": {
+        "functions": 12,
+        "safepoints": 334,
+        "v1_0": {
+          "fn_dir_bytes": 384,
+          "safepoint_pool_bytes": 2187,
+          "loc_pool_bytes": 66,
+          "flags_pool_bytes": 1,
+          "unwind_pool_bytes": 7,
+          "metadata_bytes": 2645,
+          "code_bytes_unpadded": 22816,
+          "metadata_to_code_pct": 11.6
+        },
+        "v1_1": {
+          "fn_dir_bytes": 384,
+          "safepoint_pool_bytes": 1938,
+          "safepoint_delta_pct": -11.4,
+          "loc_pool_bytes": 67,
+          "flags_pool_bytes": 7,
+          "flags_entries": 3,
+          "unwind_pool_bytes": 7,
+          "metadata_bytes": 2403,
+          "metadata_delta_pct": -9.1,
+          "code_bytes_unpadded": 22096,
+          "code_delta_pct": -3.2,
+          "metadata_to_code_pct": 10.9,
+          "entry_flags_counts": {
+            "has_guest_pdata": 11,
+            "rev_thunk_entry": 3
+          }
+        }
+      },
+      "synthetic_64fn_pe": {
+        "functions": 64,
+        "safepoints": 832,
+        "safepoint_pool_v1_0_bytes": 5248,
+        "safepoint_pool_v1_1_bytes": 4544,
+        "safepoint_delta_pct": -13.4,
+        "code_v1_0_bytes": 159496,
+        "code_v1_1_bytes": 156424,
+        "code_delta_pct": -1.9,
+        "metadata_to_code_pct": 4.3
+      },
+      "sparse_loc_pool_24_states": {
+        "states": 24,
+        "v1_0_bytes": 885,
+        "v1_1_bytes": 263,
+        "delta_pct": -70.3
+      }
+    },
+    "rmx5051_w3_1_live": {
+      "device": "RMX5051 (ANDROID_SERIAL=<device-serial>)",
+      "exit_code": 0,
+      "json": {
+        "v1_0_all_ok": true,
+        "v1_1_all_ok": true,
+        "segv_read_ok": true,
+        "segv_write_inv3_ok": true,
+        "nzcv_add_ok": true,
+        "nzcv_sub_ok": true,
+        "mat_reg_ok": true,
+        "lazy_tuple_ok": true,
+        "flags_tag_v1_1": {
+          "nzcv_add": 4,
+          "nzcv_sub": 4,
+          "mat_reg": 3
+        },
+        "mxcsr_dirty_fpsr_clean_ok": true,
+        "mxcsr_rd_ru_swap_ok": true,
+        "gs_null_x24_ok": true,
+        "align_fault_ok": true,
+        "div_zero_ok": true,
+        "div_overflow_ok": true,
+        "ud2_ok": true,
+        "guard_resume_ok": true,
+        "pools_v1_0": {
+          "fn_dir": 416,
+          "safepoint": 453,
+          "loc": 66,
+          "flags": 1,
+          "unwind": 7
+        },
+        "pools_v1_1": {
+          "fn_dir": 416,
+          "safepoint": 408,
+          "loc": 67,
+          "flags": 13,
+          "unwind": 7
+        },
+        "rwxp_count": 0
+      },
+      "device_tmp_leftover_count": 0
+    },
+    "cli_sha256_unchanged": {
+      "version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+      "abi_check": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+      "inspect_synthetic_minimal_x64": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1"
+    },
+    "g2_abi_scan": {
+      "w3_1_emitted_check_o_instructions": 4096,
+      "w3_1_fault_recon_o_instructions": 1781,
+      "w3_1_runner_instructions": 4681,
+      "w3_1_trampoline_o_instructions": 168,
+      "wx_source_files_scanned": 75,
+      "x18_violations": 0
+    },
+    "g3_determinism": {
+      "artifact": "fault_probe_v1_1.aot",
+      "runs": 2,
+      "sha256": "5a04d356d3ed6c079f23af39214933afbf607b131615f9686a12e513c6583c06",
+      "status": "PASS"
+    },
+    "regressions_rmx5051": {
+      "w2_1_probe": "PASS (direct_call=true, rax=42, xmm0=3.75, indirect_l1_hit=true, deopt_regs_ok=true, rwxp_count=0)",
+      "w2_1_synthetic": "PASS (iat_and_nested_checked=true, rwxp_count=0)",
+      "w2_2_cli_probe_v1_0": "PASS (exit_code=0, stdout_ok=true, all 17 checks true, thunk_calls=48, bound_iat=21, rwxp_count=0)",
+      "v1_1_backward_compat_guard": "w2_2_winapi_runner (v1.0-only) safely rejected bit 0x10 fail-fast as specified in spec/aotmap_v1.md"
+    },
+    "hygiene": {
+      "cargo_test_workspace": "82 passed, 0 failed, 0 ignored (including 5000 deterministic v1.1 map mutations: 4496 rejected, 504 structurally valid, 0 panics)",
+      "path_attr_count": 0,
+      "unwrap_expect_in_aot_format_and_verify_map": 0,
+      "external_crates": 0
+    }
+  },
+  "commands": [
+    {
+      "cmd": "cargo test --workspace --offline --locked",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w3_1_runner.sh --pe && target/debug/recomp-cli compile target/w31/fault_probe.exe -o target/w31/fault_probe_v1_0.aot --preserve-flags --flagm --flagm2 --stats-json && target/debug/recomp-cli compile target/w31/fault_probe.exe -o target/w31/fault_probe_v1_1.aot --preserve-flags --flagm --flagm2 --compact-map --stats-json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w3_1_runner.sh && bash crates/runtime-core/native/build_w3_1_runner.sh --emitted target/w31/fault_probe_v1_1.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/g2_abi_audit.sh --require-scan --scan target/native-arm64/w3_1_fault_recon.o --scan target/native-arm64/w3_1_trampoline.o --scan target/native-arm64/w3_1_runner --scan target/native-arm64/w3_1_emitted_check.o",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w3_1_runner.sh --live target/w31/fault_probe_v1_0.aot target/w31/fault_probe_v1_1.aot target/w31/fault_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/g3_determinism.sh --command '\"$REPO_ROOT/target/debug/recomp-cli\" compile \"$REPO_ROOT/target/w31/fault_probe.exe\" -o \"$ARTIFACT\" --preserve-flags --flagm --flagm2 --compact-map >/dev/null' --artifact fault_probe_v1_1.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w2_1_loader.sh --live target/w21/synthetic.aot target/w21/synthetic.exe && ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w2_2_runner.sh --live target/w22/cli_probe_v1_0.aot target/w22/cli_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash scripts/gates/run_all.sh tasks/active/W3-1.json --report tasks/reports/W3-1.gates.json",
+      "exit_code": 0
+    }
+  ],
+  "skips": [
+    {
+      "gate": "G9",
+      "status": "SKIP",
+      "reason": "pending_independent_audit (requires separate read_only_audit agent to generate tasks/reports/W3-1.audit.json)"
+    }
+  ],
+  "hypotheses_and_limitations": [
+    "Current aot-compiler always keeps all 33 guest slots in canonical registers (single loc_pool state per module); sparse loc_pool v1.1 compression (-70.3%) is verified by multi-state codec/verifier unit tests and is ready once register spilling or per-site remapping creates multiple loc_pool states.",
+    "Current aot-compiler emits MATERIALIZED / MATERIALIZED_REG / NZCV_WITH_MASK flag descriptors on may_trap sites and does not yet emit LAZY_TUPLE from pe_compile.rs; the native LAZY_TUPLE EFLAGS reconstructor is implemented and bit-verified in w3_1_fault_recon.c and w3_1_runner.c.",
+    "W3-1 fault handler registration uses single-threaded global state for the probe harness; multi-threaded TLS-backed ThreadContext dispatch and full Windows VEH/SEH (.pdata/.xdata) + RtlUnwindEx across reverse thunks are scheduled for W3-2.",
+    "Full acceptance cannot be claimed until independent read_only_audit passes G9."
+  ]
+}

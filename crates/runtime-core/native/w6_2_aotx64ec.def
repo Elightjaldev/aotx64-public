@@ -1,0 +1,38 @@
+LIBRARY aotx64ec.dll
+EXPORTS
+    ; Raw ARM64EC transition entrypoints (resolved without redirection by Wine ntdll)
+    ExitToX64 DATA
+    DispatchJump DATA
+    RetToEntryThunk DATA
+    BeginSimulation DATA
+
+    ; Wine 11.x ARM64EC xtajit64 HODLL64 interface
+    ProcessInit
+    ProcessTerm
+    ThreadInit
+    ThreadTerm
+    BTCpu64FlushInstructionCache
+    BTCpu64IsProcessorFeaturePresent
+    BTCpu64NotifyMemoryDirty
+    BTCpu64NotifyReadFile
+    FlushInstructionCacheHeavy
+    NotifyMapViewOfSection
+    NotifyMemoryAlloc
+    NotifyMemoryFree
+    NotifyMemoryProtect
+    NotifyUnmapViewOfSection
+    ResetToConsistentState
+    UpdateProcessorInformation
+
+    ; WOW64 / BTCpu compatibility aliases
+    BTCpuProcessInit
+    BTCpuThreadInit
+    BTCpuThreadTerm
+    BTCpuSimulate
+    BTCpuFlushInstructionCache2
+    BTCpuNotifyMemoryDirty
+    BTCpuNotifyMemoryProtect
+    BTCpuNotifyUnmapViewOfSection
+    BTCpuGetContext
+    BTCpuSetContext
+    BTCpuResetToConsistentState

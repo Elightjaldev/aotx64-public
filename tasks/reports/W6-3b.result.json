@@ -1,0 +1,255 @@
+{
+  "task_id": "W6-3b",
+  "mode": "implement",
+  "base_commit": "9e36220a3367c616fbc1aa777ba6eb0a9d699fe7",
+  "status": "G0-G8_PASS_G9_PENDING_INDEPENDENT_AUDIT",
+  "facts": {
+    "base": "Local commit 9e36220 (W6-3a) created per explicit user instruction on top of ab02d4d so G0 audits the isolated W6-3b working tree cleanly. No git remote, no git push, W6-3b left uncommitted.",
+    "host": {
+      "arch": "x86_64",
+      "cpu_flags_verified": ["avx", "avx2", "fma", "bmi1", "bmi2"],
+      "nasm": "3.02",
+      "clang": "23.1.7",
+      "python3": "3.14.10",
+      "ndk": "26.3.11579264",
+      "device": "RMX5051 (<device-serial>)"
+    },
+    "fex_staging": {
+      "external_dir": "$HOME/aotx64_staging/w63",
+      "repo": "https://github.com/FEX-Emu/FEX.git",
+      "commit_sha": "8e471a8be34f38c0a585257e6177caeb2f67a980",
+      "sparse_path": "unittests/ASM",
+      "total_files": 2326,
+      "total_fex_asm_files": 2309,
+      "sha256sums_sha256": "38350a8b3d987acc76df070ddfc29fcead28bbf77faf90e51e7f5181b5443e0b",
+      "external_asm_in_repo": 0
+    },
+    "fex_classification": {
+      "total_fex_asm_files": 2309,
+      "in_scope": 1566,
+      "in_scope_passed": 1566,
+      "in_scope_failed": 0,
+      "out_of_scope_skip": 743,
+      "out_of_scope_breakdown": {
+        "32BIT/Mode32": 0,
+        "AVX512": 0,
+        "x87_80bit": 402,
+        "3DNow": 34,
+        "MMX": 114,
+        "TSX/HLE/RTM": 0,
+        "CET": 0,
+        "SHA/AES/PCLMUL/VPCLMUL/GFNI": 41,
+        "NonW63a_ISA_Ext": 86,
+        "SMC_self_modifying_outside_harness": 3,
+        "System/Ring0/Signal_exception_tests": 22,
+        "Legacy_16_32bit_AddrOrRipOverride": 37,
+        "FEX_Harness_Base_Or_Quirk": 4,
+        "nasm_unsupported_syntax": 0
+      },
+      "lossless_sum_check": "1566 + 743 == 2309"
+    },
+    "difffuzz": {
+      "seed": "0x63b02026",
+      "functions": 101,
+      "cases": 3232,
+      "host_exact_bit_matches": 3232,
+      "host_nan_canonical_only_diffs": 0,
+      "host_failed": 0,
+      "live_arm64_exact_bit_matches": 3172,
+      "live_arm64_nan_canonical_only_diffs": 60,
+      "live_arm64_failed": 0,
+      "live_arm64_jit_hits": 3232,
+      "live_arm64_aot_fallback": 128,
+      "nan_canonical_policy": "Only Intel QNaN indefinite (0xffc00000 / 0xfff8000000000000) vs ARM Default NaN (0x7fc00000 / 0x7ff8000000000000) on invalid FMA lanes; never masks payload, non-FMA, or flag errors."
+    },
+    "bugs_found_and_fixed": [
+      {
+        "id": "W6-3b-B1",
+        "component": "crates/aot-compiler/src/memory.rs",
+        "found_by": "FEX Primary/Primary_87_Atomic{16,32,64}.asm on RMX5051",
+        "symptom": "SIGBUS (exit 135) in AOT tier on unaligned 16/32/64-bit XCHG [mem], reg.",
+        "root_cause": "ARM64 LDAXR/STLXR requires natural alignment and raises an alignment fault on unaligned addresses.",
+        "fix": "Emit alignment check (UBFM + CBZ + BadTarget deopt site) before LDAXR/STLXR when width > 8 bits so unaligned atomic XCHG retries in Stage 1 without partial commits (INV-3). Added Rust unit test unaligned_atomic_xchg_emits_alignment_guard_and_deopt_site."
+      },
+      {
+        "id": "W6-3b-B2",
+        "component": "crates/runtime-core/native/w4_1_jit.c",
+        "found_by": "FEX FEX_bugs/repeat_stringops_crash.asm (tier parity) on RMX5051",
+        "symptom": "Stage 1B JIT cleared DF (eflags 0x0 vs Stage 1A 0x400) after flag-setting ALU instructions.",
+        "root_cause": "emit_mat_flags initialized w19 with movz w19, #2, dropping bit 10 (DF) across ALU ops when eng->ymm_ext != NULL.",
+        "fix": "In emit_low_flags (active only under extended Stage 1 so frozen W4-1/W4-2 JIT hashes remain unchanged), reload ctx->df_flag (+0x64) and OR into w19 bit 10. Verified in guest-ir Rust unit test."
+      },
+      {
+        "id": "W6-3b-B3",
+        "component": "crates/runtime-core/native/w4_1_interp.c",
+        "found_by": "FEX H0F3A/66_40.asm, VEX/vdpps_128.asm, VEX/vdpps_256.asm",
+        "symptom": "1-ULP mismatch on packed single-precision dot product (DPPS/VDPPS).",
+        "root_cause": "Sequential accumulation (((p0+p1)+p2)+p3) differs from Intel SDM pairwise tree reduction ((p0+p1)+(p2+p3)).",
+        "fix": "Implemented exact pairwise tree sum ((p0+p1)+(p2+p3)) in DPPS/VDPPS. Added regression assertion in guest-ir Rust unit test."
+      },
+      {
+        "id": "W6-3b-B4",
+        "component": "crates/runtime-core/native/w4_1_interp.c",
+        "found_by": "FEX FEX_bugs/REX/{Primary,Primary_2,TwoByte,0F_38}.asm",
+        "symptom": "Unsupported opcode or wrong register/width on duplicate or non-adjacent REX prefixes (e.g. 44 48 03 03, 4F 66 48 0F 38 F6).",
+        "root_cause": "Prefix loop broke immediately after the first REX byte instead of keeping only the REX immediately preceding the opcode.",
+        "fix": "Continue scanning prefixes after REX, overwriting rex with the last REX and clearing rex if a legacy prefix follows it. Added regression check in guest-ir Rust unit test."
+      },
+      {
+        "id": "W6-3b-B5",
+        "component": "crates/runtime-core/native/w4_1_interp.c",
+        "found_by": "FEX Primary/SHR.asm (tier parity on RMX5051) and x86-64 difffuzz",
+        "symptom": "AOT vs Stage 1A OF bit mismatch (0x844 vs 0x44) after 8-bit SHR with count > 1, plus missing PF/AF/MUL/DIV/LAHF/RCL/RCR/REP/MXCSR rounding coverage.",
+        "root_cause": "Stage 1A cleared undefined OF for shift count > 1 while AOT computed MSB(lhs), and Stage 1A lacked MXCSR rounding modes for FP-to-int conversions plus target-profile Primary/Secondary/SSE..SSE4.2/AVX/AVX2 opcodes.",
+        "fix": "Aligned Stage 1A SHL/SHR OF behavior with AOT, wired MXCSR rounding mode (bits 14:13) into vx_int/ROUND*, and implemented missing in-scope Stage 1A opcodes (SHLD/SHRD, CMPXCHG/8B/16B, XADD, POPCNT, 16-bit BSF/BSR/TZCNT, LZCNT, ADCX/ADOX, CMPS/SCAS with REPE/REPNE, PUSH imm, ENTER/LEAVE, LOOP*/JRCXZ/JECXZ, LDMXCSR/STMXCSR/VLDMXCSR/VSTMXCSR, fences/prefetch/NOPs, and unified SSE..SSE4.2/AVX/AVX2 helpers including PCMP*STR*)."
+      },
+      {
+        "id": "W6-3b-B6",
+        "component": "crates/runtime-core/native/w6_3b_runner.c",
+        "found_by": "FEX VEX/fma_{fmsub,fnmadd,fnmsub}_pd.asm, H0F3A/66_14_2.asm, Primary/Primary_A6_REP_Smaller.asm",
+        "symptom": "False AOTX_S1_ERR_BOUNDS in Stage 1A/1B while AOT passed on tail vector/string reads into zero-padded 4K test slot.",
+        "root_cause": "Harness registered code region length as exact raw .bin length instead of the 4096-byte zero-padded PE slot used by FEX tests.",
+        "fix": "Register the 4096-byte page-aligned slot size (capped to PE image bounds) for FEX code pages in both Stage 1A and Stage 1B bounds."
+      },
+      {
+        "id": "W6-3b-B7",
+        "component": "crates/runtime-core/native/w4_1_interp.c & w4_1_jit.c (initial W6-3b difffuzz)",
+        "found_by": "W6-3b native x86-64 difffuzz and early FEX runs",
+        "symptom": "Legacy scalar MOVSS/MOVSD zeroed upper XMM/YMM lanes instead of preserving them; Stage 1B JIT omitted PF/AF on extended ALU ops; multi-region JIT bounds check could accept holes.",
+        "root_cause": "Shared VEX path zeroed upper lanes on legacy SSE; JIT only emitted NZCV; single min/max envelope spanned region gaps.",
+        "fix": "Preserved upper XMM/YMM lanes on legacy SSE, added emit_low_flags PF/AF computation in Stage 1B JIT (gated by eng->ymm_ext), and tightened multi-region RW span checks. Covered by Rust unit test w63b_stage1_legacy_lanes_product_and_flags."
+      }
+    ],
+    "rust": {
+      "passed": 101,
+      "failed": 0,
+      "ignored": 0,
+      "external_packages": 0,
+      "fmt_check": "PASS"
+    },
+    "sanitizers": {
+      "sanitizer_failures": 0,
+      "leaks_reported": 0,
+      "races_reported": 0,
+      "ASan_UBSan_LSan": ["W6-3b", "W4-2", "W5-1", "W5-2b", "W6-2", "W6-3a"],
+      "TSan": ["W6-3b", "W4-2", "W5-2b", "W6-2", "W6-3a"],
+      "TSan_skipped": [
+        {
+          "target": "W5-1",
+          "reason": "build_w5_1_runner.sh has no --host-tsan mode (ASan only)"
+        }
+      ]
+    },
+    "live_rmx5051": {
+      "mode": "--live",
+      "fex_executed": 1566,
+      "fex_in_scope_passed": 1566,
+      "fex_in_scope_failed": 0,
+      "out_of_scope_skip": 743,
+      "fex_aot_fallback": 891,
+      "fex_jit_hits": 1539,
+      "cases": 3232,
+      "exact_bit_matches": 3172,
+      "nan_canonical_only_diffs": 60,
+      "difffuzz_failed": 0,
+      "difffuzz_jit_hits": 3232,
+      "difffuzz_aot_fallback": 128,
+      "tier_diffs": 0,
+      "aot_vs_stage1a_vs_stage1b_parity_ok": true,
+      "maps_scan_ok": true,
+      "aotx_wx_count": 0,
+      "total_wx_count": 0,
+      "regressions": {
+        "W4-1": "PASS (all_ok=true, jit_sha256_run1==run2==d0463b6d5677fd1133de03f0241b6a1e8dc0c89add67a97ddd4590efeaabd186, rwxp_count=0)",
+        "W4-2": "PASS (jit_sha256_run1==run2==94852a3331d2efa7553d5c01ee852ce2f56c9b916baa95d70fff5e49abf8c83e, rwxp_count=0)",
+        "W6-3a": "PASS (w6_3a_isa_probe.aot SHA-256 unchanged f51297d0a80cf715d6f64b5e2852e2d663f423719d584371ee0f1ecd1148e728, G2 x18=0)"
+      },
+      "aotx_tmp_left": 0
+    },
+    "G2": {
+      "abi_sizes": "AotHeaderV1=0x100, FnDirEntryV1=0x20, ThreadContext=0x340",
+      "x18_w18_violations": 0,
+      "scanned": {
+        "w6_3b_runner": "19477 instructions, 0 violations",
+        "libaotx_rt.a": "622 instructions, 0 violations",
+        "staging_scan_o": "877195 emitted AOT+JIT instructions, 0 violations"
+      },
+      "emutls_get_address": 0,
+      "LOAD": "0x4000",
+      "GNU_STACK": "RW"
+    },
+    "G3": {
+      "historical_digests_matched": 9,
+      "w6_3b_repeat_prepare_identical": true,
+      "sha256": {
+        "d3d11_probe": "23566b1b38e9f9017a8cfd1f997a5184206bae01ceb61ec306f2943337540719",
+        "hodll64_probe": "8b5b1bf3eb29073049033c69cf2afa5b87b37a76cd576681f13b22b2fc65b950",
+        "dx11_window_probe": "3eb85503c8ca8ef4cc7fe81b7dcc84b9a7f697e77c95b2e5cf50c2dd6c489021",
+        "w6_3a_isa_probe": "f51297d0a80cf715d6f64b5e2852e2d663f423719d584371ee0f1ecd1148e728",
+        "cli_version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+        "cli_abi_check": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+        "cli_inspect": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1",
+        "w4_1_jit_dump": "d0463b6d5677fd1133de03f0241b6a1e8dc0c89add67a97ddd4590efeaabd186",
+        "w4_2_jit": "94852a3331d2efa7553d5c01ee852ce2f56c9b916baa95d70fff5e49abf8c83e",
+        "w6_3b_fex_bundle": "2155947ce319be41ea394750045412d1494e853643141f4bcefb718f58339334",
+        "w6_3b_golden_x64": "d0853643c00a128aa03ca3fe25463aede6c5594f0464b983f35372dba42c550e",
+        "w6_3b_fuzz_aot": "ef3e4e533b5a30a2c6923290549ec5c35171a827d3886f5113242a26148ce476",
+        "w6_3b_fex_aot_external": "7bfe1e79517735d2b5425162e4e10c27672a70bec5c60a72120b1a8d9e3e53a6"
+      }
+    },
+    "gates": {
+      "G0": "PASS",
+      "G1": "PASS",
+      "G2": "PASS",
+      "G3": "PASS",
+      "G4": "PASS",
+      "G5": "PASS",
+      "G6": "PASS",
+      "G7": "PASS",
+      "G8": "PASS",
+      "G9": "SKIP"
+    }
+  },
+  "commands": [
+    {"cmd": "cargo fmt --all -- --check", "exit_code": 0},
+    {"cmd": "cargo test --workspace --offline --locked", "exit_code": 0},
+    {"cmd": "cargo metadata --format-version 1 --offline --locked (external_packages==0)", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_3b_runner.sh --host-fex", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_3b_runner.sh --host-asan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_3b_runner.sh --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-asan && --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --host-asan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-asan && --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan && --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh --host-asan && --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_3b_runner.sh --live", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_3b_runner.sh --prepare (repeat determinism diff)", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh --live target/w41/w4_1_probe.aot target/w41/w4_1_probe.exe", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --live", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh --live", "exit_code": 0},
+    {"cmd": "bash scripts/gates/g2_abi_audit.sh --require-scan --scan target/native-arm64/w6_3b_runner --scan $HOME/aotx64_staging/w63/compiled/scan.o --scan target/native-arm64/libaotx_rt.a", "exit_code": 0},
+    {"cmd": "bash scripts/gates/run_all.sh tasks/active/W6-3b.json --report tasks/reports/W6-3b.gates.json", "exit_code": 0},
+    {"cmd": "adb -s <device-serial> shell 'find /data/local/tmp -maxdepth 1 -name \"aotx_*\"'", "exit_code": 0},
+    {"cmd": "git diff --check && git status --short && git remote -v", "exit_code": 0}
+  ],
+  "skips": [
+    {
+      "gate": "G9",
+      "reason": "pending_independent_audit"
+    },
+    {
+      "check": "W5-1 --host-tsan",
+      "reason": "build_w5_1_runner.sh only defines --host-asan"
+    },
+    {
+      "check": "FEX host sanitizer execution of fixed low guest addresses (0x40000000 / 0xe0000000)",
+      "reason": "Fixed low guest addresses collide with ASan/TSan shadow memory; --host-asan/--host-tsan verify all 3232 difffuzz cases and FEX index/AOT integrity, while --host-fex and --live execute all 1566 in-scope FEX tests."
+    }
+  ],
+  "hypotheses_and_limitations": [
+    "In FEX corpus, 4 tests were classified under FEX_Harness_Base_Or_Quirk: 3 tests (TwoByte/0F_8B_16.asm, FEX_bugs/cmpxchg8b.asm, FEX_bugs/cmpxchg16b.asm) assert FEX's hardcoded single-test load base 0x10000 via RIP-relative LEA in RegData, and 1 test (VEX/vldmxcsr.asm) asserts FEX's non-hardware MXCSR sticky-flag masking (0xFFFF -> 0xFFC0) whereas real x86-64 hardware returns 0xFFFF.",
+    "Non-W6-3a extensions (x87, 3DNow, MMX, SHA/AES/PCLMUL/GFNI, SSE4a, F16C, FSGSBASE, CMPCCXADD, AVX-VNNI/IFMA/NE-CONVERT, ADX/CLZERO/MOVBE/RAND/AFP, 16/32-bit addr/RIP overrides, Ring0/system/modrm_oob, SMC) are excluded solely by source/CONFIG profile (743 tests).",
+    "Many newly supported FEX opcodes execute via Stage 1A fallback when deopted from AOT/Stage 1B; three-tier parity verifies identical architectural state across AOT (with fallback), Stage 1A, and Stage 1B JIT, not that every rare opcode is natively emitted by AOT/JIT.",
+    "No independent G9 audit or full acceptance is claimed; W6-3b remains uncommitted for G9."
+  ]
+}

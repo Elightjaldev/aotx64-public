@@ -1,0 +1,43 @@
+{
+  "mode": "read_only_audit",
+  "task_id": "W7-2a",
+  "verdict": "PASS_WITH_NOTES",
+  "head": "734db343097ed1b589e2503dce70e9c05b3e6022",
+  "diff_sha256": "e5e5e31394416156ec2e13cd7c895ac9c8efa9f6bba069f48c024cb8c3dfeb2a",
+  "untracked_sha256": "026a4ef97344ad08a4af484281ba53ffc6ca4f3e27b3e47d4e963ccc9795d0a1",
+  "findings": [
+    {"id": "HIGH-1", "severity": "high", "status": "closed", "location": "w6_2_unixlib.c:1017-1034,1118-1122; w5_2_hodll64.h:44-47, .c:279-305,465-467; w6_2_runner.c:875-881", "detail": "При наличии sidecar SHA-256 проверен до регистрации. Arena передаёт тот же буфер в register_module_bytes; HODLL копирует и валидирует без открытия пути. inotify: ровно OPEN/CLOSE_NOWRITE, HODLL_AOT; mismatch fallback пройден."},
+    {"id": "HIGH-2", "severity": "high", "status": "closed", "location": "GameSurfaceActivity.java:26,76-114,192-221; w7_2a_launcher_jni.c:1051,1164-1195", "detail": "Общая очередь Activity и блокировка start/stop в JNI; после join сбрасываются paused и счётчики новой сессии. Host проверил первый кадр, повторный запуск подтверждён телеметрией."},
+    {"id": "HIGH-3", "severity": "high", "status": "closed", "location": "AndroidManifest.xml:29-33; MainActivity.java:70-76; GameSurfaceActivity.java:203-211; LauncherBridge.java:83,251-264; w7_2a_launcher_jni.c:286-302,1015-1047", "detail": "GameSurfaceActivity не экспортируется. Main отвергает EXE/AOT из Intent и передаёт только известный пресет. Java и JNI проверяют канонические пути: filesDir/{games,preset}, кеш JNI в cacheDir/aot_cache. Host отверг внешние пути, обход и симлинки."},
+    {"id": "MEDIUM-1", "severity": "medium", "status": "closed", "location": "w7_2a_launcher_jni.c:970-995,1066-1076; w7_2a_launcher_jni.h:32-51; w7_2a_surface_bridge.c:208-216", "detail": "Откат закрывает оба wake_pipe. Полученные SCM_RIGHTS разбираются и закрываются даже при коротком hello. Host: EMFILE и короткий recvmsg без прироста FD."},
+    {"id": "MEDIUM-2", "severity": "medium", "status": "closed", "location": "w7_2a_launcher_jni.c:735-762,782-820,881,1150-1172; w7_2a_host_test.c:229-257", "detail": "После запуска монитор один сигнализирует и собирает Wine через wait4 независимо от EOF. TERM → KILL через 500 мс, wineserver -k с ожиданием до 30 × 50 мс перед KILL. Host: удержанный writer, exit 137, helper собран, FD в балансе."},
+    {"id": "MEDIUM-3", "severity": "medium", "status": "closed", "location": "MainActivity.java:269-303; w7_2a_launcher_jni.c:274-285; GameSurfaceActivity.java:192-221", "detail": "SAF: временный файл, sync, проверка длины, fstatat и атомарный renameat в том же каталоге. При ошибке удаляется временный файл, старый EXE сохранён. Host проверил откат и замену. Ошибки init/start не дают ложного успеха."}
+  ],
+  "evidence": {
+    "scope": "Схема задачи проверена. git remote -v пуст, diff --check чист. spec/**, Cargo.*, crates/abi-defs/** не изменены. 8 локальных пакетов, 0 внешних. ABI 0x100 / 0x20 / 0x340.",
+    "exports": "build_w5_2b_runner.sh:167-172 проверяет число и точное множество 16 имён. nm подтвердил все 16 в ARM64 и обеих парах host W5-2b/W6-2. HODLL из APK идентичен ARM64, SHA-256 APK совпал с result.",
+    "local": "Rust 110/110, G2: 21 объект, 119865 инструкций, x18/w18=0. В парах ниже порядок address,undefined (detect_leaks=1), thread; d — каталог бинарника.",
+    "device": "W7-2a.result.json и target/w72a/live_telemetry.json: relaunch_same_pid_ok=true, PID 9483, Wine 9634 → 10199, сессия 2: 7 кадров, paused=false, pause/resume=0/0, cache_hit=true. live_logcat.log: два session_stopped; run4.log: CLEANUP VERIFIED rc=0.",
+    "prior": "W7-2a.gates.json совпал по HEAD и обоим хешам: ранее G0–G8 PASS, G9 FAIL по старому BLOCK. Это не результат текущего G9."
+  },
+  "notes": [
+    "Локально SKIP: G1, G3–G8 целиком, сборка APK и live/ADB вне объёма повторной проверки. SAF picker и физическое ядро 16 КиБ не проверены; RMX5051 — 4 КиБ.",
+    "build_w7_2a_apk.sh:344-352 записывает cache_hit, но не требует true. Для этого запуска значение подтверждено отдельно."
+  ],
+  "commands_exit_codes": {
+    "git remote -v; git diff --check; git status --short": [0, 0, 0],
+    "Python: json_task.schema.json (первый проверяющий код ожидал type у enum; исправлен в памяти)": [1, 0],
+    "cargo fmt --all -- --check": 0,
+    "cargo metadata --offline --locked --format-version 1": 0,
+    "cargo test --workspace --offline --locked": 0,
+    "target/w72a/host-$san/w7_2a_host_test": [0, 0],
+    "target/w62/$san/w6_2_runner --host $d/aotx64ec.so $d/libaotx_hodll64.so target/w52c/dx11_window_probe.{exe,aot}": [0, 0],
+    "W5-2b из корня: не найден относительный hodll64_probe.exe (harness:726)": [1, 1],
+    "cd target/w52b && $d/w5_2_hodll64_harness --host $d/libaotx_hodll64.so": [0, 0],
+    "target/w71/$san/w7_1_runner --host $d/aotx64ec.so $d/libaotx_hodll64.so target/w71/w7_1_tso_{probe.exe,barrier.aot}": [0, 0],
+    "Python: nm -D --defined-only, APK SHA-256, HODLL, live_telemetry vs result": 0,
+    "bash scripts/gates/g2_abi_audit.sh --self-test --require-scan --scan <21 объектов target/w72a/g2.log>": 0,
+    "python3 -B scripts/gates/g0_scope_guard.py tasks/active/W7-2a.json": 0,
+    "python3 -B scripts/gates/g9_audit_check.py tasks/active/W7-2a.json --audit-report tasks/reports/W7-2a.audit.json": 0
+  }
+}

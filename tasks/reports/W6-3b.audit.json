@@ -1,0 +1,70 @@
+{
+  "mode": "read_only_audit",
+  "verdict": "PASS_WITH_NOTES",
+  "head": "14ca4a53f18f123eb3954e6c1a9d6ab85b8730bc",
+  "diff_sha256": "9c2e979899e5ba5b354c0be8a0804602b6a155f4a56a818917990975f1d0ee11",
+  "untracked_sha256": "3bfef7ea3476c36afe7daa11f359e0fbe8254fb06f9537436dfff6bd25fda4e6",
+  "untracked_count": 1,
+  "checked_at": "2026-12-30T01:21:31+03:00",
+  "snapshot_scope": "G9: текущее дерево W6-4 относительно HEAD, не патч отдельно взятого коммита. Аудит ограничен перечисленными проверками.",
+  "sources": [
+    "tasks/reports/W6-3a.result.json",
+    "tasks/reports/W6-3b.result.json",
+    "tasks/reports/W6-4.result.json"
+  ],
+  "workspace_tests": {
+    "command": "cargo test --workspace --offline --locked",
+    "status": "PASS",
+    "exit_code": 0,
+    "passed": 104,
+    "failed": 0,
+    "ignored": 0,
+    "evidence": "Свежий результат W6-4, не повторный запуск. Код возврата из commands, суммы из /tmp/w64df/rust (2026-12-30 01:14:14 +03:00); в дереве нет более новых *.rs, *.inc и Cargo.*. Позднее изменён C harness HODLL64, не проверяемый cargo test.",
+    "log_sha256": "cb3b429ac17cfd40d7f7c3e3062f1fc2e7308970b21852ebb4603379a8f55388"
+  },
+  "gates": {
+    "G0-G8": "SKIP в локальном аудите: по запросу без повторных сборок и прогонов; PASS согласно исходным result.json, не независимый повтор.",
+    "G9": "Локальная проверка структуры и привязки через snapshot/validate из scripts/gates/g9_audit_check.py. Не полная приёмка Wave W6.",
+    "other_acceptance_gates": "SKIP кроме проверки свежего результата Rust: без NASM, временных программ, санитайзеров и устройства."
+  },
+  "task_id": "W6-3b",
+  "reviewed_commit": "14ca4a53f18f123eb3954e6c1a9d6ab85b8730bc",
+  "overlay": "Незакоммиченные правки W6-4 для CPUID и DF обязательны для этого вердикта.",
+  "facts": {
+    "fex": {
+      "stage": "$HOME/aotx64_staging/w63",
+      "commit_from_manifest": "8e471a8be34f38c0a585257e6177caeb2f67a980",
+      "verified_file_hashes": 2326,
+      "asm_unique": 2309,
+      "in_scope": 1566,
+      "out_of_scope": 743,
+      "missing_or_duplicate": 0,
+      "verification": "Сопоставлены SHA256SUMS, MANIFEST.json, множество ASM и строки compiled/classification.json. Причины исключений совпадают с result, функции 0..1565 без пропусков. 1566 + 743 = 2309."
+    },
+    "repository": "Сравнение размеров и SHA-256 исходных и сгенерированных файлов staging с git ls-files -co --exclude-standard: 0 совпадений. В Git только собственные FEX-скрипты. В игнорируемом target/w63b есть локальные инструменты, логи и индекс fex_bundle.bin (FXI1, 31080 байт); записи и хеши внешних fex.meta/fex.aot совпали. w6_3b_fex_prep.py:193-208.",
+    "cpuid": "CPUID.1:ECX в crates/aot-compiler/src/vex.rs:27, w4_1_interp.c:1005 и w6_3a_runner.c:53 равен 0x9c981201 вместо 0xbcd81201. F16C[29]=0, MOVBE[22]=0; у legacy 0x80200201 оба также 0.",
+    "df": "w5_2_hodll64.c:688-689,753,795-803: thread_attach подключает собственный ymm_ext; DF берётся из EFLAGS[10], callback сохраняет контекст и sidecar. w4_1_jit.c:121-136,615,659,713: для расширенного пути ALU emit_low_flags читает df_flag (+0x64) и ORR со сдвигом 10. w4_1_interp.c:230-260 сохраняет DF. w5_2_hodll64_harness.c:stage1_df проверяет ADD с DF=0/1 и на ARM64 требует прогретые JIT hits.",
+    "reported_only": "W6-3b.result.json: 1566 in-scope прошли, difffuzz ARM64 3172 точных + 60 только с канонизацией NaN, 0 ошибок. W6-4.result.json: host-проверка DF и инспекция эмитированных LDR/ORR; не повторялись в этом аудите."
+  },
+  "findings": [
+    {
+      "severity": "medium",
+      "status": "fixed",
+      "resolved": true,
+      "title": "F16C и MOVBE ошибочно объявлялись в 14ca4a5",
+      "resolution": "В текущем W6-4 маски исправлены в AOT, интерпретаторе и оракуле."
+    },
+    {
+      "severity": "medium",
+      "status": "fixed",
+      "resolved": true,
+      "title": "В 14ca4a5 HODLL64 не включал путь восстановления DF для JIT ALU",
+      "resolution": "В W6-4 движок потока получает ymm_ext при attach; сохранение DF проверено по коду и данным host-проверки."
+    },
+    {
+      "severity": "info",
+      "title": "Ограничение проверки DF",
+      "detail": "Свежего исполнения исправленного JIT на ARM64 нет. Host-проверка с анализом кода не равнозначна выполнению на устройстве."
+    }
+  ]
+}

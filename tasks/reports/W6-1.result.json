@@ -1,0 +1,177 @@
+{
+  "task_id": "W6-1",
+  "mode": "implement",
+  "base_commit": "258eb6d8f2059968d938f3886244066833e607b5",
+  "status": "completed_pending_independent_audit",
+  "facts": {
+    "work_items_closed": {
+      "W5-3-N1": {
+        "severity": "medium",
+        "status": "fixed_verified",
+        "fix": "Added patch_branch_word(struct jit_buf *b, uint32_t idx, uint32_t mask) guarding (!b->err && idx < JIT_MAX_BLOCK_WORDS) in crates/runtime-core/native/w4_1_jit.c and applied it to all 5 branch-word patch sites (emit_check_data_bounds L187 and all 4 Jcc sites L462/469/675/682); zero changes to emitted bytes for valid blocks.",
+        "regression": "Targeted synthetic overflow tests sweeping 512-word boundary across emit_check_data_bounds (mov/call/ret) and all 4 Jcc (0x75 / 0x0F 0x85, self-loop and non-self-loop) sites plus exact 512-word pass / 513-word NULL return in build_w4_2_runner.sh (--host-asan with -fsanitize=address,undefined -fno-sanitize-recover=all, --host-tsan) and w4_2_runner.c (w6_1_jit_patch_bounds_ok=true on RMX5051)."
+      },
+      "W5-3-N2": {
+        "severity": "medium",
+        "status": "fixed_verified",
+        "fix": "Raised AOTX_W5_1_MAX_DEFERRED_RESOURCES from 32 to 128 (_Static_assert >= W5_1_MAX_LIVE) in w5_1_vulkan.h / w5_1_dxgi_d3d11.h; added per-handle deduplication (preserving is_mapped) in deferred_bufs and deferred_shaders; added deferred_overflow_count forbidding vkDestroyDevice (VUID-vkDestroyDevice-device-00378) and instance teardown whenever deferred_overflow_count > 0 in w5_1_vulkan.c.",
+        "regression": "w5_1_runner.c::w6_1_deferred_capacity_probe (48 > 32 buffers released under gpu_quiesce_unconfirmed==1 with 0 premature destroys and deferred_overflow_count==0, buffer/shader dedup, clean drain on both VK_SUCCESS and VK_ERROR_DEVICE_LOST, plus 128+1 buffer and shader overflow blocking vkDestroyDevice) -> w6_1_deferred_capacity_ok=true on RMX5051 and host ASan."
+      },
+      "W5-1b-A5": {
+        "severity": "info_perf",
+        "status": "optimized_verified",
+        "fix": "Packed w5_1_com_slot into 32B power-of-two stride at fixed offsets (_Static_asserted in w5_1_dxgi_d3d11.h) eliminating heap chasing; refactored aotx_w5_1_thunk_dispatch into a leaf fast path for AddRef (slot 1) and Release (slot 2, refcount>1) with tail-call to dispatch_thunk_slow; added 36-instruction leaf ARM64 trampolines aotx_w5_1_call_thunk_addref and aotx_w5_1_call_thunk_release (0 stack traffic, 0 FPCR/FPSR MSRs, 0 x18/w18, Win64 callee-saved GPRs and 128-bit XMM0..15 untouched) plus conditional msr fpcr/fpsr in aotx_w5_1_call_thunk; guest probe loop in d3d11_probe.exe untouched.",
+        "safety_verification": "w5_1_runner.c::w6_1_com_fastpath_safety_probe (balanced AddRef/Release, IUnknown polymorphism, interface mismatch, NULL/UINT64_MAX/unaligned pointers, generation mismatch, UINT32_MAX saturation without wrap, double Release after destroy, stale pointer after slot reuse, exact com_total_calls=4226) + check_com_callee_saved (RBX/RBP/RSI/RDI/R12..R15 and 128-bit XMM6..XMM15) all PASS on RMX5051 and host ASan."
+      },
+      "HODLL64_L1": {
+        "status": "implemented_verified",
+        "fix": "Added per-thread 128-slot 64B-aligned direct-mapped L1 dispatcher cache (disp_l1) inside struct thread in w5_2_hodll64.c (index ((rip>>2)^(rip>>9))&127, 0 emutls, 0 HashMap), backed by process-global _Atomic uint64_t module_epoch (init=1 in process_init, seq_cst bumped before busy() on register_module, notify_memory_protect, notify_code_write, notify_memory_unmap, and process_shutdown) with Dekker seq_cst optimistic pin/re-check protocol and seq_cst busy()/unpin(); added l1_hits/l1_misses to struct hodll_stats.",
+        "regression": "w5_2_hodll64_harness.c::l1_invalidation_and_bench (unmap->-ENOENT, same-VA re-register payload 42->77, protect->NONE on Stage 1 and AOT, code_write demotion, warmed AOT L1 hit vs epoch-invalidated miss benchmark) + 2-reader register_race under 64 concurrent unmap/protect/re-register cycles -> w6_1_l1_invalidation_ok=true on RMX5051, host ASan, and host TSan (0 races)."
+      },
+      "SMC_CONTENTION_BENCH": {
+        "status": "measured_verified",
+        "fix": "Preserved w4_2_vmem locking model intact (checked-page SMC deferred to W6-4); added opt-in zero-overhead outer vm->lock wait profiling (aotx_vmem_lock_prof_reset / aotx_vmem_lock_prof_read, disabled by default) and smc_contention_bench in w4_2_runner.c measuring N=1, 2, 4 pthreads across Profile A (read_only_hits, 120k ops) and Profile B (mixed_write_shootdown, 48k ops)."
+      }
+    },
+    "w5_1_com_paired_rmx5051": {
+      "device": "RMX5051 (ANDROID_SERIAL=<device-serial>, Adreno (TM) 810, Vulkan 1.3.284)",
+      "guest_probe": "target/w51/d3d11_probe.aot + target/w51/d3d11_probe.exe (SHA-256 unchanged, 4000 real COM AddRef/Release calls)",
+      "before_unmodified": {
+        "warmup_ns_per_call": 99.08,
+        "measured_runs_ns_per_call": [100.98, 101.30, 101.30],
+        "baseline_before_ns_p50": 101.30,
+        "min_ns_per_call": 100.98,
+        "max_ns_per_call": 101.30,
+        "hot_path_insns": {
+          "aotx_w5_1_call_thunk": 61,
+          "aotx_w5_1_host_dispatch": 3,
+          "aotx_w5_1_thunk_dispatch_addref": 107,
+          "aotx_w5_1_thunk_dispatch_release": 116,
+          "total_addref_insns": 171,
+          "total_release_insns": 180
+        }
+      },
+      "after_w6_1": {
+        "warmup_ns_per_call": 22.62,
+        "measured_runs_ns_per_call": [18.24, 8.44, 22.67, 22.76, 18.29],
+        "p50_ns_per_call": 18.29,
+        "min_ns_per_call": 8.44,
+        "max_ns_per_call": 22.76,
+        "speedup_vs_baseline_p50": 5.54,
+        "reduction_pct_p50": 81.94,
+        "dispatch_only_calls": 8000,
+        "dispatch_only_runs_ns_per_call": [16.31, 7.57, 20.26, 31.43, 16.31],
+        "dispatch_only_p50_ns_per_call": 16.31,
+        "hot_path_insns": {
+          "aotx_w5_1_call_thunk_addref": 36,
+          "aotx_w5_1_call_thunk_release": 36,
+          "aotx_w5_1_thunk_dispatch_total_fn": 84,
+          "aotx_w5_1_call_thunk_slow_total_fn": 132
+        },
+        "invariants_all_runs": {
+          "guest_exit_code": 0,
+          "stage1_deopts": 0,
+          "com_total_created": 9,
+          "com_total_destroyed": 9,
+          "com_refcount_leaks": 0,
+          "com_total_calls": 4226,
+          "corner_rgba": [13, 26, 89, 255],
+          "center_rgba": [249, 64, 29, 255],
+          "gpu_render_pixel_check_ok": true,
+          "com_callee_saved_ok": true,
+          "w6_1_deferred_capacity_ok": true,
+          "maps_scan_ok": true,
+          "aotx_wx_count": 0,
+          "total_wx_count": 0
+        }
+      }
+    },
+    "hodll64_l1_rmx5051": {
+      "w6_1_l1_invalidation_ok": true,
+      "w5_f1_jit_data_bounds_ok": true,
+      "w5_f3_cross_guard_oneshot_ok": true,
+      "all_7_prior_checks_ok": true,
+      "l1_hit_ns_per_call": 268.89,
+      "l1_miss_ns_per_call": 311.68,
+      "l1_delta_ns_per_call": 42.79,
+      "l1_hit_rate": 0.9434,
+      "l1_hits": 9223,
+      "l1_misses": 553,
+      "rwxp_count": 0
+    },
+    "w4_2_smc_contention_rmx5051": {
+      "all_24_prior_checks_ok": true,
+      "w6_1_jit_patch_bounds_ok": true,
+      "smc_contention_bench_ok": true,
+      "jit_sha256_run1": "94852a3331d2efa7553d5c01ee852ce2f56c9b916baa95d70fff5e49abf8c83e",
+      "jit_sha256_run2": "94852a3331d2efa7553d5c01ee852ce2f56c9b916baa95d70fff5e49abf8c83e",
+      "rwxp_count": 0,
+      "read_only_hits": {
+        "t1": {"threads": 1, "readers": 1, "writers": 0, "ops": 120000, "jit_hits": 120000, "elapsed_ms": 56.11, "ops_per_sec": 2138600.6, "per_thread_ops_per_sec": 2138600.6, "ns_per_op_p50": 313, "ns_per_op_p99": 1094, "lock_acquires": 120000, "lock_wait_ns_avg": 104.9, "scaling_vs_1t": 1.000},
+        "t2": {"threads": 2, "readers": 2, "writers": 0, "ops": 120000, "jit_hits": 120000, "elapsed_ms": 124.32, "ops_per_sec": 965258.7, "per_thread_ops_per_sec": 482629.3, "ns_per_op_p50": 1303, "ns_per_op_p99": 14584, "lock_acquires": 120000, "lock_wait_ns_avg": 1055.0, "scaling_vs_1t": 0.451},
+        "t4": {"threads": 4, "readers": 4, "writers": 0, "ops": 120000, "jit_hits": 120000, "elapsed_ms": 153.70, "ops_per_sec": 780763.7, "per_thread_ops_per_sec": 195190.9, "ns_per_op_p50": 625, "ns_per_op_p99": 78959, "lock_acquires": 120000, "lock_wait_ns_avg": 2900.5, "scaling_vs_1t": 0.365}
+      },
+      "mixed_write_shootdown": {
+        "t1": {"threads": 1, "readers": 1, "writers": 0, "ops": 48000, "jit_hits": 45034, "patches": 240, "invalidations": 6, "recompiles": 4, "elapsed_ms": 42.79, "ops_per_sec": 1121859.9, "per_thread_ops_per_sec": 1121859.9, "ns_per_op_p50": 573, "ns_per_op_p99": 1615, "lock_acquires": 51212, "lock_wait_ns_avg": 158.6, "scaling_vs_1t": 1.000},
+        "t2": {"threads": 2, "readers": 1, "writers": 1, "ops": 48000, "jit_hits": 45035, "patches": 240, "invalidations": 6, "recompiles": 4, "elapsed_ms": 41.56, "ops_per_sec": 1154829.3, "per_thread_ops_per_sec": 1154829.3, "ns_per_op_p50": 573, "ns_per_op_p99": 3438, "lock_acquires": 51211, "lock_wait_ns_avg": 184.1, "scaling_vs_1t": 1.029},
+        "t4": {"threads": 4, "readers": 3, "writers": 1, "ops": 48000, "jit_hits": 45030, "patches": 240, "invalidations": 13, "recompiles": 7, "elapsed_ms": 47.94, "ops_per_sec": 1001171.1, "per_thread_ops_per_sec": 333723.7, "ns_per_op_p50": 364, "ns_per_op_p99": 50209, "lock_acquires": 51219, "lock_wait_ns_avg": 1437.5, "scaling_vs_1t": 0.892}
+      }
+    },
+    "host_sanitizers": {
+      "w4_2_host_asan": "PASS (adds=801 removes=800 dispatches=800 rwxp=0 w6_1_jit_patch_bounds_ok=1 smc_bench_ok=1)",
+      "w4_2_host_tsan": "PASS (adds=801 removes=800 dispatches=800 rwxp=0 w6_1_jit_patch_bounds_ok=1 smc_bench_ok=1)",
+      "w5_1_host_asan": "PASS (surface=1 f2=1 f4=1 f5=1 f6=1 w6_1_deferred=1 com_safety=1 dispatch_ns=6.60(8000) maps_ok=1 wx=0/0)",
+      "w5_2b_host_asan": "PASS (lifecycle=64 bad/missing=6 Stage1A=34 mt_patch=41->99 concurrent_unmaps=64 l1_invalidation=ok l1_hits=647 l1_misses=169 l1_hit_rate=0.7929 rwxp=0)",
+      "w5_2b_host_tsan": "PASS (lifecycle=64 bad/missing=6 Stage1A=34 mt_patch=41->99 concurrent_unmaps=64 l1_invalidation=ok l1_hits=647 l1_misses=169 l1_hit_rate=0.7929 rwxp=0)",
+      "w5_2c_host_asan": "PASS (DXBC SM4.0, PE/CHPE, ELF, HODLL64, ICD, HWND via build_w5_2c_runner.sh --live)"
+    },
+    "rmx5051_regressions": {
+      "w4_1_runner": "PASS (all_ok=true, rwxp_count=0, jit_dump.bin SHA-256 unchanged d0463b6d5677fd1133de03f0241b6a1e8dc0c89add67a97ddd4590efeaabd186)",
+      "w5_2a_runner_and_native_activity": "PASS (system + Turnip caps PASS, NativeActivity 1272x2800 30+180 frames, recreate_count=1, maps_read_ok=true, aotx_rwxp_count=0, total_wx_count=0, teardown_ok=true)",
+      "w5_2c_runner": "PASS (offline_bridge PASS, w5_f7_shared_wx_detected_ok=true, aot_result=330, aot_hits=1, maps_scan_ok=true, aotx_wx_count=0, total_wx_count=0, teardown_aotx_wx_count=0, teardown_total_wx_count=0)",
+      "device_cleanup": "NO_AOTX_TMP_LEFTOVERS, NO_AOTX_APK_LEFTOVERS"
+    },
+    "g2_elf_and_emutls": {
+      "g2_scanned_artifacts": 32,
+      "x18_w18_violations": 0,
+      "wx_source_files": 112,
+      "linked_elfs_load_0x4000_gnu_stack_rw": 9,
+      "emutls_refs_in_trampolines_hodll64_and_sig_handlers": 0
+    },
+    "g3_and_cargo": {
+      "cli_version_sha256": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+      "cli_abi_check_sha256": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+      "cli_inspect_sha256": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1",
+      "d3d11_probe_aot_sha256": "23566b1b38e9f9017a8cfd1f997a5184206bae01ceb61ec306f2943337540719",
+      "hodll64_probe_aot_sha256": "8b5b1bf3eb29073049033c69cf2afa5b87b37a76cd576681f13b22b2fc65b950",
+      "dx11_window_probe_aot_sha256": "3eb85503c8ca8ef4cc7fe81b7dcc84b9a7f697e77c95b2e5cf50c2dd6c489021",
+      "cargo_tests_passed": 89,
+      "workspace_packages": 8,
+      "external_packages": 0
+    }
+  },
+  "commands": [
+    {"cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w5_1_runner.sh --live target/w51/d3d11_probe.aot target/w51/d3d11_probe.exe (1 warmup + 3 unmodified baseline runs)", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-asan && --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --host-asan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-asan && --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh && build_w4_2_runner.sh && build_w5_1_runner.sh && build_w5_2b_runner.sh", "exit_code": 0},
+    {"cmd": "ANDROID_SERIAL=<device-serial> build_w5_1_runner.sh --live (1 warmup + 5 runs) && build_w5_2b_runner.sh --live && build_w4_2_runner.sh --live", "exit_code": 0},
+    {"cmd": "ANDROID_SERIAL=<device-serial> build_w4_1_runner.sh --live + build_w5_2a_runner.sh --live + build_w5_2c_runner.sh --live + RMX5051 cleanup check", "exit_code": 0},
+    {"cmd": "bash scripts/gates/g2_abi_audit.sh --require-scan (32 artifacts) + readelf/nm ELF/emutls audit", "exit_code": 0},
+    {"cmd": "bash scripts/gates/g3_determinism.sh + 3 AOT G3 checks + 3 CLI SHA-256 + cargo test --workspace --offline --locked + cargo metadata", "exit_code": 0},
+    {"cmd": "ANDROID_SERIAL=<device-serial> bash scripts/gates/run_all.sh tasks/active/W6-1.json --report tasks/reports/W6-1.gates.json", "exit_code": 0, "note": "G0-G8 PASS, G9 SKIP (pending_independent_audit)"}
+  ],
+  "skips": [
+    {"gate": "G9", "status": "SKIP", "reason": "pending_independent_audit (tasks/reports/W6-1.audit.json not yet authored by an independent read_only_audit)"},
+    {"gate": "external_wine_dxvk_ab", "status": "SKIP", "reason": "wine_missing (no local ~/aotx64_staging/w52)"},
+    {"gate": "vulkan_validation_layers", "status": "SKIP", "reason": "validation_layer_unavailable on RMX5051"},
+    {"gate": "anativewindow_present_in_w5_1_cli", "status": "SKIP", "reason": "no_android_surface_in_cli (live on-screen ANativeWindow verified via W5-2a NativeActivity)"}
+  ],
+  "hypotheses_and_limitations": [
+    "RMX5051 big.LITTLE/DVFS cluster scheduling causes run-to-run variance in single-threaded COM microbenchmarks (8.44 to 22.76 ns/call across 5 consecutive runs, p50=18.29 ns/call vs 101.30 ns/call baseline); hypothesis: Run 2 ran on a higher-frequency performance core while Runs 3-4 ran on a lower OPP.",
+    "HODLL64 L1 hit vs miss delta (~42.8 ns/call: 268.89 vs 311.68 ns/call) is measured around full aotx_hodll64_enter_x64 + hd_enter AOT roundtrip, so fixed trampoline/stack-frame/unpin overhead remains in both measurements while rdlock + linear module/fn_dir scan + exec_span check are eliminated on hit.",
+    "Empirical SMC contention benchmark confirms severe negative scaling under the current single global vm->lock in read-only JIT hits (1T 2.14M ops/s -> 2T 0.97M ops/s [0.451x] -> 4T 0.78M ops/s [0.365x], avg lock wait rising from 104.9 ns to 2900.5 ns), motivating checked-page / lock-free SMC reads in W6-4.",
+    "W6-1 is intentionally left uncommitted on master pending an independent read_only_audit (G9); full acceptance is NOT claimed until G9 passes."
+  ]
+}

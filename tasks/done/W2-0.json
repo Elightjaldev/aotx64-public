@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "task_id": "W2-0",
+  "phase": "W2",
+  "mode": "implement",
+  "title": "Локальный граф Cargo и единый прогон G0–G9",
+  "objective": "Устранить временные связи исходников, проверять зависимости, автопоиск ARM64 и готовность к аудиту. Для W2-0 пользователь прямо разрешил изменения scripts/gates/** в implement без правок spec/**.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "Cargo.toml",
+      "Cargo.lock",
+      "crates/*/Cargo.toml",
+      "crates/*/src/**",
+      "crates/*/tests/**",
+      "scripts/gates/**",
+      "tasks/active/W2-0.json",
+      "tasks/reports/W2-0.gates.json",
+      "tasks/reports/W2-0.result.json"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "AGENTS.md",
+      "docs/**",
+      "tests/fixtures/**",
+      "tests/golden/**",
+      "tests/mre/**",
+      "crates/runtime-core/native/**"
+    ],
+    "max_diff_lines": 2200,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "W1-3",
+    "W0-2 и W0-3: контрольные хеши CLI",
+    "NDK и RMX5051"
+  ],
+  "deliverables": [
+    "Локальные зависимости Cargo",
+    "Обновлённые G0, G2 и run_all",
+    "G4, G5, G8, G9",
+    "Отчёты W2-0"
+  ],
+  "acceptance_gates": [
+    "8 локальных пакетов, 0 внешних и 0 атрибутов path",
+    "G0–G8 PASS, G9 pending_independent_audit без отдельного аудита",
+    "Негативные проверки G0, G2, G9",
+    "53 теста и те же SHA-256 CLI",
+    "Синтаксис скриптов и git diff --check"
+  ],
+  "handoff": "Оставить W2-0 без коммита для ревью.",
+  "rollback_policy": "Отменять только правки W2-0 после проверки последующих правок."
+}

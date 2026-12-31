@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "task_id": "W8-2",
+  "phase": "W8",
+  "mode": "implement",
+  "title": "Direct shared games library and real Unity/UE5 launch diagnostics",
+  "objective": "Validate shared storage and protect user data, launch The Long Dark then Lushfoil on RMX5051, measure real progress and prioritize remaining gaps.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "tasks/active/W8-2.json",
+      "tasks/reports/W8-2.gates.json",
+      "tasks/reports/W8-2.result.json",
+      "tasks/reports/W8-2.audit.json",
+      "crates/runtime-core/native/build_w7_2c_apk.sh",
+      "crates/runtime-core/native/build_w8_2_apk.sh",
+      "crates/runtime-core/native/w8_2_live.sh",
+      "crates/runtime-core/native/w8_2_readonly.c",
+      "crates/runtime-core/native/w7_2a_launcher_jni.c",
+      "crates/runtime-core/native/w7_2a_launcher_jni.h",
+      "crates/runtime-core/native/w7_2c_host_test.c",
+      "android/w7_2a_launcher/AndroidManifest.xml",
+      "android/w7_2a_launcher/test/W72cJvmTest.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/GameLibraryStore.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/LauncherBridge.java",
+      "crates/runtime-core/native/w6_2_runner.c",
+      "crates/runtime-core/native/w6_2_unixlib.c",
+      "crates/guest-ir/src/sse.rs",
+      "crates/aot-compiler/src/sse.rs"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "docs/**",
+      "AGENTS.md",
+      "Cargo.toml",
+      "Cargo.lock",
+      "**/Cargo.toml",
+      "**/Cargo.lock",
+      "scripts/gates/**",
+      "tests/**",
+      "crates/abi-defs/**",
+      "tasks/done/**",
+      "tasks/reports/W5*",
+      "tasks/reports/W6*",
+      "tasks/reports/W7*",
+      "tasks/reports/W8-1*"
+    ],
+    "max_diff_lines": 5000,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "W8-1 73c6291",
+    "W6-2 offline staging",
+    "RMX5051 shared games, read only"
+  ],
+  "deliverables": [
+    "Offline launcher, fixed presets, APK builder, host and live checks",
+    "tasks/reports/W8-2.result.json"
+  ],
+  "acceptance_gates": [
+    "G0-G9; G9 reserved for independent review",
+    "cargo fmt --all -- --check",
+    "cargo test --workspace --offline --locked",
+    "W8-2/W8-1/W7-1/W6-2 host ASan+UBSan+LSan, TSan and launcher JVM tests",
+    "G2 --require-scan, G3 historical SHA-256, ELF and APK checks",
+    "RMX5051 visible Wine desktop, D: link, acknowledged and visually effective input, DX11 SGSR 1 HQ relaunch, W^X and cleanup",
+    "RMX5051 untrusted_app: The Long Dark then Lushfoil, diagnostic and repeat measurements, screenshots, prioritized evidence gaps",
+    "Compare both game trees before/after; zero leftover processes, test packages and aotx_* in device tmp"
+  ],
+  "handoff": "Leave uncommitted for independent G9. Do not edit historical reports or commit binaries.",
+  "rollback_policy": "Revert W8-2 changes only; uninstall test package. Never remove or modify game data."
+}

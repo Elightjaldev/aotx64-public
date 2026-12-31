@@ -1,0 +1,111 @@
+{
+  "mode": "read_only_audit",
+  "task_id": "W5-1b",
+  "verdict": "BLOCK",
+  "head": "48ceecf2d19da7324fc79fdd07347f2d7d86a41d",
+  "diff_sha256": "8a983ef58b461d5933defb1b46b8e7002591e617513e2af7a2c3ed19d891fe66",
+  "untracked_sha256": "4524fae2b5f74fb2c698f1cfe09781ee7275ef7dda5719879d69eab5f0c3613b",
+  "scope_verified": {
+    "commands": [
+      "git status --short",
+      "git diff HEAD --stat",
+      "git diff --check HEAD",
+      "python3 -B scripts/gates/g0_scope_guard.py tasks/active/W5-1b.json",
+      "target/debug/recomp-cli --abi-check"
+    ],
+    "before_audit": "G0 PASS (0): 14 tracked, +1003/-281; 3 untracked, 2099/3500 строк. Аудит разрешён явно. Проверены ограничения spec/json_task.schema.json. Нет изменений spec, Cargo.*, gates, tests, abi-defs, thunk-abi, aot-compiler, guest-ir, cli, W1–W3, w4_1_jit.c, w4_1_trampoline.S и w4_1_runner.c.",
+    "abi": "Существующий recomp-cli --abi-check: 0. AotHeaderV1 0x100, FnDirEntryV1 0x20, ThreadContext 0x340, как в crates/abi-defs/src/lib.rs:121,152,177. Расширены локальные engine и wrapper, не ThreadContext.",
+    "limits": "Статический аудит исходников и имеющихся объектов, не динамическое воспроизведение. G1–G8, включая полный G2 --require-scan, пересборки, Cargo, ASan/TSan и RMX5051: SKIP независимого перезапуска из-за режима с записью только audit.json. В W5-1b.gates.json совпадают head и оба digest, там G1–G8 PASS, G9 SKIP до аудита; это не независимый PASS. Счётчики устройства взяты из W5-1b.result.json. Полной приёмки нет."
+  },
+  "verified_checks": {
+    "W4-2-F8": {
+      "status": "BLOCK",
+      "detail": "w4_2_vmem.h:51-53: не кольцо, а последняя эпоха каждой 4-КиБ страницы. Под рекурсивным vm->lock запись и page_epoch до release-store, acquire-load до обхода всех меток > local_seen_epoch; писатель сначала догоняет чужие записи (w4_2_vmem.c:824-871,919-922,947,1118-1120). Отставание на любое число записей до wrap uint64_t не вытесняет страницы, полный сброс при переполнении кольца не нужен. При depth>0 слот становится невидим немедленно; запрошенный сброс отложен до выхода с depth=0 (786-819,891-906,988-995). Проблема в покрытии слота и смене прав, см. A1/A2."
+    },
+    "W4-2-F9": {
+      "status": "PASS",
+      "detail": "w4_2_vmem.c:193-207,260-275: только проверка диапазона и RX без GUARD под vm->lock; нет mprotect, снятия GUARD и access_violations. w4_2_mt.c:543-547,579-585: сосед проверяется с побочным эффектом лишь при фактической нехватке байта."
+    },
+    "W4-2-F10": {
+      "status": "PASS",
+      "detail": "w4_1_stage1.h:102-104; w4_1_interp.c:110,171-176,316-347,640-685: единственный вызов fetch_bytes через fc_u8 с cur+bias. Префиксы, ModRM, 0F, BT*, MOVUPS и REP используют этот курсор. Адреса данных, UD2, переходы, CALL/RET и возврат в AOT используют логические start_rip/cur/ret_va (815-922,980-1019,1368-1439). w4_2_mt.c:561-586 и w4_2_vmem.c:1099-1102 не перебазируют RIP повторно. Нулевой bias после memset сохраняет выборку W4-1; не утверждается поддержка всех операций эмулятором аппаратных сбоев."
+    },
+    "W4-2-F11": {
+      "status": "PASS",
+      "detail": "w4_2_mt.c:530-547,601-613,648-677,707-736,770-772: для RIP внутри арены 1<=rem<=15, окно ограничено хвостом и правами, копируется из rw_alias. Для ins[1] требуется rem>1, перед op/ModRM/SIB проверяется pos, для disp — rem-pos. Не путать с отдельным компилятором JIT (A1)."
+    },
+    "W5-1-F1": {
+      "status": "PASS",
+      "detail": "w5_1_vulkan.c:463-473,837-859,886-902,920-934,952-963. Первый CLEAR: UNDEFINED→COLOR_ATTACHMENT_OPTIMAL, IGNORED/IGNORED. Release graphics→FOREIGN_EXT (иначе EXTERNAL), COLOR→GENERAL, COLOR_ATTACHMENT_OUTPUT/WRITE→BOTTOM/0. Обратный acquire external→graphics, GENERAL→COLOR, TOP/0→COLOR_ATTACHMENT_OUTPUT/WRITE. Это два направления с общей границей GENERAL, не два барьера одного внутривулкановского переноса. Release записан до QueueSubmit, успешный WaitForFences до ahb_released и lock. 65 кадров дают 65 release и 64 повторных acquire; последний оставляет GENERAL внешнему читателю. На устройстве заявлен только FOREIGN_EXT."
+    },
+    "W5-1-F2": {
+      "status": "PASS_WITH_NOTES",
+      "detail": "w5_1_dxgi_d3d11.c:269-279,666-679: зарегистрированный HWND, не cast. w5_1_vulkan.c:581-651: обе выборки форматов проверяют VkResult и count; compositeAlpha — младший поддерживаемый бит. После создания новой surface все ошибки ведут к destroy и обнулению. При неудаче ожидания старой swapchain см. A4. Проверка WSI была mock, не реальное окно."
+    },
+    "W5-1-F3": {
+      "status": "PASS",
+      "detail": "w5_1_dxgi_d3d11.c:142-199: до чтения проверяются границы и кратность offset; id взят из постоянного массива rt, не из освобождённого объекта. Затем slot, active, обратный адрес, generation, iface. Слот обнуляется до free; последовательный повторный Release безопасен. AddRef запрещает UINT32_MAX. Строки 383-393,465-473 и w5_1_vulkan.c:701-712: ошибки init/Map пробрасываются, повторный Map отклонён. При сериализованном владельце cleanup (282-295) после idle освобождает 7 объектов пробы (device, context, VB, 2 VS, 2 PS), включая unmap/destroy/free и модули до VkDevice (w5_1_vulkan.c:519-557,685-699,745-754; w5_1_runner.c:535-611). Баланс COM не является трассировкой драйвера; общий runtime не синхронизирован для параллельных Release."
+    },
+    "W5-1-F4": {
+      "status": "BLOCK",
+      "detail": "w5_1_vulkan.c:756-762,821-831,862-864,920-929: предыдущий Present синхронно ждёт fence, ошибка ожидания запрещает следующий Present; при одном владельце старый pipeline уничтожается после создания нового и завершения предыдущей работы. LOAD_DEV_FN проверяет NULL (41-45,401-430), color_format общий для image/view/pass (103,111,162,166,457,464). w5_1_dxgi_d3d11.c:204-214 проверяет сложения и addr > UINT64_MAX - 8ULL; 76-95,562 и .h:54 дают E_NOTIMPL 0x80004001. Не проверены параметры привязки VB, см. A3."
+    },
+    "W5-1-F5": {
+      "status": "PASS",
+      "detail": "w5_1_runner.c:76-80,390-424; w5_1_trampoline.S:78-80,96-97,128,227: root FP в отдельном entry по +0x340, восстановление вложенного входа. x4 — гостевой RSP, sp — выровненный нативный стек. llvm-objdump -dr --no-show-raw-insn и llvm-readelf -rW для target/native-arm64/{w5_1_trampoline,w5_1_dxgi_d3d11,w4_2_mt}.o: 0 x18/w18 и 0 релокаций __emutls_get_address. w4_2_mt_sig_handler (0x598) использует svc gettid и acquire-загрузки; прямые вызовы _exit, parse_esr_write (без вызовов), siglongjmp. Нет блокировок и аллокаций. Косвенный br x3 передаёт чужие сигналы предыдущему обработчику, его реализация вне проверки."
+    }
+  },
+  "findings": [
+    {
+      "id": "W5-1b-A1",
+      "severity": "high",
+      "invariant": "INV-7 / W4-2-F8",
+      "status": "open",
+      "resolved": false,
+      "location": "crates/runtime-core/native/w4_2_vmem.c:609-614,704,1045-1047,1059-1064; crates/runtime-core/native/w4_2_mt.c:385-388; crates/runtime-core/native/w4_1_jit.c:178-181,440-454",
+      "summary": "На пути без alias JIT компилирует с исходным eng (EXEC на всю арену), а не в пределах проверенных gbytes. Измеритель останавливается на неисполняемой странице, но возвращает минимум 1. Реальный блок может быть длиннее зарегистрированного, что ломает и проверку EXEC, и межпоточный shootdown.",
+      "evidence": "Статический пример: B8 в последнем байте RX, imm32 и C3 на соседней READONLY, гранула доступна на чтение. На горячем входе gbytes=1, а JIT читает и встраивает imm32 и RET. Диапазон слота охватывает только первую страницу. Даже после перевода второй в RX и опубликованного патча imm32 её page_epoch не пересечёт слот (w4_2_vmem.c:773-786,837-838). Если следующая отдельная гранула PROT_NONE, чтение из guest_base происходит вне guarded_interp_step. Пробы F9–F11 отключают JIT (w4_2_runner.c:1382).",
+      "recommendation": "Ограничить EXEC-регион компилятора проверенным span также без alias, не заменять отсутствие полной инструкции разрешением компилировать один байт. Проверить горячий переход через границу и патч второй страницы."
+    },
+    {
+      "id": "W5-1b-A2",
+      "severity": "high",
+      "invariant": "INV-7",
+      "status": "open",
+      "resolved": false,
+      "location": "crates/runtime-core/native/w4_2_vmem.c:229-242,947,956-976,1075-1079; crates/runtime-core/native/w4_1_jit.c:316-326",
+      "summary": "Смена прав не публикует инвалидацию. На cache hit проверяется только первый байт, а не все страницы слота. Это отдельный случай даже при верно измеренном блоке.",
+      "evidence": "Пусть MOV eax,imm32; RET был скомпилирован через две RX-страницы. После aotx_vmem_protect второй страницы в NOACCESS либо RX|GUARD без записи кода global_epoch и epoch слота прежние. Проверка первого байта успешна, lookup даёт готовый блок, MOV с константой и RET выполняются без требуемого AV/GUARD. Мьютекс упорядочивает, но не отменяет такой hit. Пробел существовал и до W5-1b.",
+      "recommendation": "Инвалидировать все пересекающиеся слоты при смене прав либо перепроверять весь span без побочных эффектов и передавать отказ точному интерпретатору."
+    },
+    {
+      "id": "W5-1b-A3",
+      "severity": "high",
+      "invariant": "W5-1-F4 / Vulkan",
+      "status": "open",
+      "resolved": false,
+      "location": "crates/runtime-core/native/w5_1_dxgi_d3d11.c:493-503; crates/runtime-core/native/w5_1_vulkan.c:759-772,823,895-899",
+      "summary": "Гостевые stride и offset без валидации доходят до VkVertexInputBindingDescription и vkCmdBindVertexBuffers. Новый ключ пересборки учитывает stride, но не ограничивает его. Нет и проверки offset < bound_vb->size.",
+      "evidence": "При смене stride с 20 на значение выше maxVertexInputBindingStride новый pipeline нарушает VUID-VkVertexInputBindingDescription-stride-00619. Независимо, при корректном stride, VB размером 60 и offset=60 вызов Draw/Present нарушает VUID-vkCmdBindVertexBuffers-pOffsets-00626. Сверено с registry/validusage.json NDK 26.3.11579264. Проверка offset отсутствовала и ранее. Проба w5_1_runner.c:589-605 меняет 20→24 и не проверяет эти границы.",
+      "recommendation": "До создания pipeline и записи команд отклонять недопустимые параметры с учётом лимита физического устройства и размера VB; проверять диапазон выборки без переполнения."
+    },
+    {
+      "id": "W5-1b-A4",
+      "severity": "low",
+      "invariant": "W5-1-F2",
+      "status": "open",
+      "resolved": false,
+      "location": "crates/runtime-core/native/w5_1_vulkan.c:564-573,646-651",
+      "summary": "Не всякая ошибка rebind оставляет NULL: при неуспехе DeviceWaitIdle до создания новой поверхности старая пара swapchain/surface остаётся у vk. Это не утечка новой surface; уничтожать старую surface прежде swapchain нельзя. Следует явно описать сохранение старой пары при отказе detach/rebind."
+    },
+    {
+      "id": "W5-1b-A5",
+      "severity": "info",
+      "invariant": "COM performance",
+      "status": "open",
+      "resolved": false,
+      "location": "crates/runtime-core/native/build_w5_1_runner.sh:695-704; crates/runtime-core/native/w5_1_dxgi_d3d11.c:162-178,312-334; crates/runtime-core/native/w5_1_trampoline.S:185-207",
+      "summary": "26.32 → 100.18 нс на вызов: 2000 пар AddRef/Release. На каждом вызове прежний magic-check заменён проверками диапазона и выравнивания, зависимыми загрузками identity → slot → active, обратной ссылки, поколения и интерфейса (check_obj 0x226c–0x22ec); у AddRef добавлена проверка насыщения. Это O(1), не линейный обход. В горячем пути нет SYS_gettid и чтения root FP; gettid относится к W4-2. Дополнительная работа доказана, её доля в +73.86 нс без парного профилирования не определена."
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "mode": "read_only_audit",
+  "task_id": "W6-4",
+  "verdict": "PASS_WITH_NOTES",
+  "head": "14ca4a53f18f123eb3954e6c1a9d6ab85b8730bc",
+  "diff_sha256": "9c2e979899e5ba5b354c0be8a0804602b6a155f4a56a818917990975f1d0ee11",
+  "untracked_sha256": "3bfef7ea3476c36afe7daa11f359e0fbe8254fb06f9537436dfff6bd25fda4e6",
+  "untracked_count": 1,
+  "full_acceptance": false,
+  "scope": {
+    "manifest": "tasks/active/W6-4.json",
+    "source_files": 18,
+    "snapshot_scope": "Git HEAD → рабочее дерево. Из untracked вне tasks/reports/ только манифест. Снимок совпадает с W6-4.gates.json. Аудит кода не заменяет приёмку."
+  },
+  "findings": [
+    {
+      "id": "W6-1-N1",
+      "severity": "low",
+      "status": "resolved",
+      "resolved": true,
+      "location": "crates/runtime-core/native/w5_1_runner.c:935-1015,1430,1607",
+      "summary": "На AArch64 тесты входят в реальные ASM AddRef/Release. Проверяются медленный путь, неверная identity/generation/iface, насыщение, destroy, RSP, nonvolatile GPR и XMM6–15. В сохранённом прогоне w6_4_com_asm_neg_ok=true."
+    },
+    {
+      "id": "W6-1-N2",
+      "severity": "low",
+      "status": "resolved",
+      "resolved": true,
+      "location": "crates/runtime-core/native/w4_2_runner.c:144-164,1655,1696-1700,1790-1809,1860-1864",
+      "summary": "При отказе pthread_create цикл останавливается; до join отменяется bar_ready с broadcast. Поздний участник также видит отмену. В bench включена инъекция EAGAIN на втором потоке."
+    },
+    {
+      "id": "W6-4-N1",
+      "severity": "medium",
+      "status": "open",
+      "resolved": false,
+      "location": "crates/runtime-core/native/w6_2_unixlib.c:159-170,832-857,1816-1819,2121-2127",
+      "summary": "В отличие от uc_process_term, деструктор w62_on_unload освобождает g_pgo без остановки новых операций и ожидания остальных active_ops. w62_op_enter не даёт эксклюзивного доступа.",
+      "hypothesis": "Если деструктор запускается при ещё работающем pgo_hit или pgo_flush, ранее полученный указатель может стать недействительным. Параллельная выгрузка не воспроизводилась; при завершении всех пользователей до выгрузки сценарий исключён.",
+      "recommendation": "Подтвердить гарантию завершения пользователей до выгрузки либо оставить освобождение профиля пути с ожиданием active_ops."
+    },
+    {
+      "id": "W6-4-N2",
+      "severity": "low",
+      "status": "open",
+      "resolved": false,
+      "location": "crates/aot-compiler/src/pe_compile.rs:867-894,908-923",
+      "summary": "Проверка follows_call декодирует суффикс из 2–15 байтов перед RVA. Для переменной длины x86 это не доказывает границу инструкции: совпадение возможно внутри операнда. Формат и идентичность PE проверяются отдельно. Фактическое ошибочное исполнение не установлено.",
+      "recommendation": "При необходимости строгой верификации продолжений сверять RVA с концом CALL из декодированного потока либо пометить отбор как эвристику."
+    },
+    {
+      "id": "W6-4-S1",
+      "severity": "info",
+      "status": "open",
+      "resolved": false,
+      "location": "tasks/active/W6-4.json:scope",
+      "summary": "G0 до записи отчётов отклонил уже существовавшие W6-3a.audit.json и W6-3b.audit.json. Новые W6-4.audit.json и W6.audit.json тоже не входят в allowed_paths. Требуется отдельный штатный шаг для аудитов; полная приёмка не подтверждена."
+    }
+  ],
+  "facts": {
+    "SMC": "w4_2_vmem.h:51-62; w4_2_vmem.c:111-137,306-319,917-966,1040-1101. Под mutex писатель переводит global_seq в нечётное состояние, дожидается pins, публикует page_meta и чётное значение. Читатель проверяет local_seen_epoch, валидный slot_range и все страницы lo..hi (mapped, R+X, без GUARD/THRASH, версия), берёт pin и повторяет проверку seq до исполнения. При несовпадении — путь под mutex; page_epoch ведётся отдельно.",
+    "INV-7": "W5-1b-A2: проверка полного span на обоих путях. W4-2-F9: w4_2_mt.c:538-582 ограничивает выборку через peek. W5-F3: w5_2_hodll64.c:648-662 проверяет фактический fetch_fault_rip. Отказ быстрого пути сам не снимает GUARD.",
+    "PGO": "Опции CLI выключены по умолчанию. w6_2_unixlib.c:809-925,1779-1781: AOTX_PGO_PROFILE_OUT, первая проверенная PE, атомарные счётчики, сортировка, временный файл и rename. pe_compile.rs:829-925: лимит 512 КиБ, UTF-8/LF, SHA256/base, 1..8192 строго возрастающих файловых исполняемых RVA, канонические числа, count>0, reason<=7. Для отбора count>=8, reason=0, follows_call; принудительно v1.1.",
+    "ABI": "pe_compile.rs:642-690, memory.rs:141-144, w6_2_unixlib.c:303-342. CALL пишет гостевой адрес возврата до изменения x4, цель x16, причина w17. При deopt сохраняются x0–15, полные q0–15 и w19; восстановление через x29, native frame 304 кратен 16, сохранены FPCR/FPSR. Новых обращений к x18 в проверенном коде не найдено.",
+    "leaf": "pdata.rs:simple_stack_size и pe_compile.rs:243-350,530-573: точные границы функции, v1 без обработчика/chain/FP, ноль либо один UWOP_ALLOC_SMALL, соответствующие SUB/ADD и RET. Только прямой путь; до двух выровненных 64-битных слотов с записью в память до кэширования в x24/x25. lower.rs:100-164 позволяет считать сразу в x4, сохраняя x23. Без ENTER/LEAVE native SP неизменен; aot_format.rs:574-577 выдаёт unwind_id=1 (0,0,0), иначе обычные x23/LR и 16 Б.",
+    "CPUID_DF": "vex.rs:27, w4_1_interp.c:1005 и w6_3a_runner.c:53: ECX 0x9c981201, биты 29 и 22 сняты. w5_2_hodll64.c:688-689,796-803: приватный ymm_ext подключён и сохраняется через callback; w4_1_jit.c:121-136 восстанавливает DF. w6_2_unixlib.c:2084-2102 импортирует CONTROL, оставляет частный RSP и экспортирует флаги без замены RIP/RSP."
+  },
+  "checks": {
+    "schema": {
+      "status": "PASS",
+      "exit_code": 0,
+      "method": "Проверены ограничения spec/json_task.schema.json через Python stdlib; предварительная попытка import jsonschema: rc=1, модуль отсутствует."
+    },
+    "diff": {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    "G0": {
+      "command": "python3 -B scripts/gates/g0_scope_guard.py tasks/active/W6-4.json",
+      "exit_code": 1,
+      "status": "FAIL",
+      "before_audit_writes": true,
+      "diff_lines": 3130,
+      "limit": 5000,
+      "errors": [
+        "forbidden_paths: tasks/reports/W6-3a.audit.json",
+        "forbidden_paths: tasks/reports/W6-3b.audit.json"
+      ]
+    },
+    "G1-G8": {
+      "status": "SKIP",
+      "reason": "По запросу без пересборок и повторных прогонов. Исторические результаты отдельно."
+    },
+    "verify_map": {
+      "command": "target/debug/recomp-cli verify-map target/w64/dx11_window_probe.pgo.aot --format json",
+      "exit_code": 0,
+      "status": "PASS",
+      "variant": "v1.1",
+      "functions": 31,
+      "safepoints": 290
+    },
+    "digests": {
+      "command": "sha256sum target/w64/dx11_window_probe.{pgo,pgo.aot,repeat.aot}",
+      "exit_code": 0,
+      "profile": "664be623d6a9187dec1a09115930db7ddbf361ead6adc4d0a18348f185be9203",
+      "both_aot": "758a20234470f274de6dac8cfd51b49bb165bc83248f8ece453288bc5db9a0e8"
+    }
+  },
+  "historical": {
+    "sources": [
+      "tasks/reports/W6-4.gates.json",
+      "tasks/reports/W6-4.result.json"
+    ],
+    "gates": [
+      {
+        "gate": "G0",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G1",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G2",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G3",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G4",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G5",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G6",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G7",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G8",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G9",
+        "status": "SKIP",
+        "exit_code": 0,
+        "skips": [
+          "SKIP G9 pending_independent_audit"
+        ]
+      }
+    ],
+    "note": "До добавления аудитов G0=PASS (3007 строк). Сохранены 104 теста Rust, 0 внешних пакетов, санитайзеры и прогоны RMX5051. Это не новый запуск."
+  },
+  "limitations": [
+    "Новые device, Wine, санитайзеры, сборки и остальные acceptance_gates: SKIP по объёму локального аудита. После правок DF есть host-проверка, но нет свежего исполнения JIT на ARM64.",
+    "Для оптимизированного leaf проверены код и сохранённые результаты, не живое исключение в синтетической функции. Проверка готовых AOT не является новой компиляцией."
+  ]
+}

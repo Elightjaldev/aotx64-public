@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "task_id": "W5-1b",
+  "phase": "W5",
+  "mode": "implement",
+  "title": "Межпоточная инвалидация SMC, логический RIP и исправления DXGI/Vulkan",
+  "objective": "Закрыть W4-2-F8..F11 и W5-1-F1..F5 без изменения ABI. Проверить локальные ресурсы W5-2 без загрузок.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "crates/runtime-core/native/w4_1_stage1.h",
+      "crates/runtime-core/native/w4_1_interp.c",
+      "crates/runtime-core/native/w4_2_vmem.h",
+      "crates/runtime-core/native/w4_2_vmem.c",
+      "crates/runtime-core/native/w4_2_mt.h",
+      "crates/runtime-core/native/w4_2_mt.c",
+      "crates/runtime-core/native/w4_2_runner.c",
+      "crates/runtime-core/native/build_w4_2_runner.sh",
+      "crates/runtime-core/native/w5_1_dxgi_d3d11.h",
+      "crates/runtime-core/native/w5_1_dxgi_d3d11.c",
+      "crates/runtime-core/native/w5_1_vulkan.h",
+      "crates/runtime-core/native/w5_1_vulkan.c",
+      "crates/runtime-core/native/w5_1_trampoline.S",
+      "crates/runtime-core/native/w5_1_runner.c",
+      "crates/runtime-core/native/build_w5_1_runner.sh",
+      "tasks/active/W5-1b.json",
+      "tasks/reports/W5-1b.gates.json",
+      "tasks/reports/W5-1b.result.json",
+      "tasks/reports/W5-1b.audit.json"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "Cargo.toml",
+      "Cargo.lock",
+      "AGENTS.md",
+      "docs/**",
+      "scripts/gates/**",
+      "tests/**",
+      "crates/abi-defs/**",
+      "crates/pe-parser/**",
+      "crates/guest-ir/**",
+      "crates/aot-compiler/**",
+      "crates/cli/**",
+      "crates/runtime-core/native/rt_*",
+      "crates/runtime-core/native/build_native.sh",
+      "crates/runtime-core/native/w1_*",
+      "crates/runtime-core/native/build_w1*",
+      "crates/runtime-core/native/w2_*",
+      "crates/runtime-core/native/build_w2*",
+      "crates/runtime-core/native/w3_*",
+      "crates/runtime-core/native/build_w3*",
+      "crates/thunk-abi/**",
+      "crates/runtime-core/native/w4_1_jit.c",
+      "crates/runtime-core/native/w4_1_trampoline.S",
+      "crates/runtime-core/native/w4_1_runner.c",
+      "crates/runtime-core/native/build_w4_1_runner.sh"
+    ],
+    "max_diff_lines": 3500,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-5",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "W5-1 (48ceecf)",
+    "tasks/reports/W4-2.audit.json",
+    "tasks/reports/W5-1.audit.json",
+    "RMX5051 и NDK 26.3.11579264"
+  ],
+  "deliverables": [
+    "W4-2: shared SMC, peek, безопасное окно fetch; w4_1_stage1.h и w4_1_interp.c только для logical RIP / fetch_bias (F10)",
+    "W5-1: QFOT, HWND, COM, pipeline и per-thread trampoline",
+    "Регрессионные пробы в разрешённых раннерах и отчёты W5-1b"
+  ],
+  "acceptance_gates": [
+    "G0–G9 PASS для полной приёмки; без независимого аудита G9 SKIP",
+    "NDK Android 21 arm64 -ffixed-x18 -Wall -Wextra -Werror -O2; G2 --require-scan и llvm-objdump/readelf: нет x18/w18, emutls в trampoline и небезопасных вызовов в w4_2_mt_sig_handler",
+    "build_w4_2_runner.sh --host-asan и --host-tsan без ошибок/гонок",
+    "RMX5051: W4-2 mt_shared_smc_shootdown_ok, f9_no_speculative_guard_clear_ok, f10_alias_rip_rel_ok и f11_arena_tail_safe_ok; W5-1 GPU pixels, AHB QFOT, COM cleanup, aotx_rwxp_count=0; негативные пробы HWND, COM, Map, pipeline, total_rwxp_count; регрессии W4-1 и W2-2 и очистка временных каталогов",
+    "cargo test --workspace --offline --locked; 0 внешних пакетов; размеры 0x100/0x20/0x340, SHA-256 CLI и детерминизм .aot без регрессий"
+  ],
+  "handoff": "Оставить W5-1b незакоммиченной для ревью и независимого аудита.",
+  "rollback_policy": "Отменять только правки W5-1b поверх 48ceecf."
+}

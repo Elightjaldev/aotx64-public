@@ -1,0 +1,88 @@
+{
+  "task_id": "W3-0",
+  "mode": "spec_amendment",
+  "base_commit": "e8cd086100654a4c64697f26b85b537b34ea20ea",
+  "status": "pending_independent_audit",
+  "facts": {
+    "head": "e8cd086100654a4c64697f26b85b537b34ea20ea",
+    "w2_2_commit": {
+      "hash": "e8cd086100654a4c64697f26b85b537b34ea20ea",
+      "subject": "W2-2: add thunk-abi, SplitIat, GetProcAddress, gs: TEB, NZCV-safe L1 and live CLI PE probe",
+      "files_committed": 28,
+      "git_remote_v": ""
+    },
+    "frozen_struct_sizes_unchanged": {
+      "AotHeaderV1": "0x100 (256 B, align 8)",
+      "FnDirEntryV1": "0x20 (32 B, align 4)",
+      "ThreadContext": "0x340 (832 B, align 64)"
+    },
+    "spec_files": {
+      "spec/aotmap_v1.md": "211 lines total; freezes v1.0 stream tags/varints, W3-1 v1.1 validation rules (W3-0-F4) and W3-1 verify_map tightening note (W3-0-F6)",
+      "spec/seh_v1.md": "129 lines (< 200 limit); freezes fault mapping, async-signal-safe GuestState/EFLAGS/MXCSR reconstruction with FPCR RD/RU swap (W3-0-F2), mid-function vs redirected EXCEPTION_CONTINUE_EXECUTION resume (W3-0-F1), VEH->SEH and reverse-thunk 16B header + frame boundary (W3-0-F5)"
+    },
+    "audit_findings_addressed": {
+      "W3-0-F1": "Closed in spec/seh_v1.md: save faulting native resume frame (pc, sp, x23, x29, x30, x26..x28, fpcr, fpsr) before trampoline redirect; split EXCEPTION_CONTINUE_EXECUTION into CONTEXT.Rip == fault_guest_rip (direct resume to fault_arm64_pc) vs != fault_guest_rip (unwind native sp per unwind_pool, L1 for entry or Stage 1 for mid-function).",
+      "W3-0-F2": "Closed in spec/seh_v1.md: added bidirectional FPCR.RMode[23:22] <-> MXCSR.RC[14:13] RD/RU swap matching crates/aot-compiler/src/sse.rs:241-244, and forbade merging FPSR sticky bits on pre-fp_begin memory traps (ctx->mxcsr authoritative).",
+      "W3-0-F3": "Closed in tasks/active/W3-0.json: added tasks/reports/W3-0.audit.json to scope.allowed_paths without changing forbidden_paths, max_diff_lines (900), or allow_new_deps.",
+      "W3-0-F4": "Closed in spec/aotmap_v1.md: specified prev_pc=-1 baseline for v1.1 delta pc_word_off, strictly increasing slot<33 and no nested PATCH_PREV in sparse loc_pool 0x01 (forbidden at state 0), reg!=18 && reg<=30 for MATERIALIZED_REG, and cf_style!=3 for NZCV_WITH_MASK.",
+      "W3-0-F5": "Closed in spec/seh_v1.md: clarified GsBaseNull ExceptionInformation[1] = x24 effective offset, added CallTarget (5->0) to fallback mapping, and documented the 16-byte stack header (depth, max_depth, peak_depth, total_calls) preceding frames[0] at ctx->rev_thunk_frames_ptr.",
+      "W3-0-F6": "Documented as W3-1 verify_map.rs tightening item in spec/aotmap_v1.md (PAGE16K_SAFE != 0 and v1.0 entry_flags == 0)."
+    },
+    "codec_cross_check": [
+      { "item": "PAGE alignment", "code": "aot_format.rs:8 (16384)", "spec": "spec/aotmap_v1.md (16384)", "match": true },
+      { "item": "Code tail padding", "code": "aot_format.rs:371 (0xd503201f)", "spec": "spec/aotmap_v1.md (0xD503201F)", "match": true },
+      { "item": "CRC32C polynomial", "code": "crc32c.rs (0x82f63b78)", "spec": "spec/aotmap_v1.md (0x82F63B78)", "match": true },
+      { "item": "safepoint_pool fields", "code": "aot_format.rs:311-315 (5 varints)", "spec": "spec/aotmap_v1.md (5 varints)", "match": true },
+      { "item": "safepoint kind_and_flags", "code": "verify_map.rs:147 (0..=15), ir.rs + pe_compile.rs", "spec": "spec/aotmap_v1.md (0..=15 table)", "match": true },
+      { "item": "loc_pool slots & width", "code": "verify_map.rs:65-75 (33 slots: 16x8, 16x16, 1x4)", "spec": "spec/aotmap_v1.md (33 slots)", "match": true },
+      { "item": "loc_pool tags 0..=5", "code": "aot_format.rs:195-238 (IN_REG..PATCH_PREV)", "spec": "spec/aotmap_v1.md (tags 0..=5)", "match": true },
+      { "item": "loc_pool forbidden regs", "code": "aot_format.rs:218 (excludes 18 and 31)", "spec": "spec/aotmap_v1.md (reg 18 & 31 forbidden)", "match": true },
+      { "item": "flags_pool tags 0..=2", "code": "aot_format.rs:249-275 (Dirty rejected in NZCV_ONLY)", "spec": "spec/aotmap_v1.md (tags 0..=2)", "match": true },
+      { "item": "unwind_pool entry", "code": "aot_format.rs:326-327 (1, 16, 0x40800000); verify_map.rs:91 (no bit 18)", "spec": "spec/aotmap_v1.md (3 ULEB128, no bit 18)", "match": true }
+    ],
+    "w3_gaps_documented": [
+      "safepoint_pool v1.0 uses absolute pc_word_off and kind_and_flags <= 15 without POST_COMMIT/REV_THUNK_BOUNDARY bits -> W3-1 adds delta pc_word_off and upper flag bits under feature_flags bit 4 (0x10).",
+      "loc_pool v1.0 writes all 33 slots even for PATCH_PREV states (33 B) -> W3-1 adds sparse state header (0x00 full / 0x01 sparse diff) under feature_flags bit 4.",
+      "flags_pool v1.0 lacks undefined_mask and live register tag (w19 vs ctx+0x68) -> W3-1 adds tags 3 (MATERIALIZED_REG) and 4 (NZCV_WITH_MASK) under feature_flags bit 4.",
+      "FnDirEntryV1.entry_flags is 0 in v1.0 -> W3-1/W3-2 reserve bits 0x0001 (HAS_GUEST_PDATA) and 0x0002 (REV_THUNK_ENTRY) without changing FnDirEntryV1 size (0x20) or reserved=0.",
+      "Reverse thunk unwind across native frames is specified in spec/seh_v1.md using ctx->rev_thunk_frames_ptr (0x50) and sentinel_ret_va boundary without unsafe longjmp over Bionic frames."
+    ],
+    "gate_results": [
+      { "gate": "G0", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G1", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G2", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G3", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G4", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G5", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G6", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G7", "status": "SKIP", "exit_code": null, "skips": ["SKIP G7 --fast: device build and smoke not run"] },
+      { "gate": "G8", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G9", "status": "FAIL", "exit_code": 1, "skips": [], "reason": "g9_audit_check.py strictly requires independent tasks/reports/W3-0.audit.json when mode=spec_amendment (--allow-pending only skips implement mode)" }
+    ],
+    "commands": [
+      {
+        "command": "bash scripts/gates/run_all.sh tasks/active/W3-0.json --report tasks/reports/W3-0.gates.json --fast",
+        "exit_code": 1,
+        "result": "G0-G6 & G8 PASS, G7 SKIP (--fast), G9 FAIL (missing independent tasks/reports/W3-0.audit.json required by g9_audit_check.py in spec_amendment mode)"
+      },
+      {
+        "command": "python3 schema + 12 codec constant cross-checks",
+        "exit_code": 0,
+        "result": "W3_0_SCHEMA_OK; 12/12 codec checks PASS; seh_v1.md = 105 lines"
+      },
+      {
+        "command": "git diff --check && git diff --cached --quiet && git remote -v",
+        "exit_code": 0,
+        "result": "clean whitespace, empty index (uncommitted for review), empty remote"
+      }
+    ]
+  },
+  "skips": {
+    "G7": "--fast: device build and smoke not run (spec-only amendment, zero code changes)"
+  },
+  "hypotheses": [],
+  "limitations": [
+    "Full acceptance of W3-0 (spec_amendment) requires an independent read_only_audit report at tasks/reports/W3-0.audit.json to pass G9.",
+    "No Rust or C code was changed in W3-0; W3-1 extensions under feature_flags bit 4 (0x10) are specified only and will be implemented in W3-1."
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "task_id": "W0-1",
+  "status": "completed_with_skips",
+  "facts": {
+    "initial_directory": "Пустой каталог, git status не обнаружил репозиторий. git init не выполнялся. docs/ не создавался и не изменялся.",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "installed_targets": ["aarch64-linux-android", "x86_64-linux-android", "x86_64-unknown-linux-gnu"],
+    "ndk_revision_detected": "26.3.11579264",
+    "workspace_members": 8,
+    "external_dependencies": 0,
+    "abi_version": 1,
+    "layouts": {
+      "ThreadContext": { "size": 832, "align": 64, "offsets_checked": 28 },
+      "AotHeaderV1": { "size": 256, "align": 8, "offsets_checked": 22 },
+      "FnDirEntryV1": { "size": 32, "align": 4, "offsets_checked": 9 }
+    }
+  },
+  "checks": [
+    { "command": "cargo fmt --all -- --check", "status": "PASS", "exit_code": 0 },
+    {
+      "command": "cargo test --workspace",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": "abi-defs: 4 passed; 0 failed; 0 ignored",
+      "tests": ["thread_context_layout", "aot_header_layout", "fn_dir_entry_layout", "cf_style_contract"]
+    },
+    { "command": "cargo clippy --workspace --all-targets -- -D warnings", "status": "PASS", "exit_code": 0 },
+    {
+      "command": "cargo run -p cli -- --abi-check",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": [
+        "ABI_VERSION=1",
+        "ThreadContext: size=0x340 (832), align=64",
+        "AotHeaderV1: size=0x100 (256), align=8",
+        "FnDirEntryV1: size=0x20 (32), align=4"
+      ]
+    },
+    {
+      "command": "python3: json.load для spec/json_task.schema.json и tasks/active/W0-1.json",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": "Проверен только синтаксис JSON."
+    },
+    {
+      "command": "python3: jsonschema.Draft202012Validator.check_schema и validate",
+      "status": "SKIP",
+      "reason": "No module named 'jsonschema'"
+    },
+    { "command": "cargo check --workspace --target aarch64-linux-android", "status": "PASS", "exit_code": 0 },
+    { "command": "cargo run -p cli -- --version", "status": "PASS", "exit_code": 0, "result": "recomp-cli 0.1.0" },
+    { "command": "cargo metadata --offline --locked --format-version 1", "status": "PASS", "exit_code": 0 },
+    {
+      "command": "python3: сверка таблиц spec/*.md с полями Rust и выводом --abi-check",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": "Совпали все 59 типов и смещений. При первой попытке скрипт включил маски флагов в таблицу полей; повторная проверка ограничена строками layout."
+    }
+  ],
+  "repository_gates": {
+    "ids": ["G0", "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9"],
+    "status": "SKIP",
+    "reason": "В W0-1 предусмотрен только scripts/gates/.gitkeep. Скриптов гейтов нет."
+  },
+  "limitations": [
+    "Для Android выполнена проверка компиляции, не линковка и не запуск на устройстве.",
+    "Инварианты поведения зафиксированы как требования, не проверены на работающем рекомпиляторе."
+  ],
+  "hypotheses": []
+}

@@ -1,0 +1,11 @@
+[package]
+name = "aot-compiler"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+abi-defs.workspace = true
+guest-ir = { path = "../guest-ir" }
+oracle-fuzz = { path = "../oracle-fuzz" }
+pe-parser = { path = "../pe-parser" }
+thunk-abi = { path = "../thunk-abi" }

@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "task_id": "W1-1",
+  "phase": "W1",
+  "mode": "implement",
+  "title": "Регистровый x86-64 → ARM64: SSA и живой дифференциальный тест",
+  "objective": "Декодировать регистровые сниппеты, опустить SSA в ABI v1 ARM64 и побитно сравнить с исполнением исходных байтов на x86-64.",
+  "frozen_contracts": ["spec/invariants.md", "spec/abi_v1.md", "spec/aotmap_v1.md", "spec/json_task.schema.json"],
+  "scope": {
+    "allowed_paths": ["crates/guest-ir/src/**", "crates/guest-ir/tests/**", "crates/aot-compiler/src/**", "crates/aot-compiler/tests/**", "crates/oracle-fuzz/src/**", "crates/oracle-fuzz/tests/**", "crates/runtime-core/native/w1_runner.c", "crates/runtime-core/native/build_w1_runner.sh", "crates/runtime-core/native/w1_host_x64.c", "tests/mre/**", "tasks/active/W1-1.json", "tasks/reports/W1-1.gates.json", "tasks/reports/W1-1.result.json"],
+    "forbidden_paths": ["spec/**", "Cargo.toml", "Cargo.lock", "AGENTS.md", "docs/**", "crates/abi-defs/**", "crates/pe-parser/**", "crates/cli/**", "scripts/gates/**", "crates/runtime-core/native/rt_abi.h", "crates/runtime-core/native/rt_memfd.c", "crates/runtime-core/native/rt_sig.c", "crates/runtime-core/native/rt_trampoline.S", "crates/runtime-core/native/build_native.sh"],
+    "max_diff_lines": 4500,
+    "allow_new_deps": false
+  },
+  "invariants_required": ["INV-1", "INV-2", "INV-5", "INV-6", "INV-8"],
+  "inputs": ["Сгенерированные регистровые программы x86-64", "ABI v1 и runtime W0-4", "Хост x86-64, Android RMX5051"],
+  "deliverables": ["guest-ir", "aot-compiler", "Два нативных раннера", "CLI и интеграционные тесты дифференциального сравнения", "tasks/reports/W1-1.gates.json", "tasks/reports/W1-1.result.json"],
+  "acceptance_gates": ["G0–G3", "G2 --scan: ARM64 runner и ручные векторы", "cargo test --workspace", "Два режима FlagM при наличии поддержки, не менее 10000 случайных программ", "Проверка детерминизма SHA-256 и отсутствия unwrap/expect в декодере"],
+  "handoff": "Оставить W1-1 незакоммиченным и удалить временные файлы с Android.",
+  "rollback_policy": "Удалить только артефакты и изменения W1-1 после проверки локальных правок. Не менять существующие гейты, манифесты и контракты."
+}

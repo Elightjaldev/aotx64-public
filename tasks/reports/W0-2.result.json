@@ -1,0 +1,162 @@
+{
+  "task_id": "W0-2",
+  "status": "completed_with_skips",
+  "base_commit": "0b230f906ae2484a07b71743d0a43570f51d2872",
+  "facts": {
+    "git_remotes": [],
+    "new_dependencies": false,
+    "scope_note": "По прямому указанию пользователя W0-2 реализует scripts/gates/** в режиме implement как исключение из AGENTS.md. Правила репозитория не изменялись.",
+    "run_command": "bash scripts/gates/run_all.sh tasks/active/W0-2.json --report tasks/reports/W0-2.gates.json",
+    "report_note": "Сводка сохранена в run_all. Отдельный временный .gates.json не входит в allowed_paths и удалён после переноса. G0 запускается до записи отчёта.",
+    "g1_android": "PASS: cargo check --workspace --target aarch64-linux-android",
+    "g2_abi_tests": "4 passed, 0 failed",
+    "g3_artifact_api": "--command CMD --artifact RELATIVE_PATH: отдельные рабочие каталоги, переменные REPO_ROOT, OUT_DIR, ARTIFACT."
+  },
+  "run_all": {
+    "task_id": "W0-2",
+    "gates": {
+      "G0": {
+        "status": "PASS",
+        "exit_code": 0,
+        "command": [
+          "scripts/gates/g0_scope_guard.py",
+          "tasks/active/W0-2.json"
+        ],
+        "scope": {
+          "gate": "G0",
+          "status": "PASS",
+          "files": [
+            "scripts/gates/g0_scope_guard.py",
+            "scripts/gates/g1_build_lint.sh",
+            "scripts/gates/g2_abi_audit.sh",
+            "scripts/gates/g3_determinism.sh",
+            "scripts/gates/run_all.sh",
+            "tasks/active/W0-2.json"
+          ],
+          "added": 0,
+          "deleted": 0,
+          "untracked_lines": 451,
+          "diff_lines": 451,
+          "max_diff_lines": 1200,
+          "errors": []
+        }
+      },
+      "G1": {
+        "status": "PASS",
+        "exit_code": 0,
+        "command": [
+          "scripts/gates/g1_build_lint.sh"
+        ]
+      },
+      "G2": {
+        "status": "SKIP",
+        "exit_code": 0,
+        "command": [
+          "scripts/gates/g2_abi_audit.sh",
+          "--self-test"
+        ],
+        "checks": [
+          "PASS self-test: x18=13, W^X=10",
+          "PASS ABI v1: 4 exact lines",
+          "PASS W^X: 8 source files",
+          "llvm-objdump: $HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump"
+        ],
+        "skips": [
+          "SKIP x18: no .o/.a/.aot in crates/runtime-core and no --scan input"
+        ]
+      },
+      "G3": {
+        "status": "PASS",
+        "exit_code": 0,
+        "command": [
+          "scripts/gates/g3_determinism.sh"
+        ],
+        "checks": [
+          "PASS abi-check: SHA-256 78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02 (2 runs)",
+          "PASS version: SHA-256 da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124 (2 runs)"
+        ]
+      }
+    },
+    "exit_code": 0
+  },
+  "additional_checks": [
+    {
+      "command": "python3 -m py_compile scripts/gates/g0_scope_guard.py",
+      "exit_code": 0
+    },
+    {
+      "command": "bash -n scripts/gates/*.sh; bash -n для каждого скрипта отдельно",
+      "exit_code": 0
+    },
+    {
+      "command": "bash scripts/gates/g2_abi_audit.sh --self-test",
+      "exit_code": 0,
+      "result": "PASS x18=13, W^X=10; SKIP только для отсутствующих объектов runtime-core"
+    },
+    {
+      "command": "g2_abi_audit.sh --scan <временный ARM64 good.o>",
+      "exit_code": 0,
+      "result": "PASS ldr x0, [x28, #0x18]"
+    },
+    {
+      "command": "g3_determinism.sh --command <печать константы> --artifact \"output/a test.aot\"",
+      "exit_code": 0,
+      "result": "PASS два независимых каталога"
+    },
+    {
+      "command": "g1_build_lint.sh --skip-android",
+      "exit_code": 0,
+      "result": "SKIP Android: --skip-android (только проверка опции)"
+    }
+  ],
+  "negative_tests": [
+    {
+      "case": "G0: временный файл вне allowed_paths",
+      "expected_exit": 1,
+      "exit_code": 1,
+      "result": "PASS"
+    },
+    {
+      "case": "G0: относительный forbidden_paths внутри allowed_paths во временной копии задачи",
+      "expected_exit": 1,
+      "exit_code": 1,
+      "result": "PASS"
+    },
+    {
+      "case": "G0: max_diff_lines=0",
+      "expected_exit": 1,
+      "exit_code": 1,
+      "result": "PASS"
+    },
+    {
+      "case": "G0: временный вложенный Cargo.toml при allow_new_deps=false",
+      "expected_exit": 1,
+      "exit_code": 1,
+      "result": "PASS"
+    },
+    {
+      "case": "run_all: запрещённый scripts/gates/run_all.sh в копии задачи",
+      "expected_exit": 1,
+      "exit_code": 1,
+      "result": "PASS"
+    },
+    {
+      "case": "G2 --scan: временный ARM64 bad.o с mov x18, x0",
+      "expected_exit": 1,
+      "exit_code": 1,
+      "result": "PASS"
+    },
+    {
+      "case": "G3 --command \"pwd > out.json\" --artifact out.json: разные хеши",
+      "expected_exit": 1,
+      "exit_code": 1,
+      "result": "PASS"
+    }
+  ],
+  "skips": {
+    "G2.x18": "В crates/runtime-core ещё нет .o/.a/.aot; проверка временных ARM64-объектов выполнена отдельно.",
+    "jsonschema": "Пакет не установлен. Для JSON выполнен json.load без проверки Draft 2020-12.",
+    "G4-G9": "Не реализованы, не входят в объём W0-2."
+  },
+  "hypotheses": []
+}

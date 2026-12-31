@@ -1,0 +1,173 @@
+{
+  "task_id": "W1-2",
+  "status": "completed_with_skips",
+  "base_commit": "6b01421303dc443a984d82758fcfde6d5d534b34",
+  "facts": {
+    "commands": [
+      {
+        "command": "bash scripts/gates/run_all.sh tasks/active/W1-2.json --report tasks/reports/W1-2.gates.json",
+        "exit_code": 0,
+        "result": "G0 PASS; G1 PASS (fmt, Clippy -D warnings, workspace, Android check, ABI); G2 automatic SKIP; G3 PASS"
+      },
+      {
+        "command": "bash scripts/gates/g2_abi_audit.sh --scan target/native-arm64/w1_2_runner.o --scan target/native-arm64/w1_2_runner --scan target/native-arm64/w1_2_emitted_check.o",
+        "exit_code": 0,
+        "result": "PASS ABI v1, W^X 47 sources, no x18; runner.o=796, runner=1240, emitted=28286 instructions (28286 .inst). No SKIP."
+      },
+      {
+        "command": "cargo test --workspace",
+        "exit_code": 0,
+        "result": "43 passed; 0 failed; 0 ignored"
+      },
+      {
+        "command": "cargo test -p aot-compiler --test diff_w1_2 -- --nocapture",
+        "exit_code": 0,
+        "result": "5 passed; repeated compilation including trap sites, pre-fault ordering, narrow write and undefined flags"
+      },
+      {
+        "command": "cargo run --release -p aot-compiler --bin w1_2_diff",
+        "exit_code": 0,
+        "result": "PASS: 10754 device/host comparisons"
+      },
+      {
+        "command": "cargo run --release -p aot-compiler --bin w1_diff",
+        "exit_code": 0,
+        "result": "PASS: 20788 device/host comparisons"
+      },
+      {
+        "command": "bash scripts/gates/g6_oracle_selftest.sh",
+        "exit_code": 0,
+        "result": "PASS: 2 matching runs"
+      },
+      {
+        "command": "bash scripts/gates/g7_device_smoke.sh",
+        "exit_code": 0,
+        "result": "PASS: 4096-byte host page, RW/RX, 42 then 99, rwxp_count=0, alt stack, FPSIMD, NEON, ESR, context save"
+      },
+      {
+        "command": "git diff --check",
+        "exit_code": 0,
+        "result": "PASS"
+      },
+      {
+        "command": "git remote -v",
+        "exit_code": 0,
+        "result": "empty"
+      },
+      {
+        "command": "adb shell ls /data/local/tmp",
+        "exit_code": 0,
+        "result": "No remaining W1-1, W1-2 or smoke binaries/directories"
+      }
+    ],
+    "task_schema": "Python stdlib checked all constraints and keywords used by spec/json_task.schema.json; no third-party validator installed.",
+    "device": "RMX5051 ARM64, flagm; host Linux x86_64; both page sizes 4096 via sysconf",
+    "memory": {
+      "mapping": "MAP_FIXED_NOREPLACE; addresses equal, no normalization; guest code mirror read-only on ARM, separate RW/RX memfd for emitted words with cache flush. Host x86 RW then RX.",
+      "x86_base": "0x10000000",
+      "return_sentinel": "0x10008000",
+      "data": "0x20000000",
+      "stack": "0x30000000",
+      "initial_rsp": "0x3000f000",
+      "read_only_test_page": "0x20008000",
+      "each_arena_bytes": 65536,
+      "guards": "one PROT_NONE page on each side of both arenas",
+      "mem_digest": "SHA-256(data || stack), raw pointers included; baseline independently checked with Python hashlib",
+      "baseline_sha256": "5d7b4f98df780f31a128178fd6facfd809a0a3d88afa17aa019d035da145c75a"
+    },
+    "lowering": [
+      "Address = base + (index << scale) + signed displacement or next guest RIP + disp32, wrapping 64-bit. Post-POP RSP for memory destinations.",
+      "Full guest RET via compile_memory_snippet. Legacy register-only entry preserves W1-1 marker RET. Calls push the next x86 RIP. No native SP substitution.",
+      "Each emitted faulting access or division BRK has an exact word offset, guest RIP, kind, CfStyle and commit-safety bit. Signals resume through a native alternate-stack handler. Linux #DE causes classified by inspecting the pre-fault divisor.",
+      "RMW and stack update after successful access; no NZCV write during DIV checks. UDIV/MSUB for zero high magnitude limb, otherwise restoring double-width divide. Signed sign/range checks before both result writes.",
+      "DMB ISH and LDAXR/STLXR retry for XCHG. Device passed +1/+3/+7 64-bit exchanges and RO fault."
+    ],
+    "w1_2": {
+      "seed": "0xa0124d554c444956",
+      "random_generator": "xorshift64",
+      "modes": [
+        false,
+        true
+      ],
+      "same_per_mode": {
+        "manual_success": 352,
+        "manual_fault": 25,
+        "random": 5000,
+        "total": 5377,
+        "outcomes": {
+          "success": 4585,
+          "read_fault": 6,
+          "write_fault": 10,
+          "div_zero": 3,
+          "div_overflow": 773
+        },
+        "random_overflow": 767,
+        "diffs": {
+          "gpr": 0,
+          "defined_eflags": 0,
+          "mem_digest": 0,
+          "trap_kind": 0,
+          "trap_guest_rip": 0,
+          "undefined_mask": 0
+        }
+      },
+      "comparison": "16 GPRs, arithmetic EFLAGS using an independent mask calculation for generated x86 templates, both arenas, trap reason and guest RIP. Abort on first mismatch.",
+      "inv3": "25 expected hardware faults per mode. Includes unmapped source ADD, RO ADD and MOV, guard POP and PUSH, zero DIV, INT_MIN/-1 IDIV, high limb >= divisor, false CMOV, RO XCHG, post-SUB store and DIV after memory write. Offset-zero tests additionally compare against input registers/flags and pristine memory.",
+      "determinism": "Two compilations per case and mode compare CompiledSnippet including trap sites; SHA-256 over concatenated little-endian words.",
+      "sha256": {
+        "false": "4787c1205904bf54c96ff07dd77c058fd952c5ecf5393b5d08647ec704554653",
+        "true": "ecc43a94a9d39e9d9a413e0feb77c03165f19276fa57d5e26d95b1b6f7eb4601"
+      },
+      "live_output": [
+        "PASS W1-2 flagm=false seed=0xa0124d554c444956 manual=352 INV3=25 random=5000 GPR_diff=0 EFLAGS_diff=0 mem_digest_diff=0 trap_kind_diff=0 trap_guest_rip_diff=0 mask_diff=0",
+        "PASS W1-2 flagm=true seed=0xa0124d554c444956 manual=352 INV3=25 random=5000 GPR_diff=0 EFLAGS_diff=0 mem_digest_diff=0 trap_kind_diff=0 trap_guest_rip_diff=0 mask_diff=0"
+      ]
+    },
+    "w1_1_regression": [
+      "PASS flagm=false seed=0x8d4264a07e11503b manual=394 random=10000 GPR_diff=0 EFLAGS_diff=0 naive=16762 inversions=1658 lazy_saves=0 words=769494 undefined_AF=4764 undefined_OF=1551",
+      "PASS flagm=true seed=0x8d4264a07e11503b manual=394 random=10000 GPR_diff=0 EFLAGS_diff=0 naive=16762 inversions=1658 lazy_saves=0 words=766178 undefined_AF=4764 undefined_OF=1551"
+    ],
+    "corrected_failures": [
+      {
+        "command": "cargo run --release -p aot-compiler --bin w1_2_diff -- --smoke",
+        "initial_exit_code": 1,
+        "mre": "tests/mre/w1-2-59-false.txt",
+        "fix": "MOVZX/MOVSX to AX now retain upper 48 bits via separate dest_bits.",
+        "retest": "PASS both modes, smoke and full"
+      },
+      {
+        "command": "cargo run --release -p aot-compiler --bin w1_2_diff -- --smoke",
+        "initial_exit_code": 1,
+        "mre": "tests/mre/w1-2-61-false.txt",
+        "fix": "Byte shift immediate uses 5 mask bits even with REX.W.",
+        "retest": "PASS both modes, smoke and full"
+      },
+      {
+        "command": "cargo run --release -p aot-compiler --bin w1_2_diff -- --smoke",
+        "initial_exit_code": 1,
+        "mre": "tests/mre/w1-2-65-false.txt",
+        "fix": "Android runner now maps original guest bytes read-only for RIP-relative code reads.",
+        "retest": "PASS both modes, smoke and full"
+      }
+    ],
+    "check_adjustments": [
+      "Initial no_commit_before_final_fault test exit 101: linear scan confused mutually exclusive indirect CALL paths. Replaced with predecessor reachability, retested PASS.",
+      "Initial Clippy failure for manual range pattern corrected; G1 PASS."
+    ],
+    "repository": "W1-1 committed locally in 18 files, immediately clean. W1-2 uncommitted; index empty. No remotes, no dependency changes."
+  },
+  "skips": {
+    "G2_auto": "No .o/.a/.aot in crates/runtime-core. Explicit scan PASS on all three requested target/native-arm64 artifacts.",
+    "G4": "Gate script absent; no claim of full G0-G9 acceptance.",
+    "G5": "Gate script absent; no claim of full G0-G9 acceptance.",
+    "G8": "Gate script absent; no claim of full G0-G9 acceptance.",
+    "G9": "Gate script absent; no claim of full G0-G9 acceptance."
+  },
+  "limitations": [
+    "Trusted generated local snippets only, not a sandbox or PE process. No general Windows exception delivery, XMM or MXCSR reconstruction in this slice.",
+    "Local indirect CALL dispatch is limited to 1024 candidates; RET recognizes local call continuations and the harness exit sentinel. Fixed mapping collisions abort rather than overwrite existing mappings.",
+    "No physical 16 KiB test. Atomic misalignment support is CPU-dependent; no claim for split 16-byte boundaries, cross-page exchanges or concurrent stress.",
+    "W1-3 SSE/SSE2 to NEON is not implemented."
+  ],
+  "hypotheses": []
+}

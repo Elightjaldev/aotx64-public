@@ -1,0 +1,78 @@
+{
+  "task_id": "W0-3",
+  "gates": {
+    "G0": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g0_scope_guard.py",
+        "tasks/active/W0-3.json"
+      ],
+      "scope": {
+        "gate": "G0",
+        "status": "PASS",
+        "files": [
+          "crates/cli/src/main.rs",
+          "crates/pe-parser/src/error.rs",
+          "crates/pe-parser/src/exports.rs",
+          "crates/pe-parser/src/headers.rs",
+          "crates/pe-parser/src/imports.rs",
+          "crates/pe-parser/src/json.rs",
+          "crates/pe-parser/src/lib.rs",
+          "crates/pe-parser/src/pdata.rs",
+          "crates/pe-parser/src/sections.rs",
+          "crates/pe-parser/src/sha256.rs",
+          "crates/pe-parser/src/tls.rs",
+          "crates/pe-parser/tests/inspect.rs",
+          "crates/pe-parser/tests/support/mod.rs",
+          "tasks/active/W0-3.json",
+          "tests/fixtures/pe/synthetic_minimal_x64.exe",
+          "tests/fixtures/pe/truncated_dos.exe",
+          "tests/golden/pe_inspect/synthetic_minimal_x64.json"
+        ],
+        "added": 164,
+        "deleted": 14,
+        "untracked_lines": 1235,
+        "diff_lines": 1413,
+        "max_diff_lines": 2800,
+        "errors": []
+      }
+    },
+    "G1": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g1_build_lint.sh"
+      ]
+    },
+    "G2": {
+      "status": "SKIP",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g2_abi_audit.sh",
+        "--self-test"
+      ],
+      "checks": [
+        "PASS self-test: x18=13, W^X=10",
+        "PASS ABI v1: 4 exact lines",
+        "PASS W^X: 19 source files",
+        "llvm-objdump: $HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump"
+      ],
+      "skips": [
+        "SKIP x18: no .o/.a/.aot in crates/runtime-core and no --scan input"
+      ]
+    },
+    "G3": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g3_determinism.sh"
+      ],
+      "checks": [
+        "PASS abi-check: SHA-256 78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02 (2 runs)",
+        "PASS version: SHA-256 da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124 (2 runs)"
+      ]
+    }
+  },
+  "exit_code": 0
+}

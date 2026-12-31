@@ -1,0 +1,277 @@
+{
+  "task_id": "W2-0",
+  "status": "completed_with_skips",
+  "base_commit": "e68a379acba2bfd5c476154a1c049b33904a7df5",
+  "facts": {
+    "head": "e68a379acba2bfd5c476154a1c049b33904a7df5",
+    "diff_sha256": "b0c4384fe31bcbc3bf432cd42d25df78a0ab20657fd6622a70fc19a230eb7351",
+    "untracked_sha256": "5cb42a8130a95859051097b9fc2b94dbdb97c7fb12dde49d619f846355dfac9e",
+    "untracked_count": 7,
+    "scope": "User authorized changes under scripts/gates/** in implement. No bootstrap exemption: allow_new_deps always false. All task schema constraints checked with Python standard library.",
+    "workspace": {
+      "local_packages": 8,
+      "external_packages": 0,
+      "path_attributes": 0,
+      "graph": {
+        "abi-defs": [],
+        "aot-compiler": [
+          "abi-defs",
+          "guest-ir",
+          "oracle-fuzz",
+          "pe-parser (dev)"
+        ],
+        "cli": [
+          "abi-defs",
+          "pe-parser"
+        ],
+        "guest-ir": [
+          "abi-defs"
+        ],
+        "oracle-fuzz": [],
+        "pe-parser": [],
+        "runtime-core": [
+          "abi-defs"
+        ],
+        "thunk-abi": []
+      },
+      "source_changes": "Ordinary Cargo imports and sibling modules with parent-only visibility. Compiler re-exports guest_ir. No algorithm or existing test expectation changed."
+    },
+    "tests": "Before: 53 executions, including two copies of json::tests::escapes_control_characters. After: parser test retained, duplicate in cli replaced with user-approved integration test inspect_matches_workspace_parser (imports + TLS). Test-list diff verified.",
+    "cli_sha256_before_after": {
+      "version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+      "abi": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+      "golden": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1"
+    },
+    "cli_reference": "Byte comparison before/after and against W0-2 results (version/abi) and W0-3 golden SHA-256.",
+    "commands": [
+      {
+        "command": "grep -rn '#\\[path' crates/",
+        "exit_code": 1,
+        "result": "No matches (expected grep status)"
+      },
+      {
+        "command": "cargo metadata --offline --locked --format-version 1",
+        "exit_code": 0,
+        "result": "8 local members, 0 external, no dependency cycle"
+      },
+      {
+        "command": "bash scripts/gates/run_all.sh tasks/active/W2-0.json --report tasks/reports/W2-0.gates.json",
+        "exit_code": 0,
+        "result": "G0–G8 PASS; G9 SKIP pending_independent_audit"
+      },
+      {
+        "command": "bash scripts/gates/run_all.sh tasks/active/W2-0.json --fast --require-audit --report target/w20/required.gates.json",
+        "exit_code": 1,
+        "result": "Expected rejection: G7 deliberately skipped by --fast; G9 missing report"
+      },
+      {
+        "command": "scripts/gates/test_w2_gates.py",
+        "exit_code": 0,
+        "result": "Expected failures and positive controls confirmed using temporary checkout/index and mock audit, then removed"
+      },
+      {
+        "command": "bash scripts/gates/g2_abi_audit.sh --require-scan --self-test",
+        "exit_code": 0,
+        "result": "13 x18 and 10 W^X synthetic probes; 4 ABI lines; 11 real ARM64 objects, no SKIP"
+      },
+      {
+        "command": "bash scripts/gates/g4_safety_tests.sh",
+        "exit_code": 0,
+        "result": "Workspace tests, source checks and ASan/UBSan actual MOV EAX,42; RET host execution passed"
+      },
+      {
+        "command": "bash scripts/gates/g5_pe_smoke.sh --verify-map target/w20/future.aot",
+        "exit_code": 0,
+        "result": "Golden and filters PASS; truncated DOS exit 1 without panic; HOOK_READY, no map verification"
+      },
+      {
+        "command": "cargo test --workspace",
+        "exit_code": 0,
+        "result": "53 passed; 0 failed; 0 ignored"
+      },
+      {
+        "command": "python3 -m py_compile scripts/gates/*.py",
+        "exit_code": 0,
+        "result": "PASS with bytecode output under target; 7 embedded Python fragments also compiled"
+      },
+      {
+        "command": "bash -n (each scripts/gates/*.sh)",
+        "exit_code": 0,
+        "result": "PASS"
+      },
+      {
+        "command": "cargo run --release --offline --locked -p aot-compiler --bin w1_diff",
+        "exit_code": 0,
+        "result": "Linux x86_64 vs RMX5051: 20788 comparisons, no differences"
+      },
+      {
+        "command": "cargo run --release --offline --locked -p aot-compiler --bin w1_2_diff",
+        "exit_code": 0,
+        "result": "Linux x86_64 vs RMX5051: 10754 comparisons, no differences"
+      },
+      {
+        "command": "cargo run --release --offline --locked -p aot-compiler --bin w1_3_diff",
+        "exit_code": 0,
+        "result": "Linux x86_64 vs RMX5051: 13064 comparisons, no differences"
+      },
+      {
+        "command": "adb shell ls /data/local/tmp",
+        "exit_code": 0,
+        "result": "No remaining test runners or aotx paths"
+      },
+      {
+        "command": "git diff --check",
+        "exit_code": 0,
+        "result": "PASS"
+      },
+      {
+        "command": "git remote -v",
+        "exit_code": 0,
+        "result": "empty"
+      }
+    ],
+    "gate_results": [
+      {
+        "gate": "G0",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G1",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G2",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G3",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G4",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G5",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G6",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G7",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G8",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G9",
+        "status": "SKIP",
+        "exit_code": 0,
+        "skips": [
+          "SKIP G9 pending_independent_audit"
+        ]
+      }
+    ],
+    "g2_discovery": [
+      "PASS x18: target/native-arm64/libaotx_rt.a (622 instructions)",
+      "PASS x18: target/native-arm64/rt_memfd.o (278 instructions)",
+      "PASS x18: target/native-arm64/rt_sig.o (259 instructions)",
+      "PASS x18: target/native-arm64/rt_smoke.o (241 instructions)",
+      "PASS x18: target/native-arm64/rt_trampoline.o (85 instructions)",
+      "PASS x18: target/native-arm64/w1_2_emitted_check.o (28286 instructions)",
+      "PASS x18: target/native-arm64/w1_2_runner.o (796 instructions)",
+      "PASS x18: target/native-arm64/w1_3_emitted_check.o (229047 instructions)",
+      "PASS x18: target/native-arm64/w1_3_runner.o (899 instructions)",
+      "PASS x18: target/native-arm64/w1_emitted_check.o (18846 instructions)",
+      "PASS x18: target/native-arm64/w1_runner.o (211 instructions)"
+    ],
+    "g8": {
+      "errors": [],
+      "head": "e68a379acba2bfd5c476154a1c049b33904a7df5",
+      "limits_bytes": {
+        "libaotx_rt.a": 262144
+      },
+      "lines_by_crate": {
+        "abi-defs": 202,
+        "aot-compiler": 3055,
+        "cli": 91,
+        "guest-ir": 2013,
+        "oracle-fuzz": 1669,
+        "pe-parser": 1333,
+        "runtime-core": 1750,
+        "thunk-abi": 2
+      },
+      "profile": "debug",
+      "sizes_bytes": {
+        "libaotx_rt.a": 11164,
+        "recomp-cli.android-arm64": 6451008,
+        "recomp-cli.host": 6490184,
+        "w1_3_emitted_check.o": 916592
+      },
+      "timings_ms": {
+        "check_clean": 412.878,
+        "check_incremental": 21.889,
+        "inspect": 1.229
+      }
+    },
+    "negative_controls": {
+      "G0_exit_1": [
+        "Cargo.toml outside allowed_paths",
+        "forbidden spec path even when allowed",
+        "fake registry dependency (referenced and unused workspace declaration)",
+        "nested non-member Cargo.toml",
+        "zero line budget"
+      ],
+      "G2_exit_1": [
+        "--require-scan --scan-dir <empty>"
+      ],
+      "G9_exit_1": [
+        "absent",
+        "broken JSON",
+        "wrong task",
+        "wrong mode",
+        "wrong diff_sha256",
+        "BLOCK",
+        "critical open INV-1",
+        "high open INV-8"
+      ],
+      "G9_mock_exit_0": [
+        "PASS",
+        "PASS_WITH_NOTES"
+      ],
+      "mock_removed": true
+    },
+    "repository": "W1-3 committed in 26 paths then clean, no remote. W2-0 uncommitted; index empty."
+  },
+  "skips": {
+    "G9": "pending_independent_audit: no real read_only_audit report; mocks are only isolated validator tests."
+  },
+  "limitations": [
+    "G9 checks report consistency, not auditor identity. diff_sha256 is exactly git diff HEAD; new files are separately hashed (excluding generated tasks/reports). Include head and untracked_sha256 in the audit to bind both. Missing extra digest produces a tracked-only warning.",
+    "G8 timing and debug executable sizes are observations, not speed guarantees. The current enforced budget is 256 KiB for libaotx_rt.a.",
+    "G5 --verify-map is only a hook until W2-1. No .aot generation, L1 dispatcher or Wine integration in W2-0."
+  ],
+  "hypotheses": []
+}

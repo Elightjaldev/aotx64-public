@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "mode": "read_only_audit",
+  "task_id": "W6-2",
+  "verdict": "PASS",
+  "head": "8346bd114ab8970a8445e20f364d19f818ea62bb",
+  "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "untracked_sha256": "7c4727ccb8aa224fbd076768754ee5a63a01ff9c23fb6c5814c0169eeb920765",
+  "summary": "Independent read-only re-audit of W6-2. All 6 prior findings (W6-2-F1..W6-2-F6) are verified closed in source and binaries with zero regressions. Scope (G0 <= 4500), INV-1..INV-8, G2 --require-scan (0 x18/w18, 0 emutls, LOAD 0x4000, GNU_STACK RW), ARM64EC PE invariants (0xA641, CHPE != 0, ntdll.dll-only imports, 31 exports), Host ASan/UBSan and TSan stress tests (F1/F2/F3/F6), Cargo workspace tests (89/89, 0 external deps), G3 determinism, and live RMX5051 Wine+DXVK metrics all verified PASS.",
+  "blocks": {
+    "1_f1_concurrent_retire": {
+      "status": "PASS",
+      "evidence": "w6_2_unixlib.c:75-85,196-243,763-795,1611,1829-1853 implements seq_cst exec_pin + module_epoch Dekker/epoch protocol; w62_retire_range_locked detaches modules into preallocated retire_node and bumps module_epoch before any drain/munmap; reentrant calls never deadlock; uc_process_term drains retired list after active_ops==0 and attached_threads==0; Host ASan (5120 sim calls) & TSan (3776 sim calls) pass w6_2_f1_concurrent_retire_ok=true with 0 UAF/races/leaks."
+    },
+    "2_f2_proc_lifecycle": {
+      "status": "PASS",
+      "evidence": "w6_2_unixlib.c:88-90,159-170,654-705,1714,1732-1733 uses _Atomic uint32_t ready (release/acquire) + seq_cst active_ops reference counter; uc_process_term zeroes ready and drains active_ops==0 before hodll64 shutdown/dlclose; w62_owns_mapping takes arena_base via user arg; Host TSan passes w6_2_f2_proc_lifecycle_tsan_ok=true with 0 races."
+    },
+    "3_f3_dll_process_init": {
+      "status": "PASS",
+      "evidence": "w6_2_aotx64ec_dll.c:270-326 keeps handle local, checks NtAllocateVirtualMemory/NtProtectVirtualMemory/AOTX_UC_PROCESS_INIT, frees ret_page via NtFreeVirtualMemory(MEM_RELEASE) on any error, and publishes g_x64_ret_page/g_unix_handle only after full success; verified by w6_2_f3_dll_init_ok=true and llvm-readobj (IMAGE_FILE_MACHINE_ARM64EC 0xA641, CHPE=0x180005070, ntdll.dll-only imports)."
+    },
+    "4_f4_staging_reproducibility": {
+      "status": "PASS",
+      "evidence": "w6_2_staging_build.sh:18-20,34-80 pins LIBANDROID_SHMEM_REV=7f0bd7e25dbdd146265aff7c6a890029e374622d, MESON_VER=1.13.1, enforces fail-closed verify_sha256() in fetch() and step_verify_and_manifest() across all 4 tarballs, and keeps STAGING_ROOT strictly outside repo."
+    },
+    "5_f5_f6_report_and_defensive_checks": {
+      "status": "PASS",
+      "evidence": "W6-2.result.json:70 reports IMAGE_FILE_MACHINE_ARM64EC (0xA641) and line 209 lists ab_baseline as honest SKIP; w6_2_unixlib.c:782,787,1890-1901 guards addr+len overflow and masks base protection via prot_or_flags & 0xFFu (preserving PAGE_GUARD); verified by w6_2_f6_range_and_prot_ok=true."
+    },
+    "6_cross_cutting_invariants_and_gates": {
+      "status": "PASS",
+      "evidence": "g0_scope_guard PASS (<=4500 lines), G2 --require-scan PASS (0 x18/w18, 0 emutls, LOAD 0x4000, GNU_STACK RW, NEEDED=[libdl.so,libc.so]), cargo test 89/89 PASS, G3 determinism PASS, git remote -v empty, git diff --check clean."
+    }
+  },
+  "findings": [
+    {
+      "id": "W6-2-F1",
+      "severity": "high",
+      "status": "resolved",
+      "resolved": true,
+      "invariant": "memory-safety / concurrency (UAF)",
+      "location": "crates/runtime-core/native/w6_2_unixlib.c:196-243, 763-795, 1611, 1829-1853",
+      "resolution": "Closed: per-thread seq_cst exec_pin + module_epoch bumped before pushing detached w62_wx_code to g_retired_head; w62_drain_retired unmaps only when all exec_pin==0 and drains completely in uc_process_term. Verified under Host ASan/TSan and live RMX5051 (w6_2_f1_concurrent_retire_ok=true)."
+    },
+    {
+      "id": "W6-2-F2",
+      "severity": "medium",
+      "status": "resolved",
+      "resolved": true,
+      "invariant": "concurrency",
+      "location": "crates/runtime-core/native/w6_2_unixlib.c:88-90, 159-170, 654-705, 1714, 1732-1733",
+      "resolution": "Closed: _Atomic uint32_t ready (release/acquire) + active_ops seq_cst guard; uc_process_term waits for active_ops==0 before teardown; arena_base passed explicitly to w62_owns_mapping. Verified under Host TSan (w6_2_f2_proc_lifecycle_tsan_ok=true)."
+    },
+    {
+      "id": "W6-2-F3",
+      "severity": "medium",
+      "status": "resolved",
+      "resolved": true,
+      "invariant": "correctness / error-handling",
+      "location": "crates/runtime-core/native/w6_2_aotx64ec_dll.c:270-326",
+      "resolution": "Closed: ProcessInit keeps unixlib handle local, frees ret_page via NtFreeVirtualMemory on failure, returns real NTSTATUS, and publishes g_unix_handle/g_x64_ret_page only after full success. Verified by direct host unit test (w6_2_f3_dll_init_ok=true)."
+    },
+    {
+      "id": "W6-2-F4",
+      "severity": "medium",
+      "status": "resolved",
+      "resolved": true,
+      "invariant": "reproducibility",
+      "location": "crates/runtime-core/native/w6_2_staging_build.sh:34-80, 330-335",
+      "resolution": "Closed: pinned LIBANDROID_SHMEM_REV (40-char SHA), MESON_VER=1.13.1, and fail-closed verify_sha256() for all 4 tarballs in fetch() and --verify-only."
+    },
+    {
+      "id": "W6-2-F5",
+      "severity": "low",
+      "status": "resolved",
+      "resolved": true,
+      "invariant": "report-accuracy",
+      "location": "tasks/reports/W6-2.result.json:70, 209",
+      "resolution": "Closed: updated aotx64ec.dll machine to IMAGE_FILE_MACHINE_ARM64EC (0xA641) and added explicit ab_baseline SKIP entry in skips[]."
+    },
+    {
+      "id": "W6-2-F6",
+      "severity": "low",
+      "status": "resolved",
+      "resolved": true,
+      "invariant": "defensive-checks",
+      "location": "crates/runtime-core/native/w6_2_unixlib.c:782-787, 1890-1901",
+      "resolution": "Closed: overflow-safe end/mend range bounds and prot_or_flags & 0xFFu base protection extraction (preserving PAGE_GUARD). Verified by w6_2_f6_range_and_prot_ok=true."
+    },
+    {
+      "id": "W6-2-I1",
+      "severity": "info",
+      "status": "open",
+      "resolved": false,
+      "invariant": "report-prose",
+      "location": "tasks/reports/W6-2.result.json:213",
+      "resolution": "Non-blocking editorial note: prose in hypotheses_and_limitations[0] still cites the initial run's 257648 stage1_steps whereas structured telemetry (line 148) accurately reflects the re-run's 230786 steps."
+    }
+  ],
+  "commands_verified": [
+    {"cmd": "python3 -B scripts/gates/g0_scope_guard.py tasks/active/W6-2.json", "exit_code": 0},
+    {"cmd": "target/w62/address,undefined/w6_2_runner --host ... && target/w62/thread/w6_2_runner --host ...", "exit_code": 0},
+    {"cmd": "bash scripts/gates/g2_abi_audit.sh --require-scan --scan target/native-arm64/w6_2_unixlib.o --scan target/native-arm64/aotx64ec.so --scan target/native-arm64/w6_2_runner.o --scan target/native-arm64/w6_2_runner --scan target/native-arm64/libaotx_hodll64.so", "exit_code": 0},
+    {"cmd": "readelf -lWd target/native-arm64/aotx64ec.so && llvm-readobj --file-headers --coff-load-config --coff-imports target/native-arm64/aotx64ec.dll", "exit_code": 0},
+    {"cmd": "bash scripts/gates/g3_determinism.sh && cargo test --workspace --offline --locked && git remote -v && git diff --check", "exit_code": 0}
+  ]
+}

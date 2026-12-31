@@ -1,0 +1,85 @@
+{
+  "mode": "read_only_audit",
+  "task_id": "W3-0",
+  "verdict": "PASS_WITH_NOTES",
+  "head": "e8cd086100654a4c64697f26b85b537b34ea20ea",
+  "diff_sha256": "c903a1a71fcd746a747e10f136796f2a932963e71efe56b1acefea3e51924cb2",
+  "untracked_sha256": "2ae6dd2e1d15da82461fdfd267fdb73a9ba1b0586dc961168bd0c7e5fe0f6599",
+  "scope_verified": {
+    "only_allowed_w3_0_files_changed": true,
+    "code_and_frozen_contracts_untouched": true,
+    "audit_report_excluded_from_g9_untracked_hash": true,
+    "audit_report_in_w3_0_allowed_paths": true
+  },
+  "verified_checks": [
+    "Frozen ABI layouts unchanged: AotHeaderV1 (0x100, align 8), FnDirEntryV1 (0x20, align 4), ThreadContext (0x340, align 64) match crates/abi-defs/src/lib.rs.",
+    "spec/aotmap_v1.md v1.0 & v1.1 rules cross-checked against aot_format.rs, verify_map.rs, crc32c.rs, pe_compile.rs, and guest-ir/src/ir.rs: PAGE=16384, NOP=0xD503201F, CRC32C poly=0x82F63B78 ([0xA0..0xA4)=0), canonical LEB128 <=10B, 5 safepoint varints, kind_and_flags 0..=15 (including GsBaseNull=15), 33 loc_pool slots, tags 0..=5 (reg 18/31 forbidden, PATCH_PREV forbidden at state 0), flags_pool tags 0..=2 (Dirty rejected in NZCV_ONLY), unwind_pool (1, 16, 0x40800000, bit 18 forbidden), plus v1.1 prev_pc=-1, sparse loc_pool 0x01 constraints, and flags_pool tags 3/4 constraints.",
+    "spec/seh_v1.md (129 lines) cross-checked against crates/aot-compiler/src/{sse.rs,memory.rs,arm64_enc.rs}, crates/pe-parser/src/pdata.rs, and crates/runtime-core/native/{rt_sig.c,w2_2_winapi_host.c,w2_2_winapi_trampoline.S}: bidirectional FPCR.RMode[23:22] <-> MXCSR.RC[14:13] RD/RU swap exact match with sse.rs:241-244, pre-fp_begin FPSR merge forbidden, native resume frame preservation & Rip==/!=fault_guest_rip split, GsBaseNull ExceptionInformation[1]=x24, CallTarget 5->0 fallback, and 16B rev_thunk_stack header preceding 32B frames[16].",
+    "tasks/active/W3-0.json matches spec/json_task.schema.json with tasks/reports/W3-0.audit.json in scope.allowed_paths and forbidden_paths/max_diff_lines/allow_new_deps intact."
+  ],
+  "findings": [
+    {
+      "id": "W3-0-F1",
+      "severity": "high",
+      "invariant": "INV-4",
+      "location": "spec/seh_v1.md:67-69,84-93,99",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: section 2 step 5 saves faulting native resume frame (fault_arm64_pc, fault_native_sp, x23, x29, x30, x26..x28, fpcr, fpsr) and live temps before trampoline redirect; section 3 steps 2-3 split EXCEPTION_CONTINUE_EXECUTION / ExceptionContinueExecution into CONTEXT.Rip == fault_guest_rip (direct resume to fault_arm64_pc) vs != fault_guest_rip (unwind native sp per unwind_pool, L1 for FnDirEntryV1 entry or Stage 1 for mid-function target)."
+    },
+    {
+      "id": "W3-0-F2",
+      "severity": "high",
+      "invariant": "INV-4",
+      "location": "spec/seh_v1.md:46-55,85",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: section 2 step 3 explicitly forbids merging FPSR sticky bits on pre-fp_begin memory traps (ctx->mxcsr authoritative; matches sse.rs:116-140,246) and specifies the exact bidirectional RD/RU bit swap between FPCR.RMode[23:22] and MXCSR.RC[14:13] matching sse.rs:241-244."
+    },
+    {
+      "id": "W3-0-F3",
+      "severity": "medium",
+      "invariant": "INV-8",
+      "location": "tasks/active/W3-0.json:15-22",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: tasks/reports/W3-0.audit.json added to scope.allowed_paths without weakening forbidden_paths, max_diff_lines (900), or allow_new_deps (false)."
+    },
+    {
+      "id": "W3-0-F4",
+      "severity": "low",
+      "invariant": "INV-8",
+      "location": "spec/aotmap_v1.md:195-201",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: v1.1 decode/validation rules freeze prev_pc = -1 baseline for delta pc_word_off, strictly increasing slot < 33 without nested PATCH_PREV in sparse loc_pool 0x01 (forbidden at state 0), GPR 0..=17|19..=30 for flags_pool tag 3 (MATERIALIZED_REG), and cf_style != 3 for tag 4 (NZCV_WITH_MASK)."
+    },
+    {
+      "id": "W3-0-F5",
+      "severity": "low",
+      "invariant": "INV-4",
+      "location": "spec/seh_v1.md:18,21,107-110",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: GsBaseNull ExceptionInformation[1] specifies x24 (base + index*scale + disp, matching arm64_enc.rs:30 and memory.rs:73-85), fallback mapping includes CallTarget (5 -> 0), and section 4 documents the 16-byte header (depth, max_depth, peak_depth, total_calls) preceding frames[16] at ctx->rev_thunk_frames_ptr (matching w2_2_winapi_host.c:120-128 and w2_2_winapi_trampoline.S:347-352)."
+    },
+    {
+      "id": "W3-0-F6",
+      "severity": "info",
+      "invariant": "INV-7",
+      "location": "spec/aotmap_v1.md:202-204",
+      "status": "open",
+      "resolved": false,
+      "summary": "Tracked for W3-1 (code frozen in W3-0): spec/aotmap_v1.md now documents that crates/aot-compiler/src/verify_map.rs must add explicit assertions for feature_flags & PAGE16K_SAFE != 0 and FnDirEntryV1.entry_flags == 0 when (feature_flags & 0x10) == 0."
+    },
+    {
+      "id": "W3-0-N1",
+      "severity": "low",
+      "invariant": "INV-4",
+      "location": "spec/seh_v1.md:87-89",
+      "status": "open",
+      "resolved": false,
+      "summary": "Implementation note for W3-2: when EXCEPTION_CONTINUE_EXECUTION keeps CONTEXT.Rip == fault_guest_rip, direct resume at fault_arm64_pc works when guest GPRs are unchanged (e.g. PAGE_GUARD recovery, also reloading w19 for MATERIALIZED flags); if the handler modified a guest GPR feeding AddressReg (x24, computed before the faulting LDR/STR in memory.rs:73-85 / sse.rs:116), W3-2 must route that case to the x86 instruction start or Stage 1 so x24 is recomputed from the modified GPR."
+    }
+  ]
+}

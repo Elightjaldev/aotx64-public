@@ -1,0 +1,7 @@
+[package]
+name = "thunk-abi"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+abi-defs.workspace = true

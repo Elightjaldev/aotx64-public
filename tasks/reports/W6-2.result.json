@@ -1,0 +1,218 @@
+{
+  "task_id": "W6-2",
+  "mode": "implement",
+  "base_commit": "8346bd114ab8970a8445e20f364d19f818ea62bb",
+  "status": "completed_pending_independent_audit",
+  "facts": {
+    "staging_stack": {
+      "staging_root": "$HOME/aotx64_staging/w62",
+      "external_files_in_repo": 0,
+      "ndk_revision": "26.3.11579264",
+      "toolchains": {
+        "llvm_mingw": "20261215 (clang 23.1.8: arm64ec-w64-mingw32-clang, aarch64-w64-mingw32-clang)",
+        "meson": "1.13.1"
+      },
+      "sources": {
+        "wine": "GameNative/proton-wine proton-11.0-3-20261226 (c5be294eb42e7c97641c56e7f7f9b87a7c49d314) + 45 Android/ARM64EC patches + win32u/vulkan.c VK_KHR_android_surface/AImageReader + ntdll/loader.c HODLL64 env override",
+        "dxvk": "doitsujin/dxvk v2.6.2 (9d6f54a1ade20d1d27dd421024717a636f3d8c68) ARM64X",
+        "sysroot": "Bionic API 28 (-ffixed-x18, LOAD 0x4000, GNU_STACK RW): libandroid-shmem (7f0bd7e25dbdd146265aff7c6a890029e374622d), zlib 1.3.1, libpng 1.6.44, freetype 2.13.3"
+      },
+      "manifest_path": "$HOME/aotx64_staging/w62/out/MANIFEST.json",
+      "sha256sums_path": "$HOME/aotx64_staging/w62/out/SHA256SUMS",
+      "sha256sums_verified": "15/15 OK",
+      "elf_audit": {
+        "elf_audited_count": 36,
+        "glibc_needed_count": 0,
+        "all_load_align_0x4000": true,
+        "all_gnu_stack_rw": true,
+        "rwe_segments": 0
+      },
+      "pe_arm64x_checks": {
+        "dxvk/d3d11.dll": {
+          "size": 9834496,
+          "chpe_metadata_pointer": "0x18062E3B0",
+          "export_verified": "D3D11CreateDeviceAndSwapChain",
+          "sha256": "d749d2093b35b1b3c0381d79410d9187646d43db173b8ab299f9b4794b0609d5"
+        },
+        "dxvk/dxgi.dll": {
+          "size": 6279168,
+          "chpe_metadata_pointer": "0x1803E8200",
+          "export_verified": "CreateDXGIFactory1",
+          "sha256": "0e370024fbeea30a3d41a788b1b62b721f521da94c4fee94ed9f3563bd1c5999"
+        },
+        "wine/lib/wine/aarch64-windows/ntdll.dll": {
+          "size": 1835008,
+          "chpe_metadata_pointer": "0x18012625C",
+          "sha256": "ac33a202440552dc60f374e125da5406397a6c60c71e78f66a739bff49b98709"
+        }
+      },
+      "w5_2c_inventory": {
+        "staging_validator_ok": true,
+        "selected": {"wine": "wine/bin/wine", "d3d11": "dxvk/d3d11.dll", "dxgi": "dxvk/dxgi.dll"},
+        "eligible_slots": ["wine", "d3d11", "dxgi"]
+      }
+    },
+    "bridge_artifacts": {
+      "aotx64ec_so": {
+        "path": "target/native-arm64/aotx64ec.so",
+        "sha256": "d8d4b923522cd3d1c0d8f379f0358190dfc0b594418826b29bfb3d42988ffcc0",
+        "load_align": "0x4000",
+        "gnu_stack": "RW",
+        "needed": ["libdl.so", "libc.so"],
+        "exports": ["__wine_unix_call_funcs"],
+        "emutls_refs": 0,
+        "x18_w18_violations": 0,
+        "instructions_scanned": 10244
+      },
+      "aotx64ec_dll": {
+        "path": "target/native-arm64/aotx64ec.dll",
+        "sha256": "6a0359be850e94e6e8ef68f12eefd1d6661bd7bca7c5051f25b4bbc63b539fc9",
+        "machine": "IMAGE_FILE_MACHINE_ARM64EC (0xA641)",
+        "chpe_metadata_pointer": "0x180005070",
+        "imports_dlls": ["ntdll.dll"],
+        "imports_symbols": [
+          "LdrDisableThreadCalloutsForDll", "LdrGetDllHandle", "NtAllocateVirtualMemory",
+          "NtContinue", "NtFreeVirtualMemory", "NtProtectVirtualMemory", "NtQueryVirtualMemory",
+          "NtRaiseException", "NtTerminateProcess", "RtlFindExportedRoutineByName"
+        ],
+        "exports_count": 31,
+        "exports": [
+          "BTCpu64FlushInstructionCache", "BTCpu64IsProcessorFeaturePresent", "BTCpu64NotifyMemoryDirty",
+          "BTCpu64NotifyReadFile", "BTCpuFlushInstructionCache2", "BTCpuGetContext",
+          "BTCpuNotifyMemoryDirty", "BTCpuNotifyMemoryProtect", "BTCpuNotifyUnmapViewOfSection",
+          "BTCpuProcessInit", "BTCpuResetToConsistentState", "BTCpuSetContext",
+          "BTCpuSimulate", "BTCpuThreadInit", "BTCpuThreadTerm",
+          "BeginSimulation", "DispatchJump", "ExitToX64",
+          "FlushInstructionCacheHeavy", "NotifyMapViewOfSection", "NotifyMemoryAlloc",
+          "NotifyMemoryFree", "NotifyMemoryProtect", "NotifyUnmapViewOfSection",
+          "ProcessInit", "ProcessTerm", "ResetToConsistentState",
+          "RetToEntryThunk", "ThreadInit", "ThreadTerm", "UpdateProcessorInformation"
+        ]
+      },
+      "g2_require_scan": {
+        "abi_v1_tests": "4/4 PASS",
+        "wx_source_files": 116,
+        "scanned": {
+          "w6_2_unixlib.o": {"instructions": 9429, "x18_w18": 0, "emutls": 0},
+          "aotx64ec.so": {"instructions": 10244, "x18_w18": 0, "emutls": 0},
+          "w6_2_runner.o": {"instructions": 2917, "x18_w18": 0, "emutls": 0},
+          "w6_2_runner": {"instructions": 3099, "x18_w18": 0, "emutls": 0},
+          "libaotx_hodll64.so": {"instructions": 15896, "x18_w18": 0, "emutls": 0}
+        }
+      },
+      "audit_fixes_verified": {
+        "w6_2_f1_concurrent_retire_ok": true,
+        "w6_2_f2_proc_lifecycle_tsan_ok": true,
+        "w6_2_f3_dll_init_ok": true,
+        "w6_2_f4_staging_pins_and_sha256_ok": true,
+        "w6_2_f5_report_accuracy_ok": true,
+        "w6_2_f6_range_and_prot_ok": true
+      }
+    },
+    "host_sanitizers": {
+      "w6_2_host_asan": "PASS (0 errors/leaks/UB; btcpu_simulate_calls=5056 rwx_reject_count=3 w6_2_f1_concurrent_retire_ok=true w6_2_f2_proc_lifecycle_tsan_ok=true w6_2_f3_dll_init_ok=true w6_2_f6_range_and_prot_ok=true maps_scan_ok=true aotx_wx_count=0 total_wx_count=0)",
+      "w6_2_host_tsan": "PASS (0 races; btcpu_simulate_calls=3456 rwx_reject_count=3 w6_2_f1_concurrent_retire_ok=true w6_2_f2_proc_lifecycle_tsan_ok=true w6_2_f3_dll_init_ok=true w6_2_f6_range_and_prot_ok=true maps_scan_ok=true aotx_wx_count=0 total_wx_count=0)",
+      "w6_2_live_runner": "PASS (RMX5051; btcpu_simulate_calls=183 aot_hits=48 rwx_reject_count=3 w6_2_f1_concurrent_retire_ok=true w6_2_f2_proc_lifecycle_tsan_ok=true w6_2_f6_range_and_prot_ok=true maps_scan_ok=true aotx_wx_count=0 total_wx_count=0)",
+      "w5_1_host_asan": "PASS (surface=1 f2=1 f4=1 f5=1 f6=1 w6_1_deferred=1 com_safety=1 dispatch_ns=5.40(8000) maps_ok=1 wx=0/0)",
+      "w5_2b_host_asan": "PASS (lifecycle=64 bad/missing=6 Stage1A=34 mt_patch=41->99 concurrent_unmaps=64 l1_invalidation=ok l1_hits=647 l1_misses=169 rwxp=0)",
+      "w4_2_host_asan": "PASS (adds=801 removes=800 dispatches=800 rwxp=0 w6_1_jit_patch_bounds_ok=1 smc_bench_ok=1)",
+      "w5_2a_build": "PASS (ARM64 runner + signed NativeActivity APK built)",
+      "w5_2c_host_asan": "PASS (DXBC SM4.0, PE/CHPE, ELF, HODLL64, ICD, HWND + G2 --require-scan + dx11_window_probe.aot G3)"
+    },
+    "live_rmx5051_wine_dxvk_probe": {
+      "summary_path": "$HOME/aotx64_staging/w62/live_run/live_summary.json",
+      "device": "RMX5051 (<device-serial>, Android 15 / SDK 35, kernel 6.1.118-android14-11-o-g3733f46329b2, page_size 4096, Adreno (TM) 810, Qualcomm Vulkan 0.800.36)",
+      "execution": {"exit_code": 0, "pid": 21940, "wall_ms": 5627.3, "maxrss_kb": 109112, "rss_mb": 106.55},
+      "probe_result": {
+        "probe": "dx11_window",
+        "resize_buffers_ok": true,
+        "resize_count": 1,
+        "warmup_discarded": 30,
+        "measured_frames": 300,
+        "frame_ms_p50": 1.484,
+        "frame_ms_p99": 15.029,
+        "frame_ms_avg": 2.941
+      },
+      "telemetry": {
+        "btcpu_process_init_ok": true,
+        "hodll64_loaded": true,
+        "hodll64_version": 1,
+        "btcpu_thread_init_calls": 5,
+        "btcpu_thread_term_calls": 4,
+        "btcpu_simulate_calls": 4744,
+        "aot_hits": 43,
+        "aot_modules": 1,
+        "l1_hits": 33,
+        "l1_misses": 230796,
+        "stage1_fallback_entries": 4718,
+        "stage1_steps": 230786,
+        "ec_exit_calls": 4744,
+        "registered_modules": 22,
+        "notify_dirty_calls": 26,
+        "notify_protect_calls": 296,
+        "notify_unmap_calls": 3,
+        "rwx_reject_count": 0,
+        "maps_scan_ok": true,
+        "aotx_wx_count": 0,
+        "aotx_rwxp_count": 0,
+        "total_wx_count": 0,
+        "total_rwxp_count": 0,
+        "total_rwxs_count": 0
+      },
+      "dxvk_and_adreno_pixels": {
+        "adreno_810_detected": true,
+        "feature_level_11_0": true,
+        "format": "VK_FORMAT_R8G8B8A8_UNORM",
+        "present_mode": "VK_PRESENT_MODE_FIFO_KHR",
+        "swapchain_images": 20,
+        "swapchain_resize": "632x446 -> VK_SUBOPTIMAL_KHR recreate -> 792x506",
+        "pixel_samples": 7,
+        "corner_navy_clear_rgba": [3, 8, 31, 255],
+        "frame_1_632x446": {"center": [127, 131, 90, 255], "top": [209, 74, 39, 255], "right": [43, 234, 79, 255], "left": [51, 142, 202, 255]},
+        "frame_300_792x506": {"center": [129, 120, 105, 255], "top": [210, 63, 54, 255], "right": [44, 223, 94, 255], "left": [52, 131, 218, 255]},
+        "verified": {"corner_matches_navy_clear": true, "non_zero_rgb_triangle": true, "resize_observed_in_gpu_buffers": true, "frame_animation_observed": true}
+      },
+      "cleanup": {"remote_temp_removed": true, "wineserver_stopped": true, "find_aotx_w62_empty": true, "temp_apk_installed": false}
+    },
+    "live_rmx5051_regressions": {
+      "w5_2b_hodll64_live": "PASS (w6_1_l1_invalidation_ok=true w5_f1_jit_data_bounds_ok=true w5_f3_cross_guard_oneshot_ok=true aot_hits=24 l1_hits=9223 l1_misses=553 l1_hit_rate=0.9434 rwxp_count=0)",
+      "w5_1_d3d11_live": "PASS (guest_exit_code=0 stage1_deopts=0 com_total_calls=4226 com_refcount_leaks=0 com_thunk_ns_per_call=22.71 gpu_render_pixel_check_ok=true w6_1_deferred_capacity_ok=true aotx_wx_count=0 total_wx_count=0)",
+      "adb_tmp_cleanup": "PASS (find /data/local/tmp -maxdepth 1 -name 'aotx_*' empty)"
+    },
+    "g3_and_cargo": {
+      "cargo_tests_passed": 89,
+      "workspace_packages": 8,
+      "external_packages": 0,
+      "cli_version_sha256": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+      "cli_abi_check_sha256": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+      "cli_inspect_d3d11_sha256": "486fe94295e1202a580ef4a533503275faadeba15f13c2399f43dee75eb14ab1",
+      "cli_inspect_dx11_window_sha256": "791297c9daa8e23d202a63bb7412a44906bc291718e9a99f28ce4b3d3f24b88c",
+      "d3d11_probe_aot_sha256": "23566b1b38e9f9017a8cfd1f997a5184206bae01ceb61ec306f2943337540719",
+      "hodll64_probe_aot_sha256": "8b5b1bf3eb29073049033c69cf2afa5b87b37a76cd576681f13b22b2fc65b950",
+      "dx11_window_probe_aot_sha256": "3eb85503c8ca8ef4cc7fe81b7dcc84b9a7f697e77c95b2e5cf50c2dd6c489021"
+    }
+  },
+  "commands": [
+    {"cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan && --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh && bash scripts/gates/g2_abi_audit.sh --require-scan --scan target/native-arm64/w6_2_unixlib.o --scan target/native-arm64/aotx64ec.so --scan target/native-arm64/w6_2_runner.o --scan target/native-arm64/w6_2_runner", "exit_code": 0},
+    {"cmd": "readelf -lWd target/native-arm64/aotx64ec.so && llvm-nm -u (emutls=0) && llvm-readobj --file-headers --coff-load-config --coff-exports --coff-imports target/native-arm64/aotx64ec.dll", "exit_code": 0},
+    {"cmd": "AOTX_W62_STAGING_DIR=$HOME/aotx64_staging/w62 bash crates/runtime-core/native/w6_2_staging_build.sh --verify-only && (cd $HOME/aotx64_staging/w62/out && sha256sum -c SHA256SUMS)", "exit_code": 0},
+    {"cmd": "cargo test --workspace --offline --locked && cargo metadata --offline --locked --format-version 1", "exit_code": 0},
+    {"cmd": "bash scripts/gates/g3_determinism.sh + 3 AOT (d3d11_probe, hodll64_probe, dx11_window_probe) + CLI inspect determinism checks", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --host-asan && build_w5_2b_runner.sh --host-asan && build_w4_2_runner.sh --host-asan && build_w5_2a_runner.sh && build_w5_2c_runner.sh --host-asan", "exit_code": 0},
+    {"cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w5_2b_runner.sh --live && build_w5_1_runner.sh --live target/w51/d3d11_probe.aot target/w51/d3d11_probe.exe && adb shell find /data/local/tmp -maxdepth 1 -name 'aotx_*'", "exit_code": 0},
+    {"cmd": "ANDROID_SERIAL=<device-serial> bash scripts/gates/run_all.sh tasks/active/W6-2.json --report tasks/reports/W6-2.gates.json", "exit_code": 0, "note": "G0-G8 PASS, G9 SKIP (pending_independent_audit)"}
+  ],
+  "skips": [
+    {"gate": "G9", "status": "SKIP", "reason": "pending_re_audit (W6-2-F1..W6-2-F6 fixed; tasks/reports/W6-2.audit.json left untouched for independent re-audit)"},
+    {"gate": "validation_layers", "status": "SKIP", "reason": "vvl_not_built_in_w6_2"},
+    {"gate": "ab_baseline", "status": "SKIP", "reason": "no_fex_box64_baseline_in_w6_2"},
+    {"gate": "w5_2c_optional_slots", "status": "SKIP", "reason": "turnip_missing, validation_missing, fex_missing, box64_missing, armor_missing (not part of W6-2 Wine+DXVK staging scope)"}
+  ],
+  "hypotheses_and_limitations": [
+    "In live Wine+DXVK execution of dx11_window_probe.exe, 3 of 5 functions are lifted to AOT (aot_hits=43 across the 300-frame run) while 2 deopt functions (main/render loop invoking D3D11/Win32 COM calls) execute via Stage 1A direct-memory fallback (4718 entries, 257648 steps, 4744 ARM64EC exits into native DXVK-ARM64X/Wine). Broadening AOT lifting of COM/Win32 call sites is deferred to subsequent waves.",
+    "Vulkan validation layers (VVL) were not built into the W6-2 staging bundle (honest SKIP: vvl_not_built_in_w6_2); GPU correctness is verified via DXVK logs (0 errors, Adreno 810, FL 11_0) and AImageReader RGBA_8888 pixel readback across resize and animation.",
+    "DXVK v2.6.2 required two minimal libc++ 23 compatibility patches in w6_2_staging_build.sh (#include <algorithm> in config.cpp and std::tuple(key) in dxvk_pipemanager.cpp) because staged llvm-mingw 20261215 ships clang/libc++ 23.1.8.",
+    "W6-2 is intentionally left uncommitted on master (HEAD 8346bd1) pending an independent read_only_audit (G9); full acceptance is NOT claimed until G9 passes."
+  ]
+}

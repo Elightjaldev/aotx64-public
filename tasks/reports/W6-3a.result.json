@@ -1,0 +1,324 @@
+{
+  "task_id": "W6-3a",
+  "mode": "implement",
+  "base_commit": "ab02d4d938e4b266c03e44473b12e43bd9f876df",
+  "status": "G0-G8_PASS_G9_PENDING_INDEPENDENT_AUDIT",
+  "facts": {
+    "base": "ab02d4d README only, parent be92ecf W6-2. Clean baseline, tasks/active/.gitkeep only. No remote, no commits, no downloads.",
+    "abi": {
+      "AotHeaderV1": "0x100",
+      "FnDirEntryV1": "0x20",
+      "ThreadContext": "0x340, aligned 64",
+      "sidecar": "aotx_exec_frame_t.ctx +0; ext +0x340, 272 bytes aligned 16; magic/version 1/XCR0 7; ymm_hi +16. Explicit per-engine pointer, no implicit trailing storage. v1 spill_ymm_hi +0x240..0x33f is the live exchange bank; x28=ctx, x4=RSP, native sp separate. No layout or trampoline edits."
+    },
+    "implementation": {
+      "frontend": "Shared vex.inc catalogue for Rust SSA and native decode. decode_avx and file_instruction support C4/C5 including VSIB. decode remains legacy-compatible for the frozen SSE negative test.",
+      "aot_and_interp": "CPUID, XGETBV, VZERO*, BMI1/2, requested AVX/AVX2 and FMA3 forms. ARM FMLA/FMLS (including scalar by-element); active-only address calculation, guard on stores spanning 4K pages, Stage 1A validates all active lanes before writes.",
+      "jit": "BMI except PDEP/PEXT, VMOV forms, VZERO*, basic NEON FP/integer operations, scalar and packed FMA3. Other operations run via Stage 1A. W5-F1 bounds before data access, guarded branch patching."
+    },
+    "rust": {
+      "passed": 99,
+      "new_unit_tests": 10,
+      "failed": 0,
+      "ignored": 0,
+      "external_packages": 0
+    },
+    "host": {
+      "sanitizer_failures": 0,
+      "leaks_reported": 0,
+      "races_reported": 0,
+      "ASan_UBSan_LSan": [
+        "W6-3a",
+        "W4-2",
+        "W5-1",
+        "W5-2b",
+        "W6-2"
+      ],
+      "TSan": [
+        "W6-3a",
+        "W4-2",
+        "W5-2b",
+        "W6-2"
+      ],
+      "bare": "Exactly 832-byte aligned heap allocation; no following extension. Four concurrent independent engine/extension pairs, 2048 iterations each."
+    },
+    "probe": {
+      "exe": "target/w63a/w6_3a_isa_probe.exe",
+      "aot": "target/w63a/w6_3a_isa_probe.aot",
+      "lifted": 1191,
+      "static_deopt_functions": 0,
+      "verify_map": {
+        "status": "PASS",
+        "functions": 1191,
+        "code_bytes": 147456,
+        "safepoints": 1834,
+        "states": 1,
+        "flags": 2,
+        "unwind": 1,
+        "format_variant": "v1.1",
+        "fn_dir_bytes": 38112,
+        "safepoint_pool_size": 9170,
+        "loc_pool_size": 67,
+        "flags_pool_size": 4,
+        "unwind_pool_size": 7,
+        "metadata_bytes": 47360,
+        "entry_flags_counts": {
+          "has_guest_pdata": 1191,
+          "rev_thunk_entry": 0
+        }
+      },
+      "oracle": "Clang x86-64 native reference for actual instructions; fixed CPUID/XGETBV profile. Compare GPR results, defined CF/ZF/SF/OF, all XMM/YMM bytes and data window. 192 FMA cases with checked 1 ULP separation. Negative tests: ECX, prefixes, conflicting gather registers, PROT_NONE masked lanes, active bounds and no partial writes."
+    },
+    "device": "RMX5051 (<device-serial>)",
+    "live": {
+      "mode": "--live",
+      "vectors": 2505,
+      "hot_jit_vectors": 1331,
+      "checked_faults": 32,
+      "jit_bounds_faults": 300,
+      "aot_guard_retries": 9,
+      "cpuid_xgetbv_ok": true,
+      "ymm_zeroing_and_legacy_sse_ok": true,
+      "bmi1_bmi2_flags_ok": true,
+      "avx_avx2_256_ok": true,
+      "fma3_single_rounding_ok": true,
+      "masked_gather_fault_safety_ok": true,
+      "aot_vs_stage1a_vs_stage1b_parity_ok": true,
+      "bare_ctx_no_oob_ok": true,
+      "maps_scan_ok": true,
+      "aotx_wx_count": 0,
+      "total_wx_count": 0
+    },
+    "live_regressions": {
+      "W4-1": "PASS, original w4_1_probe.aot + rebuilt runner, all_ok=true",
+      "W4-2": "PASS, both jit_sha256 identical",
+      "W5-1": "PASS, guest_exit_code=0, W+X=0",
+      "W5-2b": "PASS including w5_f1_jit_data_bounds_ok",
+      "aotx_tmp_left": 0
+    },
+    "G2": {
+      "scan_passes": 85,
+      "x18_w18_violations": 0,
+      "emitted_aot_and_jit_words": 62504,
+      "linked_ELF": 20,
+      "LOAD": "0x4000",
+      "GNU_STACK": "RW",
+      "emutls_get_address_new_or_rebuilt": 0,
+      "emutls_calls_in_libraries_trampolines_signal_paths": 0,
+      "extra_cache_check": "4 untouched W2 files (w2_1_aot_loader, its .o, w2_2_winapi_runner, w2_2_winapi_host.o) reference emutls from lookup/main/reset only. No claim that all historical cache files are TLS-free.",
+      "scope": "84 AArch64 ELF files under target/native-arm64 and target/w63a plus libaotx_rt.a. An exploratory all-cache TLS absence assertion failed on the documented historical W2 artifacts; subsequent disassembly established the callers. No W2 edits."
+    },
+    "G3": {
+      "previous_hashes_matched": 8,
+      "new_pe_and_aot_independent_builds_identical": true,
+      "sha256": {
+        "d3d11_probe": "23566b1b38e9f9017a8cfd1f997a5184206bae01ceb61ec306f2943337540719",
+        "hodll64_probe": "8b5b1bf3eb29073049033c69cf2afa5b87b37a76cd576681f13b22b2fc65b950",
+        "dx11_window_probe": "3eb85503c8ca8ef4cc7fe81b7dcc84b9a7f697e77c95b2e5cf50c2dd6c489021",
+        "w6_3a_isa_probe": "f51297d0a80cf715d6f64b5e2852e2d663f423719d584371ee0f1ecd1148e728",
+        "cli_version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+        "cli_abi_check": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+        "cli_inspect": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1",
+        "w4_1_jit_dump": "d0463b6d5677fd1133de03f0241b6a1e8dc0c89add67a97ddd4590efeaabd186",
+        "w4_2_jit": "94852a3331d2efa7553d5c01ee852ce2f56c9b916baa95d70fff5e49abf8c83e"
+      }
+    },
+    "gates": {
+      "G0": "PASS",
+      "G1": "PASS",
+      "G2": "PASS",
+      "G3": "PASS",
+      "G4": "PASS",
+      "G5": "PASS",
+      "G6": "PASS",
+      "G7": "PASS",
+      "G8": "PASS",
+      "G9": "SKIP"
+    },
+    "diff_lines": 4049,
+    "max_diff_lines": 5000,
+    "git": {
+      "remote_count": 0,
+      "committed": false,
+      "diff_check": 0
+    }
+  },
+  "commands": [
+    {
+      "cmd": "git status --short; ls -A tasks/active/; git rev-parse --short HEAD; git remote -v",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python3: validate tasks/active/W6-3a.json against all keywords used by spec/json_task.schema.json (local stdlib)",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo fmt --all -- --check",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo test --workspace --offline --locked",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo metadata --format-version 1 --offline --locked | jq '[.packages[]|select(.source!=null)]|length'",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh --live target/w41/w4_1_probe.aot target/w41/w4_1_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh --jit-emitted target/w41/jit_dump.bin",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --jit-emitted target/w42/jit_dump.bin",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --pe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w51/d3d11_probe.exe --compact-map --stats-json -o target/w51/d3d11_probe.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --emitted target/w51/d3d11_probe.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --live target/w51/d3d11_probe.aot target/w51/d3d11_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2c_runner.sh --probe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/g2_abi_audit.sh --require-scan $(sed \"s/^/--scan /\" target/w63a/arm-files.txt) --scan target/native-arm64/libaotx_rt.a",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python3: readelf -lW / -rsW and llvm-objdump -dr on AArch64 ELF from target/native-arm64 and target/w63a; check LOAD, GNU_STACK and emutls callers",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/g3_determinism.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/g3_determinism.sh --artifact w6_3a_isa_probe.aot --command '\"$REPO_ROOT/target/debug/recomp-cli\" compile \"$REPO_ROOT/target/w63a/w6_3a_isa_probe.exe\" --preserve-flags --compact-map -o \"$ARTIFACT\"; cmp \"$ARTIFACT\" \"$REPO_ROOT/target/w63a/w6_3a_isa_probe.aot\"'",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli verify-map target/w63a/w6_3a_isa_probe.aot --format json (twice in build script, first/second)",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python3: compare two recomp-cli --version / --abi-check / inspect tests/fixtures/pe/synthetic_minimal_x64.exe outputs, three AOT files and W4 JIT digests with W6-1.result.json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "adb -s <device-serial> shell 'find /data/local/tmp -maxdepth 1 -name \"aotx_*\"'",
+      "exit_code": 0
+    },
+    {
+      "cmd": "git diff --check; git status --short; git remote -v",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/run_all.sh tasks/active/W6-3a.json --report tasks/reports/W6-3a.gates.json",
+      "exit_code": 1,
+      "attempt": "Initial G4 failed on production unwrap in the shared catalogue parser. No gate was modified."
+    },
+    {
+      "cmd": "bash scripts/gates/g4_safety_tests.sh",
+      "exit_code": 0,
+      "note": "Fallible all-or-nothing parser; invalid rows reject the catalogue. Workspace, live and G3 reruns passed unchanged."
+    },
+    {
+      "cmd": "bash scripts/gates/run_all.sh tasks/active/W6-3a.json --report tasks/reports/W6-3a.gates.json",
+      "exit_code": 0,
+      "note": "G0-G8 PASS, G9 SKIP pending_independent_audit."
+    }
+  ],
+  "development_findings_resolved": [
+    "First --host-asan rejected the missing per-lane VMASKMOV stride; fixed and reran all cases.",
+    "First Android build lacked __builtin_roundeven in NDK 26; use FRINTN. Initial G2 glob included an exploratory x86 object; removed the temporary object and scanned every ARM ELF.",
+    "Clippy precedence and reserved W=1 VPBROADCASTB corrected. Initial workspace test exposed legacy SSE rejection of VADDPS: split decoder entry points; unchanged tests now pass."
+  ],
+  "skips": [
+    {
+      "gate": "G9",
+      "reason": "pending_independent_audit"
+    }
+  ],
+  "hypotheses_and_limitations": [
+    "W6-3b FEX corpus not used. These are bounded differential tests, not exhaustive proofs for all input values, FP exceptions, NaN payloads or MXCSR modes. Default MXCSR 0x1f80. Undefined SF/OF are excluded when appropriate.",
+    "AVX CPUID is opt-in in Stage 1 via the extension. Without it Stage 1 retains the old CPUID max leaf 7 required by W4-1. Newly lifted CPUID in AOT returns the extended profile; the W4-1 regression uses its original deopting AOT, not a relift of its CPUID assertion.",
+    "Native Stage 1B coverage is the hot subset; parity uses the normal interpreter fallback, not a claim that every operation is emitted by the JIT. No changes to W6-2 unixlib or HODLL64.",
+    "No independent G9 or full acceptance claimed. Changes deliberately left uncommitted."
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "task_id": "W4-1",
+  "mode": "implement",
+  "base_commit": "a52262ccb29e1ba74af0cce3cea385e51599e12e",
+  "status": "completed_with_skips",
+  "facts": {
+    "w3_2_commit": {
+      "hash": "a52262ccb29e1ba74af0cce3cea385e51599e12e",
+      "subject": "W3-2: add VEH, table-based SEH/RtlUnwindEx, NtContinue and reverse thunk unwind",
+      "files_committed": 11,
+      "pre_commit_gates": "G0-G9 = PASS (exit_code = 0)",
+      "git_remote_v": ""
+    },
+    "created_files": [
+      "crates/runtime-core/native/w4_1_stage1.h",
+      "crates/runtime-core/native/w4_1_interp.c",
+      "crates/runtime-core/native/w4_1_jit.c",
+      "crates/runtime-core/native/w4_1_trampoline.S",
+      "crates/runtime-core/native/w4_1_runner.c",
+      "crates/runtime-core/native/build_w4_1_runner.sh",
+      "tasks/active/W4-1.json",
+      "tasks/reports/W4-1.gates.json",
+      "tasks/reports/W4-1.result.json"
+    ],
+    "stage1_coverage": {
+      "stage1a_interpreter": [
+        "Core ALU/move/stack/branch: MOV, LEA, MOVZX, MOVSX, MOVSXD, PUSH/POP, ADD/OR/ADC/SBB/AND/SUB/XOR/CMP, TEST, NOT, NEG, IMUL, INC/DEC, SHL/SHR/SAR, JMP/Jcc/SETcc/CMOVcc/CALL/RET, CLC/STC/CMC/CLD/STD",
+        "Rare AOT-deopt instructions: CPUID (deterministic leaves 0/1/7/0x80000000/0x80000001), RDTSC (deterministic monotonic counter), BSWAP r32/r64, ROL/ROR (exact CF/OF), BT/BTS/BTR/BTC (reg & memory), REP MOVSB / REP STOSB (DF=0, DF=1, RCX=0), XCHG r/m,r & XCHG rAX,r, MOVUPS/MOVAPS/MOVSD/ADDSD/SUBSD/MULSD, UD2 -> STATUS_ILLEGAL_INSTRUCTION (0xC000001D)"
+      ],
+      "stage1b_baseline_jit": [
+        "ARM64 basic-block emitter over rt_memfd dual-map RW+RX (default 65536B arena / 32 slots; constrained eviction test 4096B / 4 slots) with INV-6 aotx_icache_flush",
+        "Supported JIT ops: MOV r/r, MOV r/imm, MOV r/[m], MOV [m]/r, MOVZX byte/word [m], LEA, ADD/SUB/OR/AND/XOR/CMP (with NZCV->w19 EFLAGS materialization), INC/DEC (preserving CF), ROL/ROR/SHL/SHR imm, BSWAP r32/r64 (ARM64 REV), NOP, JMP, Jcc (with bounded hot self-loop fast path), CALL, RET",
+        "Eviction policy: deterministic whole-arena epoch reset (evictions++, cache_epoch++, ctx->smc_epoch = cache_epoch, slot_count=0, write_cursor=0) when max_slots or arena.size is reached; zero fragmentation and zero RWX maps"
+      ]
+    },
+    "w4_1_probe_artifacts": {
+      "pe_path": "target/w41/w4_1_probe.exe",
+      "pe_bytes": 4096,
+      "pe_sha256": "338a22d964a376a9bbc6f1a01c7c554f1e84fc89114c3f67713abd9d938fbe8c",
+      "aot_path": "target/w41/w4_1_probe.aot",
+      "aot_bytes": 32768,
+      "aot_sha256": "652130995d7ea1f61d19e03b62df198a087f70f622b82ac4fbf5ff8b7434fcaa",
+      "compile_stats": {
+        "lifted": 7,
+        "deopt": 4,
+        "format_variant": "v1.1",
+        "functions": 11,
+        "safepoints": 68,
+        "metadata_bytes": 805,
+        "code_bytes_unpadded": 3716
+      },
+      "jit_dump_bin_bytes": 1336,
+      "jit_dump_bin_instructions": 334,
+      "jit_dump_bin_sha256": "d0463b6d5677fd1133de03f0241b6a1e8dc0c89add67a97ddd4590efeaabd186"
+    },
+    "rmx5051_w4_1_live": {
+      "device": "RMX5051 (ANDROID_SERIAL=<device-serial>)",
+      "exit_code": 0,
+      "cross_process_determinism_verified": true,
+      "json": {
+        "all_ok": true,
+        "deopt_cpuid_rdtsc_ok": true,
+        "deopt_rare_ops_ok": true,
+        "deopt_ud2_fault_ok": true,
+        "jit_hot_loop_ok": true,
+        "hot_threshold": 4,
+        "interp_hits": 27,
+        "jit_compiles": 2,
+        "jit_hits": 21,
+        "jit_sp_delta": 0,
+        "jit_eviction_ok": true,
+        "evictions": 2,
+        "cache_epoch": 3,
+        "jit_determinism_ok": true,
+        "jit_dump_bytes": 1336,
+        "jit_sha256_run1": "d0463b6d5677fd1133de03f0241b6a1e8dc0c89add67a97ddd4590efeaabd186",
+        "jit_sha256_run2": "d0463b6d5677fd1133de03f0241b6a1e8dc0c89add67a97ddd4590efeaabd186",
+        "midfunc_veh_resume_ok": true,
+        "aot_roundtrip_ok": true,
+        "step_limit_ok": true,
+        "bounds_ok": true,
+        "rwxp_count": 0
+      },
+      "device_tmp_leftover_count": 0
+    },
+    "g2_abi_scan": {
+      "w4_1_interp_o_instructions": 3723,
+      "w4_1_jit_o_instructions": 2648,
+      "w4_1_jit_emitted_check_o_instructions": 334,
+      "w4_1_runner_instructions": 15677,
+      "w4_1_trampoline_o_instructions": 199,
+      "wx_source_files_scanned": 84,
+      "x18_violations": 0
+    },
+    "host_asan_ubsan": {
+      "command": "bash crates/runtime-core/native/build_w4_1_runner.sh --host-asan",
+      "result": "PASS: 10000 deterministic truncated/random x86-64 fuzz inputs (ok=3843, err=6157, 0 sanitizer errors)"
+    },
+    "cli_sha256_unchanged": {
+      "version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+      "abi_check": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+      "inspect_synthetic_minimal_x64": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1"
+    },
+    "regressions": {
+      "w3_2_rmx5051": "PASS (all_ok=true across all 24 checks incl. f1..f7, rwxp_count=0)",
+      "cargo_test_workspace": "83 passed, 0 failed, 0 ignored",
+      "external_crates": 0
+    }
+  },
+  "commands": [
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh --pe && target/debug/recomp-cli compile target/w41/w4_1_probe.exe -o target/w41/w4_1_probe.aot --preserve-flags --flagm --flagm2 --compact-map --stats-json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh && ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w4_1_runner.sh --live target/w41/w4_1_probe.aot target/w41/w4_1_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh --jit-emitted target/w41/jit_dump.bin && bash scripts/gates/g2_abi_audit.sh --require-scan --scan target/native-arm64/w4_1_interp.o --scan target/native-arm64/w4_1_jit.o --scan target/native-arm64/w4_1_trampoline.o --scan target/native-arm64/w4_1_runner --scan target/native-arm64/w4_1_jit_emitted_check.o",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w3_2_runner.sh --live target/w32/seh_probe.aot target/w32/seh_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo test --workspace --offline --locked",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash scripts/gates/run_all.sh tasks/active/W4-1.json --report tasks/reports/W4-1.gates.json",
+      "exit_code": 0
+    }
+  ],
+  "skips": [
+    {
+      "gate": "G9",
+      "status": "SKIP",
+      "reason": "pending_independent_audit (requires separate read_only_audit agent to generate tasks/reports/W4-1.audit.json)"
+    }
+  ],
+  "hypotheses_and_limitations": [
+    "Stage 1B Baseline JIT accelerates hot integer/memory/loop blocks (MOV, LEA, MOVZX, ALU, INC/DEC, ROL/ROR/SHL/SHR, BSWAP, JMP/Jcc/CALL/RET); rare instructions (CPUID, RDTSC, BT/BTS/BTR/BTC, REP MOVSB/STOSB, XCHG, SSE, UD2) seamlessly execute in Stage 1A interpreter.",
+    "Stage 1B JIT assumes guest memory operands inside promoted blocks reside in valid mapped guest memory (hardware faults in JIT blocks and SMC write-invalidation via smc_epoch + mprotect are scheduled for W4-2).",
+    "Stage 1 engine and W3-2 VEH/SEH runtime remain single-threaded; per-thread TLS/VEH isolation and virtual 4 KiB page protection over 16 KiB host pages belong to W4-2.",
+    "Full acceptance cannot be claimed until independent read_only_audit passes G9."
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "task_id": "W7-2c",
+  "phase": "W7",
+  "mode": "implement",
+  "title": "Standalone Android 15 launcher: OLED 3-tab UI, Wine Explorer + D:\\, live side drawer + touch editor, and 5-mode PerfHudView",
+  "objective": "Complete the W7-2b Android 15 APK launcher into a standalone application with a 5-mode zero-allocation Canvas PerfHudView with CSV benchmark export, an OLED dark 3-tab game library UI with per-game profiles, PE icon extraction and crash diagnostics, Wine Explorer desktop mode with D:\\ drive mounting, aspect ratio viewport handling, safe user env filtering, semi-transparent live-preview InGameDrawerView, and visual TouchOverlayView layout editor with floating stick, radial wheel, and combo keys.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "tasks/active/W7-2c.json",
+      "tasks/reports/W7-2c.gates.json",
+      "tasks/reports/W7-2c.result.json",
+      "tasks/reports/W7-2c.audit.json",
+      "tasks/reports/W7.audit.json",
+      "crates/runtime-core/native/w7_2a_launcher_jni.h",
+      "crates/runtime-core/native/w7_2a_launcher_jni.c",
+      "crates/runtime-core/native/w7_2a_surface_bridge.c",
+      "crates/runtime-core/native/w7_2b_audio.h",
+      "crates/runtime-core/native/w7_2b_audio.c",
+      "crates/runtime-core/native/w7_2b_upscaler.h",
+      "crates/runtime-core/native/w7_2b_upscaler.c",
+      "crates/runtime-core/native/w7_2c_host_test.c",
+      "crates/runtime-core/native/build_w7_2c_apk.sh",
+      "android/w7_2a_launcher/AndroidManifest.xml",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/LauncherBridge.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/PerfHudView.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/PeIconExtractor.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/GameLibraryStore.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/GameSurfaceActivity.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/TouchOverlayView.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/InGameDrawerView.java",
+      "android/w7_2a_launcher/test/W72cJvmTest.java"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "docs/**",
+      "AGENTS.md",
+      "Cargo.toml",
+      "Cargo.lock",
+      "**/Cargo.toml",
+      "**/Cargo.lock",
+      "scripts/gates/**",
+      "tests/**",
+      "crates/abi-defs/**",
+      "tasks/done/**",
+      "tasks/reports/W5*",
+      "tasks/reports/W6*",
+      "tasks/reports/W7-1*",
+      "tasks/reports/W7-2a*",
+      "tasks/reports/W7-2b*"
+    ],
+    "allow_new_deps": false,
+    "max_diff_lines": 5000
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "4423b11",
+    "Local offline Android SDK API 35, Android NDK 26.3.11579264, glslc, W62 Wine/DXVK staging ($HOME/aotx64_staging/w62/out), and RMX5051 (Android 15)."
+  ],
+  "deliverables": [
+    "5-mode zero-allocation Canvas PerfHudView with BatteryManager telemetry and canonical CSV benchmark export",
+    "OLED dark 3-tab MainActivity, atomic org.json GameLibraryStore with full per-game profiles, and bounds-checked PeIconExtractor",
+    "Native Wine Explorer desktop mode (explorer.exe /desktop=aotx,WxH), winecfg/taskmgr launch, D:\\ dosdevices mount, safe KEY=VAL env filter, 6-mode Aspect Ratio viewport without swapchain recreate, AAudio safe/buffer multiplier, and continuous bridge input context delivery",
+    "Live-preview semi-transparent InGameDrawerView and visual TouchOverlayView layout editor with floating stick, auto-sprint threshold, combo keys, 6-slot radial wheel, and JSON profiles",
+    "Offline build_w7_2c_apk.sh, host ASan/TSan suite (w7_2c_host_test.c), pure-JVM test suite (W72cJvmTest.java), live RMX5051 Scenario A+B verification, and G0-G8 reports"
+  ],
+  "acceptance_gates": [
+    "cargo fmt --all -- --check and cargo test --workspace --offline --locked with 0 external crates",
+    "Host ASan+UBSan+LSan, TSan (W7-2c, W6-2, W7-1), and pure-JVM tests PASS with 0 errors/leaks/races",
+    "Offline APK target/w72c/aotx64-launcher-debug.apk passes zipalign -c -P 16 4, apksigner verify, aapt2 dump permissions empty (0 permissions), GameSurfaceActivity exported=false, G2 --require-scan (0 x18/w18, 0 emutls, LOAD 0x4000, GNU_STACK RW, DT_NEEDED <= {libc.so, libdl.so})",
+    "Live RMX5051 Scenario A (dx11_window_probe, 5 PerfHudView modes, CSV export, InGameDrawerView live upscaler/aspect change with 0 swapchain recreates, relaunch_same_pid_ok, 0 W+X, 0 AVC) and Scenario B (Wine Explorer desktop mode, D:\\ mount, 0 W+X, 0 AVC, clean wineserver=0) plus full device cleanup",
+    "G0-G8 PASS with diff_lines <= 4400 (margin >= 600 within 5000); G9 SKIP pending_independent_audit; G3 historical 9 SHA-256 unchanged"
+  ],
+  "handoff": "Leave W7-2c uncommitted at HEAD 4423b11 for independent G9 audit.",
+  "rollback_policy": "Revert W7-2c working tree edits and untracked files relative to HEAD 4423b11."
+}

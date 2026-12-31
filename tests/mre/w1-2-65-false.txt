@@ -1,0 +1,6 @@
+Case { name: "rip-read-code", bytes: [72, 139, 5, 249, 255, 255, 255, 195], gpr: [12379813734295819896, 3, 12379813734295819898, 536871424, 805367808, 12379813734295819901, 536870912, 12379813734295819903, 12379813734295819904, 12379813734295819905, 12379813734295819906, 12379813734295819907, 12379813734295819908, 12379813734295819909, 12379813734295819910, 12379813734295819911], flags: 2263, readonly: false, expected_fault: None, seed: 0 }
+x86=[48, 8b, 05, f9, ff, ff, ff, c3]
+words=[b9406b93, 2a1f03f4, d2800018, f2a20018, f9400315, aa1503e0, f9400095, d2900010, f2a20010, ca150210, b50000b0, d2800116, 8b160084, b9006b93, d65f03c0, d4200000]
+trap_sites=[EmittedTrapSite { arm64_word_off: 4, guest_rip: 268435456, kind: Load, cf_style: Dirty, is_commit_safe: true }, EmittedTrapSite { arm64_word_off: 6, guest_rip: 268435463, kind: StackRead, cf_style: Dirty, is_commit_safe: true }, EmittedTrapSite { arm64_word_off: 15, guest_rip: 268435463, kind: BadTarget, cf_style: Dirty, is_commit_safe: true }]
+x86_trap=0 rip=0x0 arm_trap=0 rip=0x0 mask=0x0
+StateDiff { mismatches: [Mismatch { field: "GPR[0]", expected: 14123288431316798280, actual: 0 }] }

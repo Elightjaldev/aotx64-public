@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/abi-defs",
+    "crates/pe-parser",
+    "crates/guest-ir",
+    "crates/aot-compiler",
+    "crates/runtime-core",
+    "crates/thunk-abi",
+    "crates/oracle-fuzz",
+    "crates/cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[workspace.dependencies]
+abi-defs = { path = "crates/abi-defs" }

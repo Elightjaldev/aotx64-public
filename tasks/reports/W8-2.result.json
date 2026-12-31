@@ -1,0 +1,413 @@
+{
+  "task_id": "W8-2",
+  "mode": "implement",
+  "base_commit": "73c629104319dd975f81cb5192913c831f6fc26c",
+  "status": "ready_for_independent_g9_reaudit",
+  "commands": [
+    {
+      "cmd": "cargo fmt --all -- --check",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo test --workspace --offline --locked",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w7_1_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w7_1_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "AOTX_BUILD_W81=1 bash crates/runtime-core/native/build_w7_2c_apk.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "AOTX_BUILD_W81=1 bash crates/runtime-core/native/build_w7_2c_apk.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w8_2_apk.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w8_2_apk.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w8_2_apk.sh --jvm-tests",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w8_2_apk.sh --apk",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/g3_determinism.sh + 9 historical SHA-256 verification",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/w8_1_live.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/w8_2_live.sh fix9",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash target/w82/snapshot after && diff -u target/w82/before.stat target/w82/after.stat && diff -u target/w82/before.sha256 target/w82/after.sha256",
+      "exit_code": 0
+    },
+    {
+      "cmd": "git diff --check",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/run_all.sh tasks/active/W8-2.json --report tasks/reports/W8-2.gates.json",
+      "exit_code": 1,
+      "note": "G0-G8 PASS; G9 FAIL because untouched prior tasks/reports/W8-2.audit.json holds pre-fix BLOCK verdict and stale diff_sha256 awaiting independent re-audit"
+    }
+  ],
+  "audit_remediation": [
+    {
+      "id": "HIGH-1",
+      "invariant": "INV-3",
+      "file": "crates/runtime-core/native/w6_2_unixlib.c",
+      "fix": "In CMPS/SCAS/MOVS/STOS/LODS (0xA4..0xA7, 0xAA..0xAF), read all memory operands into temporary locals via process_vm_readv/writev (s1_copy with split-page store preflight) before mutating RSI/RDI/RCX/RFLAGS; commit RSI/RDI/RCX only per completed iteration.",
+      "regression_test": "w6_2_runner.c:test_precise_faults (REPE CMPSB second-operand fault, REPNE SCASB fault, CMPSB first-operand fault, single completed REP iteration before second-iteration fault)"
+    },
+    {
+      "id": "HIGH-2",
+      "file": "crates/runtime-core/native/w6_2_unixlib.c",
+      "fix": "Apply addr32 (0x67) 32-bit masking (UINT32_MAX) uniformly to effective addresses, 32-bit wraparound zero-extended writeback of RSI/RDI, and 32-bit ECX REP counter across CMPS, SCAS, MOVS, STOS, and LODS; apply FS/GS segment base to source operand.",
+      "regression_test": "w6_2_runner.c:test_precise_faults (0x67 prefix on REPE CMPSB, REPNE SCASB with DF=1, REP STOSB, REP MOVSB, LODSB/STOSB with high bits set in RSI/RDI/RCX)"
+    },
+    {
+      "id": "HIGH-3",
+      "invariant": "INV-1, INV-3",
+      "file": "crates/runtime-core/native/w6_2_unixlib.c",
+      "fix": "Explicitly check (ea & 15) != 0 for CMPXCHG16B and (ea & 7) != 0 for CMPXCHG8B before memory access, returning ACCESS_VIOLATION without modifying RAX/RDX/RFLAGS. On ARM64 without FEAT_LSE2, mismatch branch executes stlxp of (olo, ohi) and retries loop if exclusive store fails, ensuring single-copy 128-bit atomicity on both hit and miss; host x86-64 uses lock cmpxchg16b. Zero x18/w18 verified by G2.",
+      "regression_test": "w6_2_runner.c:test_precise_faults (unaligned CMPXCHG16B addr+8 and unaligned CMPXCHG8B addr+4) + mt_worker (4-thread concurrent CMPXCHG16B hit/miss invariant RAX==~RDX under host ASan/TSan and RMX5051 ARM64 --live)"
+    },
+    {
+      "id": "HIGH-4",
+      "invariant": "INV-3",
+      "file": "crates/runtime-core/native/w6_2_unixlib.c",
+      "fix": "Compute shift/rotate result and new_rflags (CF/OF) locally in s1_shift; perform memory write via s1_copy before committing ctx->eflags_mat via s1_sf.",
+      "regression_test": "w6_2_runner.c:test_precise_faults (RCL/RCR byte [rcx], 1 on PROT_READ page verifies fault with unchanged EFlags)"
+    },
+    {
+      "id": "MEDIUM-x87",
+      "file": "crates/runtime-core/native/w6_2_unixlib.c",
+      "fix": "Track per-thread x87_cw (init 0x037F) and x87_sw (init 0x0000) in struct w62_thread outside frozen 0x340 ThreadContext. Implemented FLDCW (INV-3 on read fault), FNSTCW (with split-page no-partial-store guard), FNSTSW (m2 and AX), FNINIT (resets CW=0x037F, SW=0), FNCLEX (clears 0x80FF in SW), and FWAIT.",
+      "regression_test": "w6_2_runner.c:test_precise_faults (FLDCW->fault->split-page FNSTCW->FNSTCW->FNCLEX->FNINIT->FNSTCW->FNSTSW) + mt_worker (4-thread per-thread x87_cw isolation)"
+    },
+    {
+      "id": "MEDIUM-c0000005-report-accuracy",
+      "file": "tasks/reports/W8-2.result.json",
+      "fix": "Replaced imprecise 'zero c0000005' wording with unhandled_c0000005=0 and explicit citation of handled Wine SEH c0000005 in tid=0050 (fix8_w82_lushfoil.log:78,89 and fix9_w82_lushfoil.log:78,89); separated observed facts from hypotheses, noted XGETBV/RDTSCP as minimal stubs, and recorded exact APK size_bytes/size_mib and post-rebuild fix9/w8_1_live measurements."
+    }
+  ],
+  "verified": {
+    "apk": {
+      "path": "target/w82/aotx64-launcher-debug.apk",
+      "sha256": "ba51399d204adc3a3021bf0160c33245bc6ac181de751c3a9c7854ff4a8ee45a",
+      "size_bytes": 45121367,
+      "size_mib": 43.03,
+      "built_at": "2026-12-30T16:24:36+03:00",
+      "apksigner_v3_verified": true,
+      "zipalign_16k_verified": true,
+      "manifest_permissions": [
+        "android.permission.MANAGE_EXTERNAL_STORAGE"
+      ],
+      "game_surface_activity_exported": false,
+      "w82_curated_wine_dlls_verified": [
+        "wintypes.dll",
+        "xaudio2_9.dll",
+        "jsproxy.dll",
+        "mf.dll",
+        "mfplat.dll",
+        "mfreadwrite.dll",
+        "d3dcompiler_47.dll",
+        "xinput1_4.dll",
+        "xinput1_3.dll",
+        "dinput8.dll",
+        "bcrypt.dll",
+        "winhttp.dll",
+        "dbghelp.dll",
+        "ucrtbase.dll",
+        "vcruntime140.dll",
+        "vcruntime140_1.dll",
+        "uiautomationcore.dll"
+      ]
+    },
+    "sse2_and_stage1_blockers_closed": {
+      "rust_aot_pipeline": [
+        "PUNPCKLBW/WD/DQ/QDQ (66 0F 60..62, 6C)",
+        "PUNPCKHBW/WD/DQ/QDQ (66 0F 68..6A, 6D)",
+        "PSRLDQ/PSLLDQ (66 0F 73 /3, /7 -> ARM64 VXOR + EXT)",
+        "PSRLW/PSRAW/PSLLW (66 0F 71 /2, /4, /6)",
+        "PSRLD/PSRAD/PSLLD (66 0F 72 /2, /4, /6)",
+        "PSRLQ/PSLLQ (66 0F 73 /2, /6)",
+        "PCMPEQB/W/D (66 0F 74..76), PCMPGTB/W/D (66 0F 64..66)",
+        "VEX counterparts verified in crates/guest-ir/src/vex.inc & crates/aot-compiler/src/vex.rs"
+      ],
+      "stage1_w6_2_unixlib": [
+        "SSE/SSE2 unpacks: UNPCKL/HPS/PD (0F 14/15), PUNPCKL/H BW/WD/DQ/QDQ (66 0F 60..62/68..6A/6C/6D)",
+        "SSE2 imm & reg shifts: PSRLDQ/PSLLDQ (66 0F 73 /3,/7), PSRL/PSRA/PSLL W/D/Q (66 0F 71..73, D1..D3, E1..E2, F1..F3)",
+        "SSE2 compares & masks: PCMPEQ/PCMPGT B/W/D (66 0F 74..76/64..66), PMOVMSKB (66 0F D7), MOVMSKPS/PD (0F 50)",
+        "SSE2/SSE3/SSSE3/SSE4.1 ALU/pack/shuffle/convert/fence: PADD*/PSUB*/PMIN*/PMAX*/PMUL*/PACK*/PAVG*/PSADBW, PSHUFD/LW/HW, SHUFPS/PD, CMPPS/PD/SS/SD, CVTDQ2PS/PD, CVTPS/PD2DQ, RSQRT/RCP, LDMXCSR/STMXCSR/FENCE, MOVDDUP/SLDUP/SHDUP, LDDQU, PINSRW/PEXTRW, HADD/HSUB, PSHUFB, PTEST, PABS*, PMOVSX*/ZX*, PCMPEQQ/GTQ, PMULLD, PALIGNR, BLEND*, ROUND*, PEXTR*/PINSR*",
+        "Follow-up blockers closed: LOCK CMPXCHG16B/8B (0F C7 /1 with explicit 16B/8B alignment fault and ARM64 ldaxp/stlxp hit+miss single-copy atomicity), PREFETCHW (0F 0D), addr32 prefix (0x67) + INV-3 string ops (CMPS/SCAS/MOVS/STOS/LODS with FS/GS source) + LAHF/SAHF, per-thread x87 control state (FNSTCW/FLDCW/FNSTSW/FWAIT/FNINIT/FNCLEX), INV-3 RCL/RCR/shifts, POPCNT, and minimal compatibility stubs for RDTSCP (synthetic per-thread counter, AUX=0) and XGETBV (returns 3 without ECX/OSXSAVE checks)",
+        "Wine DLL blockers closed: jsproxy.dll (WINHTTP dep), wintypes.dll (api-ms-win-core-winrt-robuffer-l1-1-0.dll for GameAssembly.dll), xaudio2_9.dll",
+        "Launcher canonical root regression fixed: LauncherBridge.getPresetDir/getGamesDir/getExternalGamesDir canonicalize /data/user/0 -> /data/data so validateCanonicalInRoot accepts preset dx11_window_probe.exe while still rejecting symlinks"
+      ]
+    },
+    "rmx5051_arm64_native_runner": {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --live",
+      "status": "PASS",
+      "btcpu_simulate_calls": 5952,
+      "aot_hits": 4467,
+      "stage1_fallback_entries": 1495,
+      "aotx_wx_count": 0,
+      "total_wx_count": 0,
+      "notes": "Executed ARM64 ldaxp/stlxp 4-thread CMPXCHG16B, unaligned CMPXCHG16B/8B, CMPS/SCAS/MOVS/STOS/LODS INV-3 & addr32, RCL/RCR INV-3, and per-thread x87 tests on RMX5051 hardware"
+    },
+    "rmx5051_games": {
+      "device": "RMX5051",
+      "gpu": "Adreno (TM) 810 (Qualcomm Vulkan Driver 0.800.36, Vulkan 1.3)",
+      "domain": "untrusted_app",
+      "shared_root": "/storage/emulated/0/games",
+      "apk_sha256_verified_before_run": "ba51399d204adc3a3021bf0160c33245bc6ac181de751c3a9c7854ff4a8ee45a",
+      "the_long_dark": {
+        "preset": "tld",
+        "exe": "/storage/emulated/0/games/TheLongDark/tld.exe",
+        "args": "-force-d3d11 -screen-fullscreen 0 -screen-width 1280 -screen-height 720",
+        "final_run": "fix9",
+        "run_window_local": "2026-12-30T16:26:11..16:27:09+03:00",
+        "milestone": "UnityPlayer.dll + GameAssembly.dll (95 MB) loaded; DXVK v2.6.2+ initialized on Adreno (TM) 810 (Vulkan 1.3, Renderer: Adreno (TM) 810); 353,440,689 Stage 1 steps executed over 57.2s with 0 c000001d, 0 c0000005, and 0 fatal crashes",
+        "exit_code": 143,
+        "exit_reason": "stopped_by_harness_timeout_window",
+        "observed_ms": 57188.9,
+        "frames_presented": 0,
+        "fps": 0.0,
+        "p50_ms": 0.0,
+        "p99_ms": 0.0,
+        "low_1pct_fps": 0.0,
+        "aot_hits": 0,
+        "stage1_steps": 353440689,
+        "wine_pinned_threads": 38,
+        "unhandled_c0000005": 0,
+        "handled_seh_c0000005_count": 0,
+        "rss_mb": 470.58,
+        "wine_child_maxrss_mb": 313.0,
+        "thermal_headroom": 0.186,
+        "avc_denial_count": 0,
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": 0,
+        "screencap": "target/w82/fix9_w82_tld.png",
+        "dxvk_log": "target/w82/fix9_w82_tld.dxvk",
+        "log": "target/w82/fix9_w82_tld.log",
+        "progression": [
+          {"run": "diag", "milestone": "c0000135 missing jsproxy.dll"},
+          {"run": "fix1", "stage1_steps": 10567, "exit_code": 29, "blocker": "c000001d PUNPCKLQDQ at UnityPlayer.dll+0x19df100"},
+          {"run": "fix2b", "stage1_steps": 196486, "exit_code": 29, "blocker": "c000001d PCMPEQB/PMOVMSKB at UnityPlayer.dll+0x19b5029"},
+          {"run": "fix3", "stage1_steps": 1748179, "exit_code": 1, "blocker": "c000001d LOCK CMPXCHG16B at UnityPlayer.dll+0x2ba180"},
+          {"run": "fix4", "stage1_steps": 2835270, "exit_code": 29, "blocker": "c000001d addr32 LEA (0x67) at UnityPlayer.dll+0x19c1850"},
+          {"run": "fix5", "stage1_steps": 3327137, "frames_presented": 22, "exit_code": 143, "blocker": "Win32 dialog (22 frames 1280x720) due to missing api-ms-win-core-winrt-robuffer-l1-1-0.dll -> wintypes.dll for GameAssembly.dll", "screencap": "target/w82/fix5_w82_tld.png"},
+          {"run": "fix6", "stage1_steps": 221911069, "exit_code": 143, "blocker": "c000001d FNSTCW at GameAssembly.dll+0x41b508 (setjmp)"},
+          {"run": "fix7", "stage1_steps": 316471452, "exit_code": 143, "blocker": "DXVK v2.6.2+ Adreno 810 initialized; c000001d RCR at UnityPlayer.dll+0x19c2e1e"},
+          {"run": "fix8", "stage1_steps": 358332730, "exit_code": 143, "blocker": "0 fatal/illegal faults in 58.2s window; aot_hits=0, frames_presented=0"},
+          {"run": "fix9", "stage1_steps": 353440689, "exit_code": 143, "blocker": "post-audit-fix rerun on rebuilt APK: 0 fatal/illegal faults in 57.2s window; aot_hits=0, frames_presented=0"}
+        ]
+      },
+      "lushfoil_photography_sim": {
+        "preset": "lushfoil",
+        "exe": "/storage/emulated/0/games/Lushfoil Photography Sim/LushfoilSim/Binaries/Win64/LushfoilSim-Win64-Shipping.exe",
+        "args": "-dx11 -windowed -ResX=960 -ResY=540",
+        "final_run": "fix9",
+        "run_window_local": "2026-12-30T16:27:10..16:28:09+03:00",
+        "milestone": "All DLLs loaded; 203,535,409 Stage 1 steps executed over 57.6s with wine_pinned_threads=8 and 23 SEH thread-name notifications (0x406d1388), 0 c000001d, 0 LowLevelFatalError, unhandled_c0000005=0; 1 handled Wine SEH c0000005 in tid=0050 during service/driver init did not crash the process",
+        "exit_code": 143,
+        "exit_reason": "stopped_by_harness_timeout_window",
+        "observed_ms": 57552.1,
+        "frames_presented": 0,
+        "fps": 0.0,
+        "p50_ms": 0.0,
+        "p99_ms": 0.0,
+        "low_1pct_fps": 0.0,
+        "aot_hits": 0,
+        "stage1_steps": 203535409,
+        "wine_pinned_threads": 8,
+        "seh_thread_name_notifications": 23,
+        "unhandled_c0000005": 0,
+        "handled_seh_c0000005": [
+          "target/w82/fix9_w82_lushfoil.log:78,89 (tid=0050 handle_syscall_fault code=c0000005 returning to user mode ip=0x5ffe870788 ret=c0000005; process continued for full 57.6s window)",
+          "target/w82/fix8_w82_lushfoil.log:78,89 (same handled Wine SEH syscall fault in tid=0050)"
+        ],
+        "rss_mb": 454.46,
+        "wine_child_maxrss_mb": 297.6,
+        "thermal_headroom": 0.184,
+        "avc_denial_count": 0,
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": 0,
+        "screencap": "target/w82/fix9_w82_lushfoil.png",
+        "dxvk_log": "target/w82/fix9_w82_lushfoil.dxvk",
+        "log": "target/w82/fix9_w82_lushfoil.log",
+        "progression": [
+          {"run": "diag", "milestone": "c0000135 missing jsproxy.dll"},
+          {"run": "fix1", "stage1_steps": 6712, "exit_code": 29, "blocker": "c000001d PSRLDQ at LushfoilSim-Win64-Shipping.exe+0x12155c0"},
+          {"run": "fix2b", "stage1_steps": 239706, "exit_code": 29, "blocker": "c000001d UNPCKLPD at LushfoilSim-Win64-Shipping.exe+0x11b0b15"},
+          {"run": "fix3", "stage1_steps": 316952582, "exit_code": 143, "blocker": "c000001d PREFETCHW at LushfoilSim-Win64-Shipping.exe+0x12238e2 -> CommandLine.cpp:63"},
+          {"run": "fix4", "stage1_steps": 201595897, "exit_code": 143, "blocker": "unhandled_c0000005=0; 0 fatal crashes in Stage 1 interpreter"},
+          {"run": "fix8", "stage1_steps": 193598398, "exit_code": 143, "blocker": "0 fatal/illegal faults in 58.8s window (1 handled SEH c0000005 in tid=0050 at lines 78,89); aot_hits=0, frames_presented=0"},
+          {"run": "fix9", "stage1_steps": 203535409, "exit_code": 143, "blocker": "post-audit-fix rerun on rebuilt APK: 0 fatal/illegal faults in 57.6s window (1 handled SEH c0000005 in tid=0050 at lines 78,89); aot_hits=0, frames_presented=0"}
+        ]
+      }
+    },
+    "rmx5051_regressions": {
+      "status": "PASS",
+      "apk_sha256_verified": "ba51399d204adc3a3021bf0160c33245bc6ac181de751c3a9c7854ff4a8ee45a",
+      "dx11_window_probe": {
+        "status": "PASS",
+        "upscaler": "SGSR 1 HQ (mode=2, render_preset=2, vulkan_active=true, pipelines_ready=true)",
+        "fps": 64.15,
+        "relaunch_fps": 61.65,
+        "aot_hits": 4620,
+        "stage1_steps": 9498,
+        "relaunch_same_pid_ok": true,
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": 0,
+        "avc_denial_count": 0,
+        "aaudio_live_ok": true,
+        "audio_shm_pcm_ok": true,
+        "input_drain_ok": true,
+        "driver_fallback_ok": true
+      },
+      "wine_explorer": {
+        "status": "PASS",
+        "frames_presented": 9,
+        "resolution": "1280x720",
+        "win32_input_delivered": 4,
+        "input_visual_change_ok": true,
+        "mae": 4.178864702815432,
+        "total_wx_count": 0,
+        "drive_d_mounted": true
+      },
+      "cleanup": {
+        "status": "PASS",
+        "installed_packages": "",
+        "wineserver_processes": 0,
+        "device_tmp_aotx_files": 0
+      },
+      "shared_games_tree_integrity": {
+        "status": "PASS",
+        "stat_entries_checked": 13930,
+        "sha256_files_checked": 13730,
+        "stat_diff_lines": 0,
+        "sha256_diff_lines": 0
+      }
+    },
+    "host_tests": {
+      "cargo_fmt_check": "PASS",
+      "cargo_test_workspace_offline_locked": "PASS",
+      "external_crates_added": 0,
+      "w6_2_host_asan_tsan": "PASS",
+      "w7_1_host_asan_tsan": "PASS",
+      "w8_1_host_asan_tsan": "PASS",
+      "w8_2_host_asan_tsan": "PASS",
+      "w8_2_jvm_tests": "PASS (75 checks, 0 failures)"
+    },
+    "g3_historical_sha256": {
+      "cli_version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+      "cli_abi_check": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+      "dx11_window_probe_aot": "3eb85503c8ca8ef4cc7fe81b7dcc84b9a7f697e77c95b2e5cf50c2dd6c489021",
+      "dx11_window_probe_pgo_aot": "758a20234470f274de6dac8cfd51b49bb165bc83248f8ece453288bc5db9a0e8",
+      "w7_1_tso_off": "474f635dec03d85713fec2c4f673f86f6d847790c739c1f47dc0b3b566684f73",
+      "w7_1_tso_barrier": "0150a360bf73fa00b26ce060f0795b948cd2147355b2caed05c2140990d705ff",
+      "w7_1_tso_lrcpc2": "03cbc120ea0d0fa0d6548287894bf83175e6510b65366fd2124325145dd8020e",
+      "w7_1_fp_strict": "c75520c2c5160b95676c8408dd1ee43685804d459785521e7ee4640a4b0eca4e",
+      "w7_1_fp_fast": "721713ac2fbae16587ae9477e8dbf02638fef0001f307bb3c6b3f58835f4f805",
+      "preserved_count": 9
+    },
+    "gates_summary": {
+      "G0": "PASS",
+      "G1": "PASS",
+      "G2": "PASS",
+      "G3": "PASS",
+      "G4": "PASS",
+      "G5": "PASS",
+      "G6": "PASS",
+      "G7": "PASS",
+      "G8": "PASS",
+      "G9": "FAIL (untouched pre-fix W8-2.audit.json awaiting independent re-audit)"
+    },
+    "diff_lines": 2533
+  },
+  "gaps": [
+    {
+      "priority": "P0",
+      "area": "cpu_execution_throughput",
+      "summary": "Observed aot_hits=0 on large third-party game binaries (UnityPlayer.dll, GameAssembly.dll 95MB, LushfoilSim-Win64-Shipping.exe): 100% of execution ran on the w6_2_unixlib.c Stage 1 C interpreter (~3.5-6.2M steps/s) and frames_presented remained 0 within the ~57-58s observation window.",
+      "evidence": "fix9_w82_tld.log: 353,440,689 stage1_steps / 0 aot_hits in 57.2s; fix9_w82_lushfoil.log: 203,535,409 stage1_steps / 0 aot_hits in 57.6s.",
+      "next_action": "Wire on-device AOT compilation / caching for game PE+DLLs and/or connect Stage 1B dual-mapped memfd JIT (w4_1_jit.c) into w6_2_unixlib.c hot blocks."
+    },
+    {
+      "priority": "P0",
+      "area": "dxvk_adreno_sparse_and_swapchain",
+      "summary": "DXVK v2.6.2+ initializes Vulkan 1.3 on Adreno (TM) 810 inside The Long Dark, and reports 'Memory type mask for sparse resources: 0x0' and 'Graphics pipeline libraries not supported'; neither game reached D3D11 swapchain Present() during the observation window.",
+      "evidence": "fix9_w82_tld.dxvk: DXVK v2.6.2+, Adreno 810 Vulkan 1.3 initialized, 'Graphics pipeline libraries not supported'; fix9_w82_tld.log: frames_presented=0 at 57.2s.",
+      "next_action": "Re-test after P0 JIT/AOT speedup so Unity/UE5 reach Present(), and verify DXVK sparse-resource fallback and pipeline cache warm-up on Adreno 810 / Turnip."
+    },
+    {
+      "priority": "P1",
+      "area": "stage1_unified_isa_coverage",
+      "summary": "w6_2_unixlib.c still maintains a separate compact interpreter from w4_1_interp.c (which has full AVX/AVX2/BMI/SSE4.2). XGETBV and RDTSCP are minimal compatibility stubs, and future games or post-init code paths may hit unimplemented instructions (e.g., full x87 arithmetic, AVX/FMA if advertised, SSE4.2 CRC32/PCMP*STR*, BMI1/2).",
+      "evidence": "Iterative W8-2 bring-up required adding SSE2/SSSE3/SSE4.1, CMPXCHG16B, PREFETCHW, addr32, x87 control ops, and RCL/RCR directly to w6_2_unixlib.c.",
+      "next_action": "Unify w6_2_unixlib.c Stage 1 with w4_1_interp.c or complete SSE4.2/x87/AVX parity in w6_2_unixlib.c."
+    },
+    {
+      "priority": "P1",
+      "area": "winrt_and_wine_runtime_modules",
+      "summary": "UnityPlayer logged 'err:combase:RoGetActivationFactory Failed to find library for L\"Windows.System.DispatcherQueue\"', and optional standalone 'openal32.dll' is unavailable in staging.",
+      "evidence": "fix9_w82_tld.log: RoGetActivationFactory warning; build_w8_2_apk.sh: W82 unavailable standalone Wine modules: ['openal32.dll'].",
+      "next_action": "Verify whether Unity input/windowing needs a WinRT CoreMessaging/DispatcherQueue stub once first 3D frame renders."
+    },
+    {
+      "priority": "P2",
+      "area": "shared_storage_grant_ux_and_long_boot_telemetry",
+      "summary": "On RMX5051 Android 15, 'adb shell appops set ... MANAGE_EXTERNAL_STORAGE allow' fails for shell uid 2000 (SecurityException) and requires interactive confirmation in Settings; additionally w8_2_live.sh uses a fixed ~60s polling cap which stops cold-boot titles before first frame.",
+      "evidence": "w8_2_live.sh output: SecurityException uid 2000 MANAGE_APP_OPS_MODES; both games stopped at ~57-58s with ec=143.",
+      "next_action": "Add configurable timeout / milestone wait in w8_2_live.sh and keep the in-launcher permission button as primary UX."
+    }
+  ],
+  "skips": [
+    "16 KiB host kernel page size test not executed on RMX5051 (host_page_size=4096); ELF LOAD alignment 0x4000 verified statically by G2/build_w7_2c_apk.sh."
+  ],
+  "limitations": [
+    "Neither The Long Dark nor Lushfoil Photography Sim reached first 3D Present() within the ~57-58s observation window (observed aot_hits=0, frames_presented=0).",
+    "G9 currently fails in run_all.sh because tasks/reports/W8-2.audit.json is untouched from the prior BLOCK audit and must be updated by an independent read-only auditor.",
+    "XGETBV and RDTSCP in w6_2_unixlib.c are minimal compatibility stubs (XGETBV returns 3 without checking ECX/OSXSAVE; RDTSCP uses a synthetic per-thread counter and AUX=0), not full ISA implementations.",
+    "tests/** is frozen in W8-2; C regression tests live in crates/runtime-core/native/w6_2_runner.c and w8_2_readonly.c, and Rust unit tests live in crates/guest-ir/src/sse.rs and crates/aot-compiler/src/sse.rs.",
+    "In fix5 (before wintypes.dll was added), The Long Dark presented 22 real Win32 frames (1280x720) of its error dialog; after adding wintypes.dll, GameAssembly.dll loaded and execution progressed past DXVK init into IL2CPP/Unity startup."
+  ],
+  "hypotheses": [
+    "Pure Stage 1 interpreter CPU throughput (~3.5-6.2M steps/s with aot_hits=0) is likely the primary reason Unity IL2CPP / UE5 startup did not reach its first D3D11 Present() within the ~57-58s window; enabling AOT compilation or Stage 1B memfd JIT for UnityPlayer.dll, GameAssembly.dll, and LushfoilSim-Win64-Shipping.exe should increase guest throughput by >10-30x and allow both titles to reach swapchain creation and first rendered frame within 60s."
+  ]
+}

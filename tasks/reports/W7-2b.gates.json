@@ -1,0 +1,258 @@
+{
+  "task_id": "W7-2b",
+  "head": "526b26ea0e8acc487401ec71b371499158894371",
+  "diff_sha256": "06300e50fa8d57fbcb23a66f69d16d776f7c8b49eee5b6fa313054b6b71ab6e6",
+  "untracked_sha256": "ab0f4a0664daab27d4a16da73dd02ef0a4f77f9d8ce2db50e815a4b9c25cc6b0",
+  "untracked_count": 20,
+  "results": [
+    {
+      "gate": "G0",
+      "status": "PASS",
+      "exit_code": 0,
+      "skips": []
+    },
+    {
+      "gate": "G1",
+      "status": "PASS",
+      "exit_code": 0,
+      "skips": []
+    },
+    {
+      "gate": "G2",
+      "status": "PASS",
+      "exit_code": 0,
+      "skips": []
+    },
+    {
+      "gate": "G3",
+      "status": "PASS",
+      "exit_code": 0,
+      "skips": []
+    },
+    {
+      "gate": "G4",
+      "status": "PASS",
+      "exit_code": 0,
+      "skips": []
+    },
+    {
+      "gate": "G5",
+      "status": "PASS",
+      "exit_code": 0,
+      "skips": []
+    },
+    {
+      "gate": "G6",
+      "status": "PASS",
+      "exit_code": 0,
+      "skips": []
+    },
+    {
+      "gate": "G7",
+      "status": "PASS",
+      "exit_code": 0,
+      "skips": []
+    },
+    {
+      "gate": "G8",
+      "status": "PASS",
+      "exit_code": 0,
+      "skips": []
+    },
+    {
+      "gate": "G9",
+      "status": "PASS",
+      "exit_code": 0,
+      "skips": []
+    }
+  ],
+  "gates": {
+    "G0": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g0_scope_guard.py",
+        "tasks/active/W7-2b.json"
+      ],
+      "scope": {
+        "gate": "G0",
+        "status": "PASS",
+        "files": [
+          "android/w7_2a_launcher/AndroidManifest.xml",
+          "android/w7_2a_launcher/src/dev/aotx64/launcher/GameSurfaceActivity.java",
+          "android/w7_2a_launcher/src/dev/aotx64/launcher/LauncherBridge.java",
+          "android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java",
+          "android/w7_2a_launcher/src/dev/aotx64/launcher/TouchOverlayView.java",
+          "crates/runtime-core/native/build_w7_2b_apk.sh",
+          "crates/runtime-core/native/shaders/w7_2b_bilinear.frag",
+          "crates/runtime-core/native/shaders/w7_2b_fullscreen.vert",
+          "crates/runtime-core/native/shaders/w7_2b_integer.frag",
+          "crates/runtime-core/native/shaders/w7_2b_nis.frag",
+          "crates/runtime-core/native/shaders/w7_2b_sgsr1.frag",
+          "crates/runtime-core/native/shaders/w7_2b_sgsr1_hq.frag",
+          "crates/runtime-core/native/w7_2a_launcher_jni.c",
+          "crates/runtime-core/native/w7_2a_launcher_jni.h",
+          "crates/runtime-core/native/w7_2a_surface_bridge.c",
+          "crates/runtime-core/native/w7_2b_audio.c",
+          "crates/runtime-core/native/w7_2b_audio.h",
+          "crates/runtime-core/native/w7_2b_driver.c",
+          "crates/runtime-core/native/w7_2b_driver.h",
+          "crates/runtime-core/native/w7_2b_host_test.c",
+          "crates/runtime-core/native/w7_2b_input.c",
+          "crates/runtime-core/native/w7_2b_input.h",
+          "crates/runtime-core/native/w7_2b_metrics.c",
+          "crates/runtime-core/native/w7_2b_metrics.h",
+          "crates/runtime-core/native/w7_2b_upscaler.c",
+          "crates/runtime-core/native/w7_2b_upscaler.h",
+          "tasks/active/W7-2b.json",
+          "tasks/reports/W7-2b.audit.json",
+          "tasks/reports/W7-2b.gates.json",
+          "tasks/reports/W7-2b.result.json"
+        ],
+        "added": 786,
+        "deleted": 55,
+        "untracked_lines": 3712,
+        "diff_lines": 4553,
+        "max_diff_lines": 5000,
+        "errors": []
+      }
+    },
+    "G1": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g1_build_lint.sh"
+      ]
+    },
+    "G2": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g2_abi_audit.sh",
+        "--self-test",
+        "--require-scan"
+      ],
+      "checks": [
+        "PASS self-test: x18=13, W^X=10",
+        "PASS ABI v1: 4 exact lines",
+        "PASS W^X: 145 source files",
+        "llvm-objdump: $HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump",
+        "PASS x18: target/native-arm64/libaotx_rt.a (622 instructions)",
+        "PASS x18: target/native-arm64/rt_memfd.o (278 instructions)",
+        "PASS x18: target/native-arm64/rt_sig.o (259 instructions)",
+        "PASS x18: target/native-arm64/rt_smoke.o (241 instructions)",
+        "PASS x18: target/native-arm64/rt_trampoline.o (85 instructions)",
+        "PASS x18: target/native-arm64/w1_2_emitted_check.o (28286 instructions)",
+        "PASS x18: target/native-arm64/w1_2_runner.o (796 instructions)",
+        "PASS x18: target/native-arm64/w1_3_emitted_check.o (229047 instructions)",
+        "PASS x18: target/native-arm64/w1_3_runner.o (899 instructions)",
+        "PASS x18: target/native-arm64/w1_emitted_check.o (18846 instructions)",
+        "PASS x18: target/native-arm64/w1_runner.o (211 instructions)",
+        "PASS x18: target/native-arm64/w2_1_emitted_check.o (4096 instructions)",
+        "PASS x18: target/native-arm64/w2_2_emitted_check.o (8192 instructions)",
+        "PASS x18: target/native-arm64/w3_1_emitted_check.o (4096 instructions)",
+        "PASS x18: target/native-arm64/w3_2_emitted_check.o (12288 instructions)",
+        "PASS x18: target/native-arm64/w4_1_jit_emitted_check.o (334 instructions)",
+        "PASS x18: target/native-arm64/w4_2_jit_emitted_check.o (100 instructions)",
+        "PASS x18: target/native-arm64/w5_1_emitted_check.o (8192 instructions)",
+        "PASS x18: target/native-arm64/w5_2c_emitted_check.o (4096 instructions)",
+        "PASS x18: target/native-arm64/w6_3a_emitted_check.o (62504 instructions)",
+        "PASS x18: target/native-arm64/w7_1_fp_fast_emitted_check.o (4096 instructions)",
+        "PASS x18: target/native-arm64/w7_1_fp_strict_emitted_check.o (4096 instructions)",
+        "PASS x18: target/native-arm64/w7_1_tso_barrier_emitted_check.o (4096 instructions)",
+        "PASS x18: target/native-arm64/w7_1_tso_lrcpc2_emitted_check.o (4096 instructions)",
+        "PASS x18: target/native-arm64/w7_1_tso_off_emitted_check.o (4096 instructions)"
+      ]
+    },
+    "G3": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g3_determinism.sh"
+      ],
+      "checks": [
+        "PASS abi-check: SHA-256 78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02 (2 runs)",
+        "PASS version: SHA-256 da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124 (2 runs)"
+      ]
+    },
+    "G4": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g4_safety_tests.sh"
+      ],
+      "checks": [
+        "PASS G4 pe-parser: 10 production files, no unwrap/expect calls",
+        "PASS G4 guest-ir: 7 production files, no unwrap/expect calls",
+        "PASS G4 ASan/UBSan: w1_host_x64 returned 42 with intact guest RSP",
+        "PASS G4 safety tests"
+      ]
+    },
+    "G5": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g5_pe_smoke.sh"
+      ],
+      "checks": [
+        "PASS G5 golden SHA-256 e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1",
+        "PASS G5 all 5 filters: headers, sha256 and exactly one requested group",
+        "PASS G5 truncated DOS: exit 1, no panic/backtrace"
+      ]
+    },
+    "G6": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g6_oracle_selftest.sh"
+      ],
+      "checks": [
+        "PASS G6 oracle: 2 matching runs"
+      ]
+    },
+    "G7": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g7_device_smoke.sh"
+      ],
+      "checks": [
+        "PASS NDK 26.3.11579264: target/native-arm64 (Android API 21, -ffixed-x18)",
+        "PASS ABI v1: 4 exact lines",
+        "PASS W^X: 145 source files",
+        "llvm-objdump: $HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump",
+        "PASS x18: target/native-arm64/libaotx_rt.a (622 instructions)",
+        "PASS x18: target/native-arm64/rt_memfd.o (278 instructions)",
+        "PASS x18: target/native-arm64/rt_sig.o (259 instructions)",
+        "PASS x18: target/native-arm64/rt_smoke.o (241 instructions)",
+        "PASS x18: target/native-arm64/rt_trampoline.o (85 instructions)",
+        "PASS x18: target/native-arm64/rt_smoke (1001 instructions)",
+        "PASS G7 device run"
+      ]
+    },
+    "G8": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g8_budget_baseline.sh"
+      ],
+      "checks": [
+        "PASS G8 target/reports/g8_baseline.json: libaotx_rt.a=11164 <= 262144 bytes"
+      ]
+    },
+    "G9": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g9_audit_check.py",
+        "tasks/active/W7-2b.json",
+        "--audit-report",
+        "tasks/reports/W7-2b.audit.json"
+      ],
+      "checks": [
+        "PASS G9 W7-2b PASS_WITH_NOTES diff_sha256=06300e50fa8d57fbcb23a66f69d16d776f7c8b49eee5b6fa313054b6b71ab6e6"
+      ]
+    }
+  },
+  "exit_code": 0
+}

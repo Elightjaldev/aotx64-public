@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "task_id": "W0-3",
+  "phase": "W0",
+  "mode": "implement",
+  "title": "Безопасный PE32+ reader и recomp-cli inspect",
+  "objective": "Разбирать AMD64 PE32+ без паник на некорректных байтах, детерминированно выдавать JSON и SHA-256 образа.",
+  "frozen_contracts": ["spec/invariants.md", "spec/abi_v1.md", "spec/aotmap_v1.md", "spec/json_task.schema.json"],
+  "scope": {
+    "allowed_paths": ["crates/pe-parser/src/**", "crates/pe-parser/tests/**", "crates/cli/src/**", "tests/fixtures/pe/**", "tests/golden/pe_inspect/**", "tasks/active/W0-3.json", "tasks/reports/W0-3.result.json", "tasks/reports/W0-3.gates.json"],
+    "forbidden_paths": ["spec/**", "scripts/gates/**", "Cargo.toml", "Cargo.lock", "AGENTS.md", "docs/**", "crates/abi-defs/**", "crates/runtime-core/**"],
+    "max_diff_lines": 2800,
+    "allow_new_deps": false
+  },
+  "invariants_required": ["INV-8"],
+  "inputs": ["PE32+ AMD64", "Синтетические образы, при наличии MinGW — также CRT"],
+  "deliverables": ["crates/pe-parser/src", "crates/pe-parser/tests", "crates/cli/src/main.rs", "tests/fixtures/pe", "tests/golden/pe_inspect", "tasks/reports/W0-3.gates.json", "tasks/reports/W0-3.result.json"],
+  "acceptance_gates": ["G0–G3", "G3 JSON inspect", "cargo test --workspace: SHA-256, golden, негативные случаи и 5000 мутаций", "Проверка отсутствия unwrap/expect", "MinGW CRT при наличии компилятора"],
+  "handoff": "Оставить W0-3 незакоммиченным с отчётами для ревью.",
+  "rollback_policy": "Откатывать только W0-3 в разрешённых путях после проверки локальных изменений. Не менять гейты и контракты."
+}

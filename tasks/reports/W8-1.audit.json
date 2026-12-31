@@ -1,0 +1,41 @@
+{
+  "task_id": "W8-1",
+  "mode": "read_only_audit",
+  "verdict": "PASS_WITH_NOTES",
+  "head": "5c8df117e0f1c84d367397d1837e16eb2645aeaf",
+  "diff_sha256": "441d199b56b3ea4eba42b164cb6320e3f0a6c632824d002c13b3a14071a27e8b",
+  "untracked_sha256": "0d80f98cb8ad7bdf8600f285394eb6f22bf0323f6d73cfc206ae67039952ce8c",
+  "untracked_count": 7,
+  "findings": [
+    {"id":"N1","severity":"info","location":"tests/fixtures/pe/synthetic_minimal_x64.exe; tests/fixtures/pe/truncated_dos.exe","summary":"В HEAD уже две бинарные PE-фикстуры. Ноль бинарных файлов относится к изменениям W8-1, не ко всему Git."},
+    {"id":"N2","severity":"medium","location":"w8_1_win32u.patch:8,27-30; w8_1_win32u.h:28-52; w7_2a_surface_bridge.c:259-270","summary":"При первом захвате sb_owner вызов из flush под блокировкой поверхности может подключать IPC и вызывать Wine server. Вопреки комментарию это не только dirty-флаг. Регистрацию FD лучше выполнять в GUI-потоке вне flush."},
+    {"id":"N3","severity":"medium","location":"w7_2a_surface_bridge.c:347-355,369-380,457-461; w8_1_win32u.h:35-52; w8_1_win32u.patch:46-49","summary":"При ошибке ACK поток, ставящий repaint в pipe, останавливается. Пока sb_owner занят, новые dirty не вызывают sb_fd повторно. В чистом GDI нет гарантированного переподключения при пустой pipe."},
+    {"id":"N4","severity":"medium","location":"W7-2c.audit.json:13; w7_2a_launcher_jni.c:349-352,566-571,1086,1455-1460,1896; MainActivity.java:163,175-177","summary":"Прежний ID W7-2c-N3. Ошибки создания D: теперь возвращаются до обновления состояния; при ручном выборе rc показан. На старте rc игнорируется, внешний games всё ещё проверяется по суффиксу, а ../../games принимается телеметрией даже для внешнего пути."},
+    {"id":"N5","severity":"low","location":"GameSurfaceActivity.java:340-348,704-715,733-736,761","summary":"releaseInputs очищает оверлей, мышь и клавиши, но не Java-поля mPhys*. После нативного сброса следующее событие физического геймпада может повторно передать старые кнопки или оси."}
+  ],
+  "verified": {
+    "scope": "G0 до отчёта: 1877 строк, после: 1918/4500. Отчёт разрешён. git remote -v пуст; git diff --check rc=0; новых бинарников нет. Условия JSON Schema сверены локально без модуля jsonschema.",
+    "rust": "cargo metadata --offline --locked --format-version 1: внешних крейтов 0. ABI v1 AotHeader/FnDirEntry/ThreadContext: 0x100/0x20/0x340.",
+    "apk": "SHA-256 2d272c892195a4334dc06539ffe900ffc74c60e85114c40f228f6debb8caa702. aapt2 dump permissions: 0; xmltree: GameSurfaceActivity exported=false. zipalign -c -P 16 4 и apksigner verify rc=0. JNI, bridge и win32u совпадают с проверенными файлами.",
+    "java": "MainActivity.java:75-86 пропускает только два пресета без путей. GameSurfaceActivity.java:118,139,325,340-348 вызывает TouchOverlayView.releaseAll():108-125. LauncherBridge.java:97-144 преобразует VK/scan/E0.",
+    "gdi": "w7_2a_surface_bridge.c:473-494 проверяет 1..2560 x 1..1440 до умножения, stride от 4*w до 10240; слот фиксирован. JNI:729-731 повторно ограничивает кадр. Общий mutex и метка Vulkan блокируют GDI на 500 мс в одном процессе. При отключении join до munmap, закрытие SHM/сокета, pipe живёт до выгрузки. В проверенных сценариях утечек и гонок не выявлено.",
+    "elf": "readelf -dW/-lW/-Ws, llvm-objdump -d: DT_NEEDED как у W6-2 (ntdll, libm, libdl, libc), x18/w18=0, __emutls_get_address=0, все LOAD 0x4000, GNU_STACK RW.",
+    "input": "JNI:1693-1710 viewport, w7_2b_input.c:97-116 clamp/uint16. Bridge:265-275,307-358 O_NONBLOCK с повтором без продвижения tail при переполнении. ProcessEvents вызывает sb_send и send_hardware_message(get_desktop_window()) на Wine-потоке, не в sb_io_worker.",
+    "host": "ASan+UBSan+LSan и TSan: W8-1 по 1300 callbacks, input_dropped=0. w8_1_host_test.c:149 использует receive_input, не сам Wine.",
+    "device_evidence": "Сверены 7 сохранённых JSON RMX5051. Explorer 1280x720, delivered 0→4, failed/dropped=0, D: совпадает с games. По PNG MAE области меню 4.1788647. DX11 HQ и relaunch: режим 2, W+X=0. Ограничение дочерних GDI-процессов явно указано в W8-1.result.json:307."
+  },
+  "local_commands": [
+    {"cmd":"cargo fmt --all -- --check","exit_code":0},
+    {"cmd":"cargo test --workspace --offline --locked","exit_code":0,"passed":110},
+    {"cmd":"bash scripts/gates/g2_abi_audit.sh --require-scan","exit_code":0,"scanned":25},
+    {"cmd":"bash scripts/gates/g2_abi_audit.sh --self-test --require-scan + список --scan из build_w7_2c_apk.sh:127-128 для W81","exit_code":0,"scanned":27},
+    {"cmd":"python3 -B target/w81/hist.py","exit_code":0,"hashes":9},
+    {"cmd":"target/w81/host-$san/{w8_1,w7_2c}_host_test; target/w72c/host-$san/w7_2c_host_test","san":["address,undefined","thread"],"exit_codes":[0,0,0,0,0,0]},
+    {"cmd":"target/w{62,71}/$san/w{6_2,7_1}_runner --host с готовыми SO и соответствующими EXE/AOT из build_w6_2_runner.sh:48 и build_w7_1_runner.sh:134-135","exit_codes":[0,0,0,0]},
+    {"cmd":"java -XX:-UsePerfData -cp target/w81/jvm-test/orgjson:target/w81/jvm-test/classes:$HOME/Android/Sdk/platforms/android-35/android.jar dev.aotx64.launcher.W72cJvmTest","exit_code":0,"checks":68},
+    {"cmd":"python3 -B scripts/gates/g0_scope_guard.py tasks/active/W8-1.json","exit_code":0,"stage":"before audit"}
+  ],
+  "evidence": "W8-1.gates.json соответствует всем трём хешам: G0–G8 PASS, G9 SKIP pending_independent_audit до этого аудита.",
+  "skips": ["Повтор G1, G3–G8 целиком и RMX5051: проверены по отчётам, без пересборки APK/Wine и запуска на устройстве. Вместо пересборки --jvm-tests исполнены готовые классы.","Физическая клавиатура и геймпад, отказ symlink и обрыв ACK в Wine не воспроизводились."],
+  "hypotheses": ["Задержка первого flush, остановка GDI после потери ACK и повтор устаревшего состояния геймпада — выводы из кода, не наблюдения с устройства."]
+}

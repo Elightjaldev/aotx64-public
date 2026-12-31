@@ -1,0 +1,65 @@
+{
+  "task_id": "W7",
+  "mode": "read_only_audit",
+  "verdict": "PASS_WITH_NOTES",
+  "full_acceptance": false,
+  "head": "4423b112199afd51bddbedf746b59b8ed3c3d90a",
+  "diff_sha256": "41eba8985ce66d88e2ba0a6d06fff594fa21f249dbd36fc6ea820c72b074b99a",
+  "untracked_sha256": "cb0307367c9e6d7041a0ca8d76c24d58f59c2d5b254d9d105e5f4a810a2d8cba",
+  "untracked_count": 8,
+  "ready_for_w8": true,
+  "base_commit": "0a7158a2946650dbb8fdec4e640e5ae9b72da73f",
+  "range_diff_sha256": "994d0f3a6f8556f9639c89270553ba770547a61d7b9c1eefe0b8b81a70cafdf6",
+  "prior_w6_audit_sha256": "b71471d75881f6b8c8fe104ce447fe9ec91280e9e0f463bd0aebd1d59cd52b24",
+  "scope": {
+    "repository": "<repo>",
+    "range": "0a7158a..working_tree (HEAD 4423b11 + W7-2c)",
+    "tasks": ["W7-1","W7-2a","W7-2b","W7-2c"],
+    "commits": [
+      {"task_id":"W7-1","commit":"d37c39d24a2f0f38931be30db1fde3b899e8a76f","manifest":"tasks/done/W7-1.json","audit":"tasks/reports/W7-1.audit.json","audit_sha256":"9effd993c4b61de9ef7fc37bd19fe2d18c5016b198cad378cbd19830b259706d","verdict":"PASS_WITH_NOTES"},
+      {"task_id":"W7-2a","commit":"526b26ea0e8acc487401ec71b371499158894371","manifest":"tasks/done/W7-2a.json","audit":"tasks/reports/W7-2a.audit.json","audit_sha256":"8f539dcbecb7313d5d668ed25b473a8fd11ad107f8d8154ad4c367795653df73","verdict":"PASS_WITH_NOTES"},
+      {"task_id":"W7-2b","commit":"4423b112199afd51bddbedf746b59b8ed3c3d90a","manifest":"tasks/done/W7-2b.json","audit":"tasks/reports/W7-2b.audit.json","audit_sha256":"9cbd2dcfae76a1b311503abc5950e15f8e1c009eb53a125c47228af4f2e931eb","verdict":"PASS_WITH_NOTES"},
+      {"task_id":"W7-2c","commit":"working_tree_uncommitted","manifest":"tasks/active/W7-2c.json","audit":"tasks/reports/W7-2c.audit.json","audit_sha256":"bc0f5e03cd3d30e535d1e2b5993330072d081479f96b4efa350a68e0b7a44053","verdict":"PASS_WITH_NOTES"}
+    ],
+    "other_commits": ["734db34 README"],
+    "frozen_unchanged_since_0a7158a": ["spec","scripts/gates","Cargo.toml","Cargo.lock","crates/**/Cargo.toml","crates/abi-defs"]
+  },
+  "blocks": [
+    {"block":1,"task_id":"W7-1","status":"PASS_WITH_NOTES","note":"TSO barrier/LRCPC2, topology/ADPF, HWCAP, fast-fp. По result: 102400 итераций на тест; FPCR 0→0. W6-4-N1/N2 закрыты; W7-1-N3 закрыт в W7-2a."},
+    {"block":2,"task_id":"W7-2a","status":"PASS_WITH_NOTES","note":"Standalone APK в untrusted_app. По result: 44 кадра DX11, resize, relaunch в том же PID. Закрыто 3 high, 3 medium, включая проверку SHA-256 sidecar до регистрации."},
+    {"block":3,"task_id":"W7-2b","status":"PASS_WITH_NOTES","note":"AAudio, Vulkan, ввод, 5 режимов масштабирования, метрики. По result: 1536/1536 событий. В аудите закрыто 4 high и 4 medium."},
+    {"block":4,"task_id":"W7-2c","status":"PASS_WITH_NOTES","note":"UI, профили, HUD, редактор, Wine Explorer. По телеметрии A: 52 кадра, CSV 8 строк, 1536/1536, повторный запуск, Δ swapchain=0. B: D: совпадает, видимого рабочего стола нет."}
+  ],
+  "blocking_findings": [],
+  "readiness_blockers": [],
+  "severity_counts": {"open":{"critical":0,"high":0,"medium":3,"low":4,"info":0},"noted":{"info":2},"resolved":{"low":1},"basis":"По findings сводки; закрытые из предыдущих блоков не дублируются."},
+  "findings": [
+    {"id":"W7-1-N1","severity":"low","status":"open","location":"lower.rs:271-274,392-397; memory.rs:57-60,254-263","summary":"В режиме snippet при fast_fp восстановление FPCR после BRK остаётся обработчику ловушки."},
+    {"id":"W7-1-N2","severity":"low","status":"open","location":"w7_1_runner.c:650-659","summary":"Нет live-покрытия ненулевого начального FPCR и аварийного выхода."},
+    {"id":"W7-1-N3","severity":"low","status":"resolved","resolved":true,"location":"W7-2a.result.json:34","summary":"SHA-256 проверяется на том же снимке AOT, что передаётся на регистрацию."},
+    {"id":"W7-2c-N1","severity":"medium","status":"open","source":"tasks/reports/W7-2c.audit.json","summary":"Атомарность сохранения при ошибках не гарантирована."},
+    {"id":"W7-2c-N2","severity":"medium","status":"open","source":"tasks/reports/W7-2c.audit.json","summary":"Не учтён верхний предел каталога ресурсов PE."},
+    {"id":"W7-2c-N3","severity":"medium","status":"open","source":"tasks/reports/W7-2c.audit.json","summary":"Подтверждать D: только после успешного создания ссылки."},
+    {"id":"W7-2c-N4","severity":"low","status":"open","source":"tasks/reports/W7-2c.audit.json","summary":"Проверки путей неполны в списках и Инфо."},
+    {"id":"W7-2c-N5","severity":"low","status":"open","source":"tasks/reports/W7-2c.audit.json","summary":"В Git два исторических PE, новых бинарных файлов нет."},
+    {"id":"W7-2c-N6","severity":"info","status":"noted","source":"tasks/reports/W7-2c.audit.json","summary":"Explorer работает без изображения (nulldrv)."},
+    {"id":"W7-2c-N7","severity":"info","status":"noted","source":"tasks/reports/W7-2c.audit.json","summary":"Диагностический PCM не доказывает непрерывное аудио."}
+  ],
+  "checks": {
+    "schema": "PASS: ограничения spec/json_task.schema.json для всех четырёх манифестов, Python stdlib.",
+    "diff": "git diff --check 0a7158a: rc=0; git remote -v пуст. range_diff_sha256 — tracked git diff от base; untracked_sha256 — по G9 без отчётов.",
+    "G0": {"status":"PASS","exit_code":0,"task_id":"W7-2c","diff_lines":4357,"max_diff_lines":5000},
+    "G1-G8": "Для W7-2c локально G1–G6, G8 PASS rc=0, G7 SKIP (изменяет устройство). Cargo 110/110, JVM 36/36, ASan/TSan, готовый APK, G2, G3 9/9: см. W7-2c.audit.json.",
+    "G9": "W7-2c: rc=0 для текущего снимка. Три предыдущих аудита проверены через g9.validate с соответствующими *.gates.json, не против текущего HEAD. Сводка не заменяет гейты задач.",
+    "historical": "W7-1, W7-2a, W7-2b: сохранённые G0–G9 PASS. W7-1-S1: отчёт был вне allowed_paths, финальный G9 использовал /tmp. W7-2c: сохранённые G0–G8 PASS, G9 SKIP до аудита."
+  },
+  "open_tech_debt_for_w8": [
+    {"id":"W7-2c-N1/N2/N3/N4","priority":"W8","action":"Проверить отказ записи и монтирования, ограничить ресурсы PE, унифицировать пути."},
+    {"id":"W7-2c-N6/N7","priority":"W8","action":"Проверить Wine с дисплейным драйвером и непрерывным PCM."},
+    {"id":"W7-1-N1/N2","priority":"W8","action":"Проверить восстановление FPCR при ловушке и ненулевом исходном значении."}
+  ],
+  "limitations": [
+    "Готовность к следующей волне — оценка неблокирующего техдолга, не полная приёмка или архивация. W7-2c не закоммичена.",
+    "Данные RMX5051 взяты из отчётов и телеметрии. Повторный запуск, очистка, физическое ядро 16 КиБ, SAF, геймпад и Turnip на устройстве не проверялись."
+  ]
+}

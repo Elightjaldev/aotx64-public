@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "task_id": "W1-3",
+  "phase": "W1",
+  "mode": "implement",
+  "title": "SSE/SSE2 → ARM64 NEON, MXCSR и XMM oracle",
+  "objective": "Прямой lowering 128-битного SSE/SSE2 с точной побитовой аппаратной проверкой на RMX5051.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "crates/guest-ir/src/**",
+      "crates/guest-ir/tests/**",
+      "crates/aot-compiler/src/**",
+      "crates/aot-compiler/tests/**",
+      "crates/oracle-fuzz/src/**",
+      "crates/oracle-fuzz/tests/**",
+      "crates/runtime-core/native/w1_3_host_x64.c",
+      "crates/runtime-core/native/w1_3_runner.c",
+      "crates/runtime-core/native/build_w1_3_runner.sh",
+      "tests/mre/**",
+      "tasks/active/W1-3.json",
+      "tasks/reports/W1-3.gates.json",
+      "tasks/reports/W1-3.result.json"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "Cargo.toml",
+      "Cargo.lock",
+      "AGENTS.md",
+      "docs/**",
+      "crates/abi-defs/**",
+      "crates/pe-parser/**",
+      "crates/cli/**",
+      "scripts/gates/**",
+      "crates/runtime-core/native/rt_*",
+      "crates/runtime-core/native/build_native.sh",
+      "crates/runtime-core/native/w1_runner.c",
+      "crates/runtime-core/native/w1_host_x64.c",
+      "crates/runtime-core/native/build_w1_runner.sh",
+      "crates/runtime-core/native/w1_2_*",
+      "crates/runtime-core/native/build_w1_2_runner.sh"
+    ],
+    "max_diff_lines": 6000,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-5",
+    "INV-6",
+    "INV-8"
+  ],
+  "inputs": [
+    "W1-2",
+    "ABI v1",
+    "NDK 26.3.11579264",
+    "RMX5051"
+  ],
+  "deliverables": [
+    "guest-ir SSE",
+    "NEON emitter",
+    "W1-3 dual native harness",
+    "XMM/MXCSR differential corpus",
+    "W1-3 gates and result"
+  ],
+  "acceptance_gates": [
+    "run_all G0–G3",
+    "G2 --scan runner, runner.o, emitted_check.o",
+    "cargo test --workspace",
+    "W1-3 differential (5000 random per mode), W1-1 and W1-2 live",
+    "git diff --check and Android cleanup"
+  ],
+  "handoff": "Оставить W1-3 без коммита для ревью.",
+  "rollback_policy": "Отменять только правки W1-3 после проверки последующих правок."
+}

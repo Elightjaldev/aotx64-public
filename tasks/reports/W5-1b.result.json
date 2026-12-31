@@ -1,0 +1,535 @@
+{
+  "task_id": "W5-1b",
+  "mode": "implement",
+  "base_commit": "48ceecf2d19da7324fc79fdd07347f2d7d86a41d",
+  "status": "ready_for_review_pending_independent_audit",
+  "facts": {
+    "rmx5051_w4_2": {
+      "smc_self_patch_ok": true,
+      "smc_cross_page_ok": true,
+      "smc_deferred_reset_ok": true,
+      "smc_thrash_interpret_only_ok": true,
+      "vmem16k_mixed_subpages_ok": true,
+      "vmem16k_vprotect_wx_ok": true,
+      "mt_tls_isolation_ok": true,
+      "mt_veh_concurrent_add_remove_ok": true,
+      "jit_smc_deterministic_ok": true,
+      "all_threads_exit_ok": true,
+      "per_thread_jit_ok": true,
+      "f1_no_emutls_signal_ok": true,
+      "f2_mixed_prot_none_compile_ok": true,
+      "f3_init_rollback_ok": true,
+      "f4_cross_subpage_bounds_ok": true,
+      "f5_veh_drain_ok": true,
+      "f6_depth_eviction_ok": true,
+      "f7_ah_bh_store_ok": true,
+      "mt_shared_smc_shootdown_ok": true,
+      "f8_cache_hit_page2_guard_ok": true,
+      "f8_full_span_compile_ok": true,
+      "f9_no_speculative_guard_clear_ok": true,
+      "f10_alias_rip_rel_ok": true,
+      "f11_arena_tail_safe_ok": true,
+      "host_granule": 16384,
+      "os_page_size": 4096,
+      "smc_epoch": 11,
+      "smc_hw_write_traps": 2,
+      "recompiles": 7,
+      "invalidations": 13,
+      "cross_page_invalidations": 3,
+      "deferred_resets": 1,
+      "thrash_pages": 1,
+      "thrash_interp_runs": 20,
+      "evictions": 1,
+      "rwx_requests_rejected": 2,
+      "guard_traps": 1,
+      "mixed_rw_emulated_ops": 6,
+      "threads": 4,
+      "thread_cookie_mismatches": 0,
+      "veh_total_adds": 401,
+      "veh_total_removes": 400,
+      "veh_total_dispatches": 400,
+      "jit_dump_bytes": 400,
+      "jit_sha256_run1": "94852a3331d2efa7553d5c01ee852ce2f56c9b916baa95d70fff5e49abf8c83e",
+      "jit_sha256_run2": "94852a3331d2efa7553d5c01ee852ce2f56c9b916baa95d70fff5e49abf8c83e",
+      "rwxp_count": 0
+    },
+    "rmx5051_w5_1": {
+      "guest_exit_code": 0,
+      "stage1_deopts": 0,
+      "aot_compact_v1_1": true,
+      "bound_iat_count": 6,
+      "gpu_name": "Adreno (TM) 810",
+      "vendor_id": "0x5143",
+      "device_id": "0x44010000",
+      "vk_api_version": "1.3.284",
+      "driver_version": "0x80320024",
+      "ahb_ext_supported": true,
+      "android_surface_ext_supported": true,
+      "swapchain_ext_supported": true,
+      "ahb_zero_copy": true,
+      "ahb_zero_copy_status": "ok",
+      "ahb_stride_pixels": 256,
+      "vk_android_surface_sym_ok": true,
+      "anativewindow_present": "SKIP (no_android_surface_in_cli)",
+      "com_qi_addref_release_ok": true,
+      "com_zero_copy_map_ok": true,
+      "com_callee_saved_ok": true,
+      "com_float_lod_ok": true,
+      "com_viewport_ok": true,
+      "com_total_created": 9,
+      "com_total_destroyed": 9,
+      "com_refcount_leaks": 0,
+      "com_total_calls": 4226,
+      "corner_rgba": [
+        13,
+        26,
+        89,
+        255
+      ],
+      "center_rgba": [
+        249,
+        64,
+        29,
+        255
+      ],
+      "gpu_render_pixel_check_ok": true,
+      "device_init_ms": 67.256,
+      "pipeline_create_ms": 17.169,
+      "present_frames": 65,
+      "measured_frames": 61,
+      "avg_frame_ms": 0.7673,
+      "com_bench_calls": 4000,
+      "com_thunk_ns_per_call": 102.14,
+      "ahb_qfot_barrier_mode": "VK_QUEUE_FAMILY_FOREIGN_EXT",
+      "qfot_releases": 65,
+      "qfot_acquires": 64,
+      "pipeline_builds": 1,
+      "probe_pipeline_builds": 4,
+      "forced_cleanup_count": 0,
+      "probe_forced_cleanup_count": 7,
+      "stack_arg_overflow_ok": true,
+      "mock_surface_cleanup_ok": true,
+      "per_thread_root_ok": true,
+      "unknown_hwnd_ok": true,
+      "invalid_handle_ok": true,
+      "double_map_ok": true,
+      "initial_map_failure_ok": true,
+      "vb_stride_offset_vuid_ok": true,
+      "pipeline_rebuild_ok": true,
+      "notimpl_ok": true,
+      "forced_cleanup_ok": true,
+      "aotx_rwxp_count": 0,
+      "total_rwxp_count": 0,
+      "rwxp_maps_diag": ""
+    },
+    "rmx5051_w4_1": {
+      "all_ok": true,
+      "deopt_cpuid_rdtsc_ok": true,
+      "deopt_rare_ops_ok": true,
+      "deopt_ud2_fault_ok": true,
+      "jit_hot_loop_ok": true,
+      "hot_threshold": 4,
+      "interp_hits": 27,
+      "jit_compiles": 2,
+      "jit_hits": 21,
+      "jit_sp_delta": 0,
+      "jit_eviction_ok": true,
+      "evictions": 2,
+      "cache_epoch": 3,
+      "jit_determinism_ok": true,
+      "jit_dump_bytes": 1336,
+      "jit_sha256_run1": "d0463b6d5677fd1133de03f0241b6a1e8dc0c89add67a97ddd4590efeaabd186",
+      "jit_sha256_run2": "d0463b6d5677fd1133de03f0241b6a1e8dc0c89add67a97ddd4590efeaabd186",
+      "midfunc_veh_resume_ok": true,
+      "aot_roundtrip_ok": true,
+      "step_limit_ok": true,
+      "bounds_ok": true,
+      "rwxp_count": 0
+    },
+    "rmx5051_w2_2": {
+      "exit_code": 0,
+      "stdout_ok": true,
+      "teb_self_ok": true,
+      "peb_ok": true,
+      "last_error_ok": true,
+      "tls_ok": true,
+      "heap_ok": true,
+      "virtual_alloc_ok": true,
+      "valloc_rwx_rejected": 1,
+      "time_ok": true,
+      "gpa_native_ok": true,
+      "gpa_guest_ok": true,
+      "gpa_missing_ok": true,
+      "win64_mixed_args_ok": true,
+      "callee_saved_rdi_rsi_xmm6_15_ok": true,
+      "indirect_jmp_nzcv_preserved": true,
+      "nzcv_hw_add": "0x90000000",
+      "nzcv_hw_sub": "0x80000000",
+      "nzcv_warm_slow_delta": 0,
+      "gs_null_inv3_ok": true,
+      "nested_reverse_cb_ok": true,
+      "rev_peak_depth": 2,
+      "rev_total_calls": 2,
+      "thunk_calls": 48,
+      "bound_iat": 21,
+      "rwxp_count": 0
+    },
+    "prior_w5_1": {
+      "commit": "48ceecf2d19da7324fc79fdd07347f2d7d86a41d",
+      "files": 14,
+      "active_gate_run_exit": 0,
+      "gates": "G0–G9 PASS before move to tasks/done/",
+      "working_tree_after_commit": "clean",
+      "git_remote_v": "empty"
+    },
+    "local_recon": {
+      "scope": "Read-only inspection of accessible host paths and adb shell on RMX5051. No installs or downloads.",
+      "wine": "pacman wine 11.23-1.1; /usr/bin/wine ELF x86-64; /usr/lib/wine/x86_64-windows/wow64.dll PE32+ x86-64 (WoW64); wine-cachyos-opt and Proton-CachyOS also installed.",
+      "wine_arm64ec_hangover": "No matching build found by name in searched directories. arm64ec documentation and Qt spec are not builds.",
+      "proton_base": "~/.local/share/Steam/compatibilitytools.d/Proton-CachyOS Latest/files/lib/wine/",
+      "verified_pe32plus_x86_64": [
+        "dxvk/x86_64-windows/d3d11.dll",
+        "dxvk/x86_64-windows/dxgi.dll",
+        "vkd3d-proton/x86_64-windows/d3d12.dll",
+        "vkd3d-proton/x86_64-windows/d3d12core.dll"
+      ],
+      "validation_layer": "libVkLayer_khronos_validation.so not found in ~/Android/Sdk/ndk/26.3.11579264 or readable device paths. No matching package name. Steam steamrt64 and ubuntu12_64 copies are ELF x86-64 and unsuitable for Android ARM64.",
+      "device_search": "find returned 0 for /data/local/tmp and /sdcard/; 1 for /system, /system_ext, /vendor, /product, /odm, /apex, /data/local/debug/vulkan (partial access or missing paths). No claim about inaccessible locations."
+    },
+    "regression_first": {
+      "location": "Allowed native runners instead of tests/mre/ because tests/** is explicitly forbidden.",
+      "w4_2_before": "exit 1; previous checks true, mt_shared_smc_shootdown_ok, f9_no_speculative_guard_clear_ok, f10_alias_rip_rel_ok false. F11 was short-circuited by F10 in the baseline to avoid a secondary signal; exercised independently after fix.",
+      "w5_1_before": "exit 1; original guest and pixel checks passed, all seven new probes false: unknown_hwnd, invalid_handle, double_map, initial_map_failure, pipeline_rebuild, notimpl, forced_cleanup."
+    },
+    "implemented_for_review": {
+      "W4-2-F8": "Atomic shared epoch, per-4KiB last-write log, acquire before each block. Arena mutex serializes one block or patch including recursive checked accesses. Slots and deferred resets stay thread-local. Both alias and non-alias JIT compilation run against a local single-region EXEC window [fetch_rip, fetch_rip+bytes) after measure_block_bytes_vmem (returning 0 on incomplete instruction) and aotx_vmem_peek_exec_span; slot_ranges records logical [rip, rip+bytes) and marks all spanned subpages HAS_JIT_CODE. On cache hit, smc_hit_executable re-verifies the entire [guest_start, guest_end) via non-mutating aotx_vmem_peek_exec_span under vm->lock and falls back to Stage 1A on denial without speculatively clearing page-2 GUARD.",
+      "W4-2-F9": "Non-mutating RX peek. RET at 0xfff does not clear GUARD or charge an AV; a crossing MOV then triggers GUARD once.",
+      "W4-2-F10": "Only instruction fetch uses bias. Logical RIP verified with LEA, MOV and a CALL reading its stacked return address. W4-1 default bias 0.",
+      "W4-2-F11": "Bounded local window via alias. Real MOV read fault at end-3 and truncated REX at end-1 verified in mixed PROT_NONE.",
+      "W5-1-F1": "AHB release after each render pass and acquire before reuse. First image use discards old contents, hence one fewer acquire. Readback requires completed release.",
+      "W5-1-F2": "Host-owned HWND table, rejection before dereferencing any unknown window. WSI callback test: failed support/caps/count/format enumeration/swapchain, INHERIT-only caps, bind/rebind/detach and unregister. This is not a real surface presentation.",
+      "W5-1-F3": "Generation-checked active slots and non-recycled guest addresses; checked AddRef, double Map and injected initial MapMemory failure. Guest 9/9 balanced, separate teardown probe reaped seven intentionally live objects before device destruction.",
+      "W5-1-F4": "Guard stack argument overflow, validate each required device PFN on load, use reported image format, fill vtables with thunks returning E_NOTIMPL for unsupported slots. Save limits.maxVertexInputBindingStride in vk_init and enforce VUID-VkVertexInputBindingDescription-stride-00619 (0 < stride <= maxVertexInputBindingStride), VUID-vkCmdBindVertexBuffers-pOffsets-00626 (offset < vb->size), and overflow-free vertex fetch bounds (VUID-vkCmdDraw-None-02721) on both COM (IASetVertexBuffers/Draw -> E_INVALIDARG) and Vulkan (ensure_graphics_pipeline/present_frame before pipeline build or vkCmdBindVertexBuffers). 1 pipeline for guest; independent probe checks reuse, three rebuilds (stride, VS, PS), and negative VB/stride/offset/overflow probes.",
+      "W5-1-F5": "Root FP in native wrapper following ThreadContext passed to entry; concurrent deopts on two pthreads restore distinct stacks and previous root values."
+    },
+    "audit_remediation": {
+      "W5-1b-A1": {
+        "severity": "high",
+        "status": "fixed_pending_reaudit",
+        "summary": "Constrained non-alias and alias JIT compilation in smc_compile_locked (w4_2_vmem.c) to a single bounded EXEC window [fetch_rip, fetch_rip+bytes) after measure_block_bytes_vmem (0 on truncated/NX boundary) + aotx_vmem_peek_exec_span; registered logical [rip, rip+bytes) in slot_ranges and marked all spanned 4 KiB subpages HAS_JIT_CODE. Verified by f8_full_span_compile_ok (alias=0 and alias=1, peer-thread page-2 shootdown, readable NX page refusal) on RMX5051 and host ASan/TSan."
+      },
+      "W5-1b-A2": {
+        "severity": "high",
+        "status": "fixed_pending_reaudit",
+        "summary": "Added smc_hit_executable (w4_2_vmem.c) on every JIT cache hit under vm->lock using non-mutating aotx_vmem_peek_exec_span across [guest_start, guest_end); denied hits fall back to Stage 1A interpreter without speculatively clearing GUARD. Verified by f8_cache_hit_page2_guard_ok (RW/NOACCESS -> AV, RX|GUARD -> one-shot GUARD, and early page-1 fault preserving page-2 GUARD untouched) on RMX5051 (alias=0 and alias=1) and host ASan/TSan."
+      },
+      "W5-1b-A3": {
+        "severity": "high",
+        "status": "fixed_pending_reaudit",
+        "summary": "Stored chosen_props.limits.maxVertexInputBindingStride in aotx_w5_1_vk_init and added aotx_w5_1_vk_valid_vb checking VUID-00619, VUID-00626, and overflow-free draw range (VUID-02721) in IASetVertexBuffers, Draw, ensure_graphics_pipeline, and aotx_w5_1_vk_present_frame. Verified by vb_stride_offset_vuid_ok (COM E_INVALIDARG + Vulkan reject_pipeline/reject_bind_vb hooks including cached-pipeline hit, while triangle render passes) on RMX5051."
+      },
+      "W5-1b-A4": {
+        "severity": "low",
+        "status": "deferred_documented",
+        "summary": "W5-1-F2 PASS_WITH_NOTES intentionally unchanged: if vkDeviceWaitIdle fails before tearing down an existing swapchain/surface pair in aotx_w5_1_vk_bind_surface, the old pair is intentionally preserved (destroying old surface before swapchain is invalid; no new surface is created or leaked)."
+      },
+      "W5-1b-A5": {
+        "severity": "info",
+        "status": "deferred_documented",
+        "summary": "COM AddRef/Release latency regression (26.32 -> 100.18 ns/call in prior run, 102.14 ns/call in current RMX5051 run) from O(1) bounds/alignment/generation/saturation checks in check_obj/com_add_ref is intentionally left unoptimized here; paired profiling and hot-path optimization are scheduled for W6/W7."
+      }
+    },
+    "verification": {
+      "schema": "PASS: in-memory Python traversal of constraints used in spec/json_task.schema.json, including local refs, enum, types, required, bounds and uniqueItems. No new dependency.",
+      "ndk": "26.3.11579264 --target=aarch64-linux-android21 -ffixed-x18 -Wall -Wextra -Werror -O2",
+      "abi_sizes": {
+        "ThreadContext": "0x340",
+        "AotHeaderV1": "0x100",
+        "FnDirEntryV1": "0x20"
+      },
+      "sanitizers": "Host ASan+UBSan and TSan exit 0, no reported errors or races; rwxp=0.",
+      "handler": {
+        "object": "w4_2_mt.o",
+        "interval": "[0x598,0x714)",
+        "direct_call_or_jump_relocations": [
+          "_exit",
+          "siglongjmp"
+        ],
+        "forbidden_calls": 0
+      },
+      "trampoline": "no emutls or mov sp,x4 / mov x4,sp in llvm-objdump -dr; native root slot at +0x340, outside ThreadContext.",
+      "g2_scan": {
+        "artifacts": 21,
+        "x18_w18_violations": 0,
+        "wx_source_files": 97,
+        "rwe_elf_segments_in_4_runners": 0
+      },
+      "workspace": {
+        "passed": 89,
+        "packages": 8,
+        "outside_workspace": 0
+      },
+      "cli_sha256_unchanged": {
+        "version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+        "abi_check": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+        "inspect_synthetic_minimal_x64": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1"
+      },
+      "determinism": {
+        "d3d11_probe_aot_sha256": "23566b1b38e9f9017a8cfd1f997a5184206bae01ceb61ec306f2943337540719",
+        "byte_identical_runs": 2,
+        "functions": 2,
+        "safepoints": 405
+      },
+      "device_cleanup": "--live scripts trap EXIT and remove their own mktemp directories. No matching aotx22/41/42/51.* directories left in /data/local/tmp.",
+      "gates": {
+        "G0": "PASS",
+        "G1": "PASS",
+        "G2": "PASS",
+        "G3": "PASS",
+        "G4": "PASS",
+        "G5": "PASS",
+        "G6": "PASS",
+        "G7": "PASS",
+        "G8": "PASS",
+        "G9": "FAIL (existing W5-1b.audit.json has verdict BLOCK; awaiting independent re-audit)"
+      },
+      "gate_report": "tasks/reports/W5-1b.gates.json",
+      "diff_sha256": "7e4501b31a9d2195a8caf5f77325603c13c414a177f08a1b15511eb71bd3d886",
+      "untracked_sha256": "4524fae2b5f74fb2c698f1cfe09781ee7275ef7dda5719879d69eab5f0c3613b",
+      "index": "no staged changes; W5-1b not committed; W5-1b.audit.json untouched"
+    }
+  },
+  "commands": [
+    {
+      "cmd": "bash scripts/gates/run_all.sh tasks/active/W5-1.json --report tasks/reports/W5-1.gates.json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "mv tasks/active/W5-1.json tasks/done/W5-1.json && git status --short",
+      "exit_code": 0
+    },
+    {
+      "cmd": "git add -- crates/runtime-core/native/build_w5_1_runner.sh crates/runtime-core/native/w5_1_dxgi_d3d11.c crates/runtime-core/native/w5_1_dxgi_d3d11.h crates/runtime-core/native/w5_1_runner.c crates/runtime-core/native/w5_1_trampoline.S crates/runtime-core/native/w5_1_vulkan.c crates/runtime-core/native/w5_1_vulkan.h crates/thunk-abi/src/com.rs crates/thunk-abi/src/lib.rs crates/thunk-abi/tests/com_vtables.rs tasks/done/W5-1.json tasks/reports/W5-1.audit.json tasks/reports/W5-1.gates.json tasks/reports/W5-1.result.json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "git commit -m \"W5-1: add DXGI/D3D11 COM vtable thunks, Vulkan AHB zero-copy bridge and GPU probe\"",
+      "exit_code": 0
+    },
+    {
+      "cmd": "git status --short && git remote -v",
+      "exit_code": 0
+    },
+    {
+      "cmd": "pacman -Q | grep -Ei \"^(wine|dxvk|vkd3d|hangover|proton)\"; file -L /usr/bin/wine /usr/lib/wine/x86_64-windows/wow64.dll",
+      "exit_code": 0
+    },
+    {
+      "cmd": "find \"$HOME\" /usr /opt /var/lib/flatpak /mnt /run/media \\( -iname \"*hangover*\" -o -iname \"*arm64ec*\" -o -iname aarch64-windows -o -name libVkLayer_khronos_validation.so \\) -print 2>/dev/null | head -15",
+      "exit_code": 0,
+      "note": "Pipeline exit; accessible host files only."
+    },
+    {
+      "cmd": "p=\"$HOME/.local/share/Steam/compatibilitytools.d/Proton-CachyOS Latest/files/lib/wine\"; file -Lb \"$p\"/dxvk/x86_64-windows/{d3d11,dxgi}.dll \"$p\"/vkd3d-proton/x86_64-windows/{d3d12,d3d12core}.dll",
+      "exit_code": 0
+    },
+    {
+      "cmd": "find ~/Android/Sdk/ndk/26.3.11579264 -name libVkLayer_khronos_validation.so",
+      "exit_code": 0
+    },
+    {
+      "cmd": "adb shell getprop ro.product.model",
+      "exit_code": 0
+    },
+    {
+      "cmd": "adb shell \"find /system /system_ext /vendor /product /odm /apex /data/local/tmp /sdcard/ -iname libVkLayer_khronos_validation.so 2>/dev/null\"",
+      "exit_code": 1,
+      "note": "Partial search; see local_recon.device_search."
+    },
+    {
+      "cmd": "adb shell \"pm list packages | grep -Ei 'vulkan|validation|gpu.debug'\"",
+      "exit_code": 1,
+      "note": "No matching package names."
+    },
+    {
+      "cmd": "python -c \"import jsonschema\"",
+      "exit_code": 1,
+      "note": "Unavailable locally. Checked the schema constraints with stdlib only."
+    },
+    {
+      "cmd": "python - (inline schema check; JSON, local $ref traversal and re.fullmatch)",
+      "exit_code": 0,
+      "note": "Initial helper assumed type on enum-only mode, raised KeyError; corrected to check type only where specified."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --live",
+      "exit_code": 1,
+      "note": "Expected pre-fix failure."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --live ../../../target/w51/d3d11_probe.aot ../../../target/w51/d3d11_probe.exe",
+      "exit_code": 1,
+      "note": "Wrong relative path after script cd; repeated with repository-relative paths."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --live target/w51/d3d11_probe.aot target/w51/d3d11_probe.exe",
+      "exit_code": 1,
+      "note": "Expected pre-fix failure after correcting the paths."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w2_2_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --pe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "for a in d3d11_probe d3d11_probe_run2; do target/debug/recomp-cli compile target/w51/d3d11_probe.exe --compact-map -o target/w51/$a.aot; done; cmp target/w51/d3d11_probe{,_run2}.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --emitted target/w51/d3d11_probe.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w2_2_runner.sh --emitted target/w22/cli_probe.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --live target/w51/d3d11_probe.aot target/w51/d3d11_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh --live target/w41/w4_1_probe.aot target/w41/w4_1_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w2_2_runner.sh --live target/w22/cli_probe.aot target/w22/cli_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh --jit-emitted target/w41/jit_dump.bin",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --jit-emitted target/w42/jit_dump.bin",
+      "exit_code": 0
+    },
+    {
+      "cmd": "adb shell 'ls /data/local/tmp | grep -E \"^aotx(22|41|42|51)\\.\" || true'",
+      "exit_code": 0
+    },
+    {
+      "cmd": "args=(); for f in target/native-arm64/{w4_1_*.o,w4_2_*.o,w5_1_*.o,w2_2_*.o,w4_1_runner,w4_2_runner,w5_1_runner,w2_2_winapi_runner}; do args+=(--scan \"$f\"); done; bash scripts/gates/g2_abi_audit.sh --require-scan \"${args[@]}\"",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cd target/native-arm64 && llvm-objdump -dr --disassemble-symbols=w4_2_mt_sig_handler w4_2_mt.o && readelf -sW w4_2_mt.o && readelf -rW w4_2_mt.o && llvm-objdump -dr w5_1_trampoline.o",
+      "exit_code": 0
+    },
+    {
+      "cmd": "readelf -lW target/native-arm64/{w4_1_runner,w4_2_runner,w5_1_runner,w2_2_winapi_runner}",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo test --workspace --offline --locked",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo metadata --offline --locked --format-version 1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli --version | sha256sum",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli --abi-check | sha256sum",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli inspect tests/fixtures/pe/synthetic_minimal_x64.exe --all --format json | sha256sum",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/run_all.sh tasks/active/W5-1b.json --report tasks/reports/W5-1b.gates.json",
+      "exit_code": 0,
+      "note": "G0–G8 PASS; G9 SKIP pending_independent_audit"
+    },
+    {
+      "cmd": "git status --short && git diff --check && git diff --cached --exit-code && git remote -v",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python scripts/gates/g0_scope_guard.py tasks/active/W5-1b.json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-asan && bash crates/runtime-core/native/build_w4_2_runner.sh --host-tsan && bash crates/runtime-core/native/build_w4_2_runner.sh && bash crates/runtime-core/native/build_w5_1_runner.sh",
+      "exit_code": 0,
+      "note": "Post-audit remediation build + ASan/UBSan + TSan + F1 w4_2_mt_sig_handler verification."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --live && bash crates/runtime-core/native/build_w4_2_runner.sh --jit-emitted target/w42/jit_dump.bin && bash crates/runtime-core/native/build_w5_1_runner.sh --live target/w51/d3d11_probe.aot target/w51/d3d11_probe.exe",
+      "exit_code": 0,
+      "note": "RMX5051 live pass including f8_full_span_compile_ok, f8_cache_hit_page2_guard_ok, vb_stride_offset_vuid_ok, rwxp=0, temp dirs cleaned."
+    },
+    {
+      "cmd": "args=(); for f in target/native-arm64/{w4_1_*.o,w4_2_*.o,w5_1_*.o,w2_2_*.o,w4_1_runner,w4_2_runner,w5_1_runner,w2_2_winapi_runner}; do [ -e \"$f\" ] && args+=(--scan \"$f\"); done; bash scripts/gates/g2_abi_audit.sh --require-scan \"${args[@]}\"",
+      "exit_code": 0,
+      "note": "Post-audit G2 --require-scan across 21 artifacts: 0 x18/w18 violations, W^X clean."
+    },
+    {
+      "cmd": "bash scripts/gates/run_all.sh tasks/active/W5-1b.json --report tasks/reports/W5-1b.gates.json",
+      "exit_code": 1,
+      "note": "G0-G8 PASS; G9 FAIL due to prior BLOCK verdict in untouched W5-1b.audit.json pending independent re-audit."
+    }
+  ],
+  "skips": [
+    {
+      "check": "G9",
+      "reason": "FAIL (exit 1) against untouched prior W5-1b.audit.json (verdict BLOCK, stale diff_sha256); awaiting independent re-audit"
+    },
+    {
+      "check": "VK_LAYER_KHRONOS_validation",
+      "reason": "No usable Android arm64 layer found locally; no download."
+    },
+    {
+      "check": "ANativeWindow presentation",
+      "reason": "CLI has no Android Surface; only callback-injected WSI tests and real offscreen AHB rendering were run."
+    }
+  ],
+  "hypotheses_and_limitations": [
+    "No full acceptance until independent G9 PASS. W5-2 integration of local desktop DLLs with an ARM64 Android host is untested; no Wine ARM64EC or Hangover runtime confirmed.",
+    "Only the FOREIGN_EXT AHB path ran on RMX5051. EXTERNAL fallback and other GPU/driver combinations not verified.",
+    "Shared SMC assumes writes via tracked APIs. Arena mutex trades parallel execution in the same arena for coherent per-block fetch. Host sanitizers do not run the Android JIT or driver.",
+    "COM runtime uses a serialized immediate-context owner, up to 128 live slots and 4096 guest identities per runtime (no address recycling), 16 HWND registrations. Not a complete D3D11/WSI implementation. No dynamic UINT32_MAX AddRef or missing Vulkan function injection test.",
+    "W5-1-F2 (W5-1b-A4, low): if vkDeviceWaitIdle fails before tearing down an existing swapchain in aotx_w5_1_vk_bind_surface, the existing swapchain/surface pair remains intact rather than being nulled; left intentionally documented without code change.",
+    "COM performance (W5-1b-A5, info): AddRef/Release microbenchmark moved from 26.32 to ~100.18-102.14 ns/call after hardening check_obj/com_add_ref; paired profiling and hot-path optimization are deferred to W6/W7."
+  ]
+}

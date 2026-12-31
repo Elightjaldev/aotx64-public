@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "task_id": "W5-2b",
+  "phase": "W5",
+  "mode": "implement",
+  "title": "HODLL64 v1: граница ARM64EC и mock-хост Wine",
+  "objective": "Проверить реентерабельный вход x64, AOT/Stage 1, SMC и остановку раскрутки на нативной границе без внешних зависимостей.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json",
+    "spec/seh_v1.md"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "docs/hodll64_v1.md",
+      "crates/runtime-core/native/w5_2_hodll64.h",
+      "crates/runtime-core/native/w5_2_hodll64.c",
+      "crates/runtime-core/native/w5_2_hodll64_trampoline.S",
+      "crates/runtime-core/native/w5_2_hodll64_harness.c",
+      "crates/runtime-core/native/build_w5_2b_runner.sh",
+      "tasks/active/W5-2b.json",
+      "tasks/reports/W5-2b.gates.json",
+      "tasks/reports/W5-2b.result.json"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "Cargo.toml",
+      "Cargo.lock",
+      "AGENTS.md",
+      "scripts/gates/**",
+      "tests/**",
+      "crates/abi-defs/**",
+      "crates/pe-parser/**",
+      "crates/thunk-abi/**",
+      "crates/guest-ir/**",
+      "crates/aot-compiler/**",
+      "crates/cli/**",
+      "crates/runtime-core/native/rt_*",
+      "crates/runtime-core/native/build_native.sh",
+      "crates/runtime-core/native/w1_*",
+      "crates/runtime-core/native/build_w1*",
+      "crates/runtime-core/native/w2_*",
+      "crates/runtime-core/native/build_w2*",
+      "crates/runtime-core/native/w3_*",
+      "crates/runtime-core/native/build_w3*",
+      "crates/runtime-core/native/w4_*",
+      "crates/runtime-core/native/build_w4*",
+      "crates/runtime-core/native/w5_1_*",
+      "crates/runtime-core/native/build_w5_1*",
+      "crates/**/Cargo.toml",
+      "crates/**/*.rs",
+      "crates/runtime-core/src/**",
+      "crates/oracle-fuzz/**",
+      "crates/runtime-core/native/w5_2_icd*",
+      "crates/runtime-core/native/w5_2_wsi*",
+      "crates/runtime-core/native/w5_2_native_activity*",
+      "crates/runtime-core/native/w5_2_runner*",
+      "crates/runtime-core/native/build_w5_2a*"
+    ],
+    "max_diff_lines": 5000,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "W5-2a, W5-1b, W4-2, W3-2",
+    "NDK 26.3.11579264, clang, lld-link, recomp-cli; офлайн",
+    "RMX5051"
+  ],
+  "deliverables": [
+    "docs/hodll64_v1.md (AGENTS.md запрещает изменения spec/ в implement)",
+    "C API, трамплин, libaotx_hodll64.so и mock-хост через dlopen/dlsym",
+    "Сборка PE32+, compact AOT v1.1, результаты проверок"
+  ],
+  "acceptance_gates": [
+    "G0–G8 PASS; G9 SKIP deferred_to_wave_W5_audit, без полной приёмки",
+    "build_w5_2b_runner.sh --host-asan и --host-tsan: без ошибок, утечек и гонок",
+    "G2 --require-scan по всем .o, harness и .so; без x18/w18 и emutls; LOAD 16 KiB, стек RW, только libc/libdl и экспорты aotx_hodll64_*",
+    "G3 --command для hodll64_probe.aot, verify-map v1.1",
+    "RMX5051 --live: AOT hit, fallback, nested, SMC, исключение, lifecycle, dlopen; 0 RWX; очистка",
+    "cargo test --workspace --offline --locked; SHA-256 CLI; регрессии W5-2a, W5-1 и W4-2; git diff --check"
+  ],
+  "handoff": "После гейтов перенести только этот манифест в tasks/done/W5-2b.json и создать локальный коммит W5-2b. Wine и DXVK не загружать.",
+  "rollback_policy": "Откатить только W5-2b; не менять замороженные контракты и предыдущие волны."
+}

@@ -1,0 +1,77 @@
+{
+  "task_id": "W1-1",
+  "gates": {
+    "G0": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g0_scope_guard.py",
+        "tasks/active/W1-1.json"
+      ],
+      "scope": {
+        "gate": "G0",
+        "status": "PASS",
+        "files": [
+          "crates/aot-compiler/src/arm64_enc.rs",
+          "crates/aot-compiler/src/bin/w1_diff.rs",
+          "crates/aot-compiler/src/lib.rs",
+          "crates/aot-compiler/src/lower.rs",
+          "crates/aot-compiler/tests/diff_w1.rs",
+          "crates/guest-ir/src/decode.rs",
+          "crates/guest-ir/src/flags.rs",
+          "crates/guest-ir/src/ir.rs",
+          "crates/guest-ir/src/lib.rs",
+          "crates/guest-ir/tests/decode.rs",
+          "crates/oracle-fuzz/src/lib.rs",
+          "crates/oracle-fuzz/src/w1_cases.rs",
+          "crates/runtime-core/native/build_w1_runner.sh",
+          "crates/runtime-core/native/w1_host_x64.c",
+          "crates/runtime-core/native/w1_runner.c",
+          "tasks/active/W1-1.json"
+        ],
+        "added": 52,
+        "deleted": 4,
+        "untracked_lines": 2337,
+        "diff_lines": 2393,
+        "max_diff_lines": 4500,
+        "errors": []
+      }
+    },
+    "G1": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g1_build_lint.sh"
+      ]
+    },
+    "G2": {
+      "status": "SKIP",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g2_abi_audit.sh",
+        "--self-test"
+      ],
+      "checks": [
+        "PASS self-test: x18=13, W^X=10",
+        "PASS ABI v1: 4 exact lines",
+        "PASS W^X: 38 source files",
+        "llvm-objdump: $HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump"
+      ],
+      "skips": [
+        "SKIP x18: no .o/.a/.aot in crates/runtime-core and no --scan input"
+      ]
+    },
+    "G3": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g3_determinism.sh"
+      ],
+      "checks": [
+        "PASS abi-check: SHA-256 78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02 (2 runs)",
+        "PASS version: SHA-256 da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124 (2 runs)"
+      ]
+    }
+  },
+  "exit_code": 0
+}

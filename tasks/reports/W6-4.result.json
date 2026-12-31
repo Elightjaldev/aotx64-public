@@ -1,0 +1,1973 @@
+{
+  "task_id": "W6-4",
+  "mode": "implement",
+  "base_commit": "14ca4a53f18f123eb3954e6c1a9d6ab85b8730bc",
+  "status": "PASS_WITH_NOTES",
+  "commands": [
+    {
+      "cmd": "git status --short && git rev-parse --short HEAD",
+      "exit_code": 0,
+      "initial": "9e36220, 12 W6-3b files; W6-3a.json was already in tasks/done; unchanged"
+    },
+    {
+      "cmd": "git commit -m \"W6-3b: checkpoint before W6-4 (G9 deferred to combined Wave W6 check)\"",
+      "exit_code": 0,
+      "commit": "14ca4a53f18f123eb3954e6c1a9d6ab85b8730bc"
+    },
+    {
+      "cmd": "cargo test --workspace --offline --locked",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo metadata --format-version 1 --offline --locked",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo test --offline --locked -p aot-compiler --lib w64_tests -- --nocapture",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo build --offline --locked --bin recomp-cli",
+      "exit_code": 0
+    },
+    {
+      "cmd": "git diff --check",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3b_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3b_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3b_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --live",
+      "exit_code": 0,
+      "runs": 5
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --live",
+      "exit_code": 0,
+      "runs": 1
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --live target/w51/d3d11_probe.aot target/w51/d3d11_probe.exe",
+      "exit_code": 0,
+      "runs": 1
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --live",
+      "exit_code": 0,
+      "runs": 1
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh --live target/w41/w4_1_probe.aot target/w41/w4_1_probe.exe",
+      "exit_code": 0,
+      "runs": 1
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh --live",
+      "exit_code": 0,
+      "runs": 1
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3b_runner.sh --live",
+      "exit_code": 0,
+      "runs": 1
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --jit-emitted target/w42/jit_dump.bin",
+      "exit_code": 0
+    },
+    {
+      "cmd": "adb shell timeout 3 ./n2",
+      "exit_code": 124,
+      "reason": "Before fix: temporary W4-2 runner injected failure creating second reader, join timed out."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --live target/w51/d3d11_probe.aot target/w51/d3d11_probe.exe",
+      "exit_code": 139,
+      "reason": "Initial negative probe: assembler labels local, null GOT entry. Exported test labels; both reruns passed."
+    },
+    {
+      "cmd": "bash /tmp/a64/push && bash /tmp/a64/setup",
+      "exit_code": 0,
+      "details": "Staged local wine bin/lib/share, sysroot shared objects, EC and HODLL64, probe, dxgi.dll and d3d11.dll in private mktemp folder. wine wineboot -i; HKCU Software/Wine/Drivers Graphics=null, HKLM Software/Microsoft/Wow64/amd64 default=aotx64ec.dll."
+    },
+    {
+      "cmd": "export HOME=$PWD TMPDIR=$PWD/tmp XDG_RUNTIME_DIR=$PWD/tmp WINEPREFIX=$PWD/prefix WINEDEBUG=-all HODLL64=aotx64ec.dll; export PATH=$PWD/wine/bin:$PATH LD_LIBRARY_PATH=$PWD:$PWD/wine/lib/wine/aarch64-unix; export WINEDLLOVERRIDES='mscoree,mshtml=;d3d11,dxgi=n,b'; mkdir -p tmp; export AOTX_W62_PIXEL_DUMP=$PWD/freshbase/pixels AOTX_W62_TELEMETRY_PATH=$PWD/freshbase/tel AOTX_AOT_PATH=$PWD/dx11_window_probe.aot DXVK_LOG_PATH=$PWD/freshbase; timeout 60 wine ./dx11_window_probe.exe",
+      "exit_code": 0,
+      "device_stage": "freshbase",
+      "aot": "target/w52c/dx11_window_probe.aot"
+    },
+    {
+      "cmd": "export HOME=$PWD TMPDIR=$PWD/tmp XDG_RUNTIME_DIR=$PWD/tmp WINEPREFIX=$PWD/prefix WINEDEBUG=-all HODLL64=aotx64ec.dll; export PATH=$PWD/wine/bin:$PATH LD_LIBRARY_PATH=$PWD:$PWD/wine/lib/wine/aarch64-unix; export WINEDLLOVERRIDES='mscoree,mshtml=;d3d11,dxgi=n,b'; mkdir -p tmp; export AOTX_W62_PIXEL_DUMP=$PWD/collect_final/pixels AOTX_W62_TELEMETRY_PATH=$PWD/collect_final/tel AOTX_AOT_PATH=$PWD/dx11_window_probe.aot DXVK_LOG_PATH=$PWD/collect_final; export AOTX_PGO_PROFILE_OUT=$PWD/collect_final/dx11_window_probe.pgo; timeout 60 wine ./dx11_window_probe.exe",
+      "exit_code": 0,
+      "device_stage": "collect_final",
+      "aot": "target/w52c/dx11_window_probe.aot"
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w52c/dx11_window_probe.exe --compact-map --preserve-flags --pgo-profile target/w64/dx11_window_probe.pgo --pdata-stack-opt -o target/w64/dx11_window_probe.pgo.aot --stats-json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli verify-map target/w64/dx11_window_probe.pgo.aot --format json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w52c/dx11_window_probe.exe --compact-map --preserve-flags --pgo-profile target/w64/dx11_window_probe.pgo --pdata-stack-opt -o target/w64/dx11_window_probe.repeat.aot --stats-json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli verify-map target/w64/dx11_window_probe.repeat.aot --format json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cmp target/w64/dx11_window_probe.{pgo,repeat}.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "export HOME=$PWD TMPDIR=$PWD/tmp XDG_RUNTIME_DIR=$PWD/tmp WINEPREFIX=$PWD/prefix WINEDEBUG=-all HODLL64=aotx64ec.dll; export PATH=$PWD/wine/bin:$PATH LD_LIBRARY_PATH=$PWD:$PWD/wine/lib/wine/aarch64-unix; export WINEDLLOVERRIDES='mscoree,mshtml=;d3d11,dxgi=n,b'; mkdir -p tmp; export AOTX_W62_PIXEL_DUMP=$PWD/replay/pixels AOTX_W62_TELEMETRY_PATH=$PWD/replay/tel AOTX_AOT_PATH=$PWD/dx11_window_probe.aot DXVK_LOG_PATH=$PWD/replay; timeout 60 wine ./dx11_window_probe.exe",
+      "exit_code": 0,
+      "device_stage": "replay",
+      "aot": "target/w64/dx11_window_probe.pgo.aot"
+    },
+    {
+      "cmd": "cmp freshbase/pixels replay/pixels",
+      "exit_code": 1,
+      "reason": "Replay matches published W6-2 frame 1 and 300 controls and all clear corners. Fresh non-PGO pair: 139/140 identical channels, only frame 300 top green 62 -> 63. Not bit identical."
+    },
+    {
+      "cmd": "adb shell wineserver -k; wineserver -w; remove private temporary deployment; check pidof wineserver and /data/local/tmp/aotx_*",
+      "exit_code": 0,
+      "remaining": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w52c/dx11_window_probe.exe --pgo-profile /tmp/a64/bad.pgo -o /tmp/a64/testout",
+      "exit_code": 1,
+      "reason": "Expected invalid identity; existing output preserved."
+    },
+    {
+      "cmd": "bash scripts/gates/g2_abi_audit.sh --require-scan --scan $HOME/aotx64_staging/w63/compiled/scan.o --scan /tmp/a64/pgo.o --scan target/native-arm64/aotx64ec.so --scan target/native-arm64/libaotx_hodll64.so --scan target/native-arm64/libaotx_rt.a --scan target/native-arm64/w4_1_runner --scan target/native-arm64/w4_2_jit_emitted_check.o --scan target/native-arm64/w4_2_runner --scan target/native-arm64/w5_1_emitted_check.o --scan target/native-arm64/w5_1_runner --scan target/native-arm64/w5_2_hodll64_harness --scan target/native-arm64/w6_2_runner --scan target/native-arm64/w6_3a_emitted_check.o --scan target/native-arm64/w6_3a_runner --scan target/native-arm64/w6_3b_runner",
+      "exit_code": 0
+    },
+    {
+      "cmd": "llvm-readelf -lW and -sW for 9 AArch64 ELF files (including both shared objects)",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli --version",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli --abi-check",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli inspect tests/fixtures/pe/synthetic_minimal_x64.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "sha256sum target/w41/jit_dump.bin",
+      "exit_code": 0
+    },
+    {
+      "cmd": "sha256sum target/w63b/fex_bundle.bin",
+      "exit_code": 0
+    },
+    {
+      "cmd": "sha256sum target/w63b/golden_x64.bin",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w51/d3d11_probe.exe --compact-map -o /tmp/a64/current.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w52b/hodll64_probe.exe --compact-map --preserve-flags -o /tmp/a64/current.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w52c/dx11_window_probe.exe --compact-map --preserve-flags -o /tmp/a64/current.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w63a/w6_3a_isa_probe.exe --compact-map --preserve-flags -o /tmp/a64/current.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w63b/fuzz.exe --compact-map --preserve-flags -o /tmp/a64/current.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile $HOME/aotx64_staging/w63/compiled/fex.exe --compact-map --preserve-flags -o /tmp/a64/current.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w41/w4_1_probe.exe --preserve-flags --flagm --flagm2 --compact-map -o /tmp/a64/current.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python /tmp/a64/differ",
+      "exit_code": 0,
+      "comparisons": 72
+    },
+    {
+      "cmd": "bash scripts/gates/run_all.sh tasks/active/W6-4.json --report tasks/reports/W6-4.gates.json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-asan",
+      "exit_code": 1,
+      "note": "Pre-fix regression: CPUID.1 ECX mismatch"
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh --host-asan",
+      "exit_code": 1,
+      "note": "Pre-fix regression: CPUID.1 ECX mismatch"
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan",
+      "exit_code": 1,
+      "note": "Pre-fix regression: arena ZF/DF roundtrip"
+    },
+    {
+      "cmd": "cd crates/runtime-core/native && bash /tmp/w64df/j",
+      "exit_code": 1,
+      "note": "Before: extension=0 DF pairs=0"
+    },
+    {
+      "cmd": "cd crates/runtime-core/native && bash /tmp/w64df/j",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo test --workspace --offline --locked",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-asan",
+      "exit_code": 1,
+      "note": "New test reused guard page; isolated on separate page and reran both modes."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-tsan",
+      "exit_code": 1,
+      "note": "New test reused guard page; isolated on separate page and reran both modes."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --arm64",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python -B /tmp/w64df/check.py",
+      "exit_code": 1,
+      "note": "Old temporary W4-1 AOT comparison failed; isolated and verified all CPUID-only byte changes separately."
+    },
+    {
+      "cmd": "python -B /tmp/w64df/check.py",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cd crates/runtime-core/native && bash /tmp/w64df/w42.sh > /tmp/w64df/det",
+      "exit_code": 0
+    },
+    {
+      "cmd": "sha256sum target/w41/jit_dump.bin /tmp/w64df/det && cmp -n 64 /tmp/w64df/det target/w42/jit_dump.bin",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash /tmp/w64df/g2check",
+      "exit_code": 0,
+      "note": "llvm-readelf -sW and bash scripts/gates/g2_abi_audit.sh --require-scan with --scan for each path in /tmp/w64df/files"
+    },
+    {
+      "cmd": "git diff --check",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/run_all.sh tasks/active/W6-4.json --report tasks/reports/W6-4.gates.json",
+      "exit_code": 0,
+      "note": "Post-fix G0-G8 PASS; G9 SKIP pending independent audit."
+    },
+    {
+      "cmd": "bash scripts/gates/run_all.sh tasks/active/W6-4.json --report tasks/reports/W6-4.gates.json",
+      "exit_code": 1,
+      "reason": "Shared tree: G0 rejected four independent reports; G1-G9 SKIP blocked_by_G0. forbidden_paths: tasks/reports/W6-3a.audit.json; forbidden_paths: tasks/reports/W6-3b.audit.json; outside allowed_paths: tasks/reports/W6-4.audit.json; outside allowed_paths: tasks/reports/W6.audit.json"
+    },
+    {
+      "cmd": "bash scripts/gates/run_all.sh tasks/active/W6-4.json --report tasks/reports/W6-4.gates.json --audit-report <repo>/target/w6-closure.fTcy3f/audits/W6-4.audit.json",
+      "exit_code": 0,
+      "note": "Separate audit inputs, all four restored byte-for-byte; see W6-4.gates.json."
+    },
+    {
+      "cmd": "cargo test --workspace --offline --locked",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo metadata --format-version 1 --offline --locked",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo build --offline --locked --bin recomp-cli",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w52c/dx11_window_probe.exe --compact-map --preserve-flags --pgo-profile target/w64/dx11_window_probe.pgo --pdata-stack-opt -o target/w6-closure.fTcy3f/pgo.aot --stats-json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli verify-map target/w6-closure.fTcy3f/pgo.aot --format json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w52c/dx11_window_probe.exe --compact-map --preserve-flags --pgo-profile target/w64/dx11_window_probe.pgo --pdata-stack-opt -o target/w6-closure.fTcy3f/repeat.aot --stats-json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli verify-map target/w6-closure.fTcy3f/repeat.aot --format json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cmp target/w6-closure.fTcy3f/pgo.aot target/w6-closure.fTcy3f/repeat.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cmp target/w6-closure.fTcy3f/pgo.aot target/w64/dx11_window_probe.pgo.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3b_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3b_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh --live target/w41/w4_1_probe.aot target/w41/w4_1_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --live target/w51/d3d11_probe.aot target/w51/d3d11_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_3b_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --jit-emitted target/w42/jit_dump.bin",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli --version",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli --abi-check",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli inspect tests/fixtures/pe/synthetic_minimal_x64.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w51/d3d11_probe.exe --compact-map -o '<repo>/target/w6-closure.fTcy3f/d3d11_probe.aot'",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w52b/hodll64_probe.exe --compact-map --preserve-flags -o '<repo>/target/w6-closure.fTcy3f/hodll64_probe.aot'",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w52c/dx11_window_probe.exe --compact-map --preserve-flags -o '<repo>/target/w6-closure.fTcy3f/dx11_window_probe.aot'",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w63a/w6_3a_isa_probe.exe --compact-map --preserve-flags -o '<repo>/target/w6-closure.fTcy3f/w6_3a_isa_probe.aot'",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w63b/fuzz.exe --compact-map --preserve-flags -o '<repo>/target/w6-closure.fTcy3f/w6_3b_fuzz_aot.aot'",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile $HOME/aotx64_staging/w63/compiled/fex.exe --compact-map --preserve-flags -o '<repo>/target/w6-closure.fTcy3f/w6_3b_fex_aot_external.aot'",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w41/w4_1_probe.exe --preserve-flags --flagm --flagm2 --compact-map -o '<repo>/target/w6-closure.fTcy3f/w4_1_probe.aot'",
+      "exit_code": 0
+    },
+    {
+      "cmd": "llvm-readelf -lW -sW target/native-arm64/aotx64ec.so",
+      "exit_code": 0
+    },
+    {
+      "cmd": "llvm-readelf -lW -sW target/native-arm64/libaotx_hodll64.so",
+      "exit_code": 0
+    },
+    {
+      "cmd": "llvm-readelf -lW -sW target/native-arm64/w4_1_runner",
+      "exit_code": 0
+    },
+    {
+      "cmd": "llvm-readelf -lW -sW target/native-arm64/w4_2_runner",
+      "exit_code": 0
+    },
+    {
+      "cmd": "llvm-readelf -lW -sW target/native-arm64/w5_1_runner",
+      "exit_code": 0
+    },
+    {
+      "cmd": "llvm-readelf -lW -sW target/native-arm64/w5_2_hodll64_harness",
+      "exit_code": 0
+    },
+    {
+      "cmd": "llvm-readelf -lW -sW target/native-arm64/w6_2_runner",
+      "exit_code": 0
+    },
+    {
+      "cmd": "llvm-readelf -lW -sW target/native-arm64/w6_3a_runner",
+      "exit_code": 0
+    },
+    {
+      "cmd": "llvm-readelf -lW -sW target/native-arm64/w6_3b_runner",
+      "exit_code": 0
+    },
+    {
+      "cmd": "clang --target=aarch64-linux-android21 -ffixed-x18 -c '<repo>/target/w6-closure.fTcy3f/pgo.S' -o '<repo>/target/w6-closure.fTcy3f/pgo.o'",
+      "exit_code": 0
+    },
+    {
+      "cmd": "clang --target=aarch64-linux-android21 -ffixed-x18 -c '<repo>/target/w6-closure.fTcy3f/new1.S' -o '<repo>/target/w6-closure.fTcy3f/new1.o'",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/g2_abi_audit.sh --require-scan --scan target/native-arm64/aotx64ec.so --scan target/native-arm64/libaotx_hodll64.so --scan target/native-arm64/w4_1_runner --scan target/native-arm64/w4_2_runner --scan target/native-arm64/w5_1_runner --scan target/native-arm64/w5_2_hodll64_harness --scan target/native-arm64/w6_2_runner --scan target/native-arm64/w6_3a_runner --scan target/native-arm64/w6_3b_runner --scan target/native-arm64/libaotx_rt.a --scan target/native-arm64/w4_2_jit_emitted_check.o --scan target/native-arm64/w5_1_emitted_check.o --scan target/native-arm64/w6_3a_emitted_check.o --scan $HOME/aotx64_staging/w63/compiled/scan.o --scan '<repo>/target/w6-closure.fTcy3f/pgo.o' --scan '<repo>/target/w6-closure.fTcy3f/new1.o'",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash <repo>/target/w6-closure.fTcy3f/wine",
+      "exit_code": 0,
+      "note": "Temporary RMX5051 Wine/DXVK prefix. Both probes: timeout 60 wine ./dx11_window_probe.exe; AOTX_PGO_PROFILE_OUT for collect only. Replayed new1.aot. wineserver -k/-w; private directory removed."
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w52c/dx11_window_probe.exe --compact-map --preserve-flags --pgo-profile <repo>/target/w6-closure.fTcy3f/collect/dx11_window_probe.pgo --pdata-stack-opt -o <repo>/target/w6-closure.fTcy3f/new1.aot --stats-json && target/debug/recomp-cli verify-map <repo>/target/w6-closure.fTcy3f/new1.aot --format json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w52c/dx11_window_probe.exe --compact-map --preserve-flags --pgo-profile <repo>/target/w6-closure.fTcy3f/collect/dx11_window_probe.pgo --pdata-stack-opt -o <repo>/target/w6-closure.fTcy3f/new2.aot --stats-json && target/debug/recomp-cli verify-map <repo>/target/w6-closure.fTcy3f/new2.aot --format json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cmp <repo>/target/w6-closure.fTcy3f/new1.aot <repo>/target/w6-closure.fTcy3f/new2.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python3 <repo>/target/w6-closure.fTcy3f/more.py",
+      "exit_code": 1,
+      "reason": "Strict comparison to pre-CPUID W6-3b: only w6_3a_isa_probe changed as recorded in facts.G3.cpuid_rebuilds."
+    },
+    {
+      "cmd": "python3 <repo>/target/w6-closure.fTcy3f/compare.py",
+      "exit_code": 0,
+      "note": "Compared both sets of recorded hashes and checked ELF and G2. Individual invocations above."
+    },
+    {
+      "cmd": "git diff --check",
+      "exit_code": 0
+    }
+  ],
+  "facts": {
+    "rust": {
+      "workspace_tests_passed": 104,
+      "failed": 0,
+      "ignored": 0,
+      "local_packages": 8,
+      "external_packages": 0
+    },
+    "sanitizers": {
+      "4_2_asan": "PASS",
+      "4_2_tsan": "PASS",
+      "5_1_asan": "PASS",
+      "5_2b_asan": "PASS",
+      "5_2b_tsan": "PASS",
+      "6_2_asan": "PASS",
+      "6_2_tsan": "PASS",
+      "6_3a_asan": "PASS",
+      "6_3a_tsan": "PASS",
+      "6_3b_asan": "PASS",
+      "6_3b_tsan": "PASS"
+    },
+    "device": "RMX5051 <device-serial>; local Wine/DXVK staging w62/out, FEX w63; no downloads",
+    "regressions": {
+      "W4-1": true,
+      "W5-1": {
+        "w6_4_com_asm_neg_ok": true,
+        "guest_exit_code": 0,
+        "com_callee_saved_ok": true,
+        "com_refcount_leaks": 0
+      },
+      "W5-2b": {
+        "w5_f1_jit_data_bounds_ok": true,
+        "w5_f3_cross_guard_oneshot_ok": true,
+        "w6_1_l1_invalidation_ok": true,
+        "hodll64_aot_hit_ok": true,
+        "hodll64_stage1_fallback_ok": true,
+        "hodll64_nested_reentrancy_ok": true,
+        "hodll64_mt_vprotect_smc_ok": true,
+        "hodll64_exception_boundary_ok": true,
+        "hodll64_thread_lifecycle_ok": true,
+        "hodll64_so_dlopen_ok": true,
+        "stage1_deopts": 0,
+        "aot_hits": 24,
+        "fallback_entries": 18,
+        "interp_steps": 21,
+        "jit_hits": 7,
+        "nested_depth": 3,
+        "peak_depth": 16,
+        "overflow_rejections": 1,
+        "thunk_exits": 19,
+        "shootdown_invalidations": 1,
+        "peer_epoch": 19,
+        "peer_jit_compiles": 3,
+        "signal": 11,
+        "altstack_signals": 2,
+        "fault_rip": "0x40001024",
+        "veh_calls": 2,
+        "pdata_frames": 2,
+        "boundary_stops": 2,
+        "lifecycle_cycles": 64,
+        "rwxp_count": 0,
+        "l1_hit_ns_per_call": 302.51,
+        "l1_miss_ns_per_call": 316.16,
+        "l1_hit_rate": 0.9434,
+        "l1_hits": 9223,
+        "l1_misses": 553
+      },
+      "W6-2_bridge": {
+        "runner": "w6_2_runner",
+        "mode": "--live",
+        "btcpu_process_init_ok": true,
+        "btcpu_simulate_calls": 2688,
+        "aot_hits": 2515,
+        "stage1_fallback_entries": 174,
+        "rwx_reject_count": 3,
+        "w6_2_f1_concurrent_retire_ok": true,
+        "w6_2_f2_proc_lifecycle_tsan_ok": true,
+        "w6_2_f3_dll_init_ok": true,
+        "w6_2_f6_range_and_prot_ok": true,
+        "maps_scan_ok": true,
+        "aotx_wx_count": 0,
+        "total_wx_count": 0
+      },
+      "W6-3a": {
+        "mode": "--live",
+        "vectors": 2505,
+        "hot_jit_vectors": 1331,
+        "checked_faults": 32,
+        "jit_bounds_faults": 300,
+        "aot_guard_retries": 9,
+        "cpuid_xgetbv_ok": true,
+        "ymm_zeroing_and_legacy_sse_ok": true,
+        "bmi1_bmi2_flags_ok": true,
+        "avx_avx2_256_ok": true,
+        "fma3_single_rounding_ok": true,
+        "masked_gather_fault_safety_ok": true,
+        "aot_vs_stage1a_vs_stage1b_parity_ok": true,
+        "bare_ctx_no_oob_ok": true,
+        "maps_scan_ok": true,
+        "aotx_wx_count": 0,
+        "total_wx_count": 0
+      },
+      "W6-3b": {
+        "fex_executed": 1566,
+        "fex_unsupported": 0,
+        "fex_bounds": 0,
+        "fex_other_rc": 0,
+        "fex_reference": 0,
+        "fex_parity_only": 0,
+        "tier_diffs": 0,
+        "mode": "--live",
+        "total_fex_asm_files": 2309,
+        "fex_in_scope_passed": 1566,
+        "fex_in_scope_failed": 0,
+        "out_of_scope_skip": 743,
+        "fex_aot_fallback": 891,
+        "fex_jit_hits": 1539,
+        "cases": 3232,
+        "exact_bit_matches": 3172,
+        "nan_canonical_only_diffs": 60,
+        "difffuzz_failed": 0,
+        "difffuzz_jit_hits": 3232,
+        "difffuzz_aot_fallback": 128,
+        "aot_vs_stage1a_vs_stage1b_parity_ok": true,
+        "maps_scan_ok": true,
+        "aotx_wx_count": 0,
+        "total_wx_count": 0
+      }
+    },
+    "W4-2": {
+      "prior_24_pass_each_run": [
+        "smc_self_patch_ok",
+        "smc_cross_page_ok",
+        "smc_deferred_reset_ok",
+        "smc_thrash_interpret_only_ok",
+        "vmem16k_mixed_subpages_ok",
+        "vmem16k_vprotect_wx_ok",
+        "mt_tls_isolation_ok",
+        "mt_veh_concurrent_add_remove_ok",
+        "jit_smc_deterministic_ok",
+        "all_threads_exit_ok",
+        "per_thread_jit_ok",
+        "f1_no_emutls_signal_ok",
+        "f2_mixed_prot_none_compile_ok",
+        "f3_init_rollback_ok",
+        "f4_cross_subpage_bounds_ok",
+        "f5_veh_drain_ok",
+        "f6_depth_eviction_ok",
+        "f7_ah_bh_store_ok",
+        "mt_shared_smc_shootdown_ok",
+        "f8_cache_hit_page2_guard_ok",
+        "f8_full_span_compile_ok",
+        "f9_no_speculative_guard_clear_ok",
+        "f10_alias_rip_rel_ok",
+        "f11_arena_tail_safe_ok"
+      ],
+      "w6_1_jit_patch_bounds_ok": true,
+      "rwxp_count": 0,
+      "method": "W6-1 report vs median ops/sec at each point across five consecutive RMX5051 runs. Scaling = ratio of medians. A: 120000 reads, B: 48000 operations, 240 patches (writer lag bounded in W6-4); B t2/t4 includes one writer.",
+      "read_only_hits": {
+        "t1": {
+          "W6-1_ops_s": 2138600.6,
+          "W6-1_scale": 1.0,
+          "W6-4_ops_s": 3730805.6,
+          "W6-4_scale": 1.0,
+          "rates": [
+            3591711.0,
+            3353565.4,
+            3730805.6,
+            5917965.5,
+            3753751.3
+          ],
+          "locks_median": 0
+        },
+        "t2": {
+          "W6-1_ops_s": 965258.7,
+          "W6-1_scale": 0.451,
+          "W6-4_ops_s": 8094918.3,
+          "W6-4_scale": 2.17,
+          "rates": [
+            8953274.9,
+            8094918.3,
+            4808926.5,
+            8959262.9,
+            4797042.0
+          ],
+          "locks_median": 0
+        },
+        "t4": {
+          "W6-1_ops_s": 780763.7,
+          "W6-1_scale": 0.365,
+          "W6-4_ops_s": 8957800.3,
+          "W6-4_scale": 2.401,
+          "rates": [
+            8957800.3,
+            7043050.0,
+            8959856.3,
+            8951918.4,
+            17264247.0
+          ],
+          "locks_median": 0
+        }
+      },
+      "mixed_write_shootdown": {
+        "t1": {
+          "W6-1_ops_s": 1121859.9,
+          "W6-1_scale": 1.0,
+          "W6-4_ops_s": 2222849.4,
+          "W6-4_scale": 1.0,
+          "rates": [
+            1422687.6,
+            2222849.4,
+            2330939.8,
+            1518156.6,
+            2336814.7
+          ],
+          "locks_median": 6183
+        },
+        "t2": {
+          "W6-1_ops_s": 1154829.3,
+          "W6-1_scale": 1.029,
+          "W6-4_ops_s": 1728565.0,
+          "W6-4_scale": 0.778,
+          "rates": [
+            1617168.4,
+            2095559.9,
+            1885456.8,
+            1569297.9,
+            1728565.0
+          ],
+          "locks_median": 6384
+        },
+        "t4": {
+          "W6-1_ops_s": 1001171.1,
+          "W6-1_scale": 0.892,
+          "W6-4_ops_s": 1563109.5,
+          "W6-4_scale": 0.703,
+          "rates": [
+            1365669.2,
+            2155890.4,
+            1563109.5,
+            1381379.8,
+            1982182.7
+          ],
+          "locks_median": 6462
+        }
+      }
+    },
+    "W6-1-N1": "PASS: direct AArch64 AddRef/Release slow entries via x16. Missing runtime, foreign/misaligned identity, index out of range, inactive/wrong guest/generation/interface, saturation and final destruction. Check slow call count, result, RSP, eight nonvolatile GPRs, all bytes XMM6..15.",
+    "W6-1-N2": "PASS: inject EAGAIN for second worker in runner, cancel ready barrier before joining; regression included in mandatory bench.ok. tests/** frozen.",
+    "pdata": {
+      "fixture": "synthetic_minimal_x64.exe in-memory copy, UWOP_ALLOC_SMALL 40, mov [rsp+8],rcx; mov rax,[rsp+8]",
+      "native_save_restore_words": [
+        2,
+        0
+      ],
+      "native_prologue_words": [
+        1,
+        0
+      ],
+      "function_bytes": [
+        260,
+        224
+      ],
+      "whole_unpadded_code_bytes": [
+        312,
+        276
+      ],
+      "safepoints": [
+        3,
+        2
+      ],
+      "unwind": "ID 0 saved x23/LR -> ID 1 zero native frame, live LR. v1 and v1.1 positive verification; corrupted register mask rejected. Guest unwind bytes retained; HODLL64 regression sees 2 frames. No live injected exception in the synthetic optimized leaf.",
+      "unmodified": "byte equality for escaping LEA, indirect call, dynamic stack, load before definition, SEH, wrong allocation/offset, nonvolatile push and original fixture"
+    },
+    "dx11_window_probe": {
+      "W6-2": {
+        "probe": {
+          "probe": "dx11_window",
+          "resize_buffers_ok": true,
+          "resize_count": 1,
+          "warmup_discarded": 30,
+          "measured_frames": 300,
+          "frame_ms_p50": 1.484,
+          "frame_ms_p99": 15.029,
+          "frame_ms_avg": 2.941
+        },
+        "telemetry": {
+          "btcpu_process_init_ok": true,
+          "hodll64_loaded": true,
+          "hodll64_version": 1,
+          "btcpu_thread_init_calls": 5,
+          "btcpu_thread_term_calls": 4,
+          "btcpu_simulate_calls": 4744,
+          "aot_hits": 43,
+          "aot_modules": 1,
+          "l1_hits": 33,
+          "l1_misses": 230796,
+          "stage1_fallback_entries": 4718,
+          "stage1_steps": 230786,
+          "ec_exit_calls": 4744,
+          "registered_modules": 22,
+          "notify_dirty_calls": 26,
+          "notify_protect_calls": 296,
+          "notify_unmap_calls": 3,
+          "rwx_reject_count": 0,
+          "maps_scan_ok": true,
+          "aotx_wx_count": 0,
+          "aotx_rwxp_count": 0,
+          "total_wx_count": 0,
+          "total_rwxp_count": 0,
+          "total_rwxs_count": 0
+        }
+      },
+      "freshbase": {
+        "probe": {
+          "probe": "dx11_window",
+          "resize_buffers_ok": true,
+          "resize_count": 1,
+          "warmup_discarded": 30,
+          "measured_frames": 300,
+          "frame_ms_p50": 1.675,
+          "frame_ms_p99": 14.742,
+          "frame_ms_avg": 2.957
+        },
+        "telemetry": {
+          "bridge": "aotx64ec",
+          "pid": 6865,
+          "btcpu_process_init_ok": true,
+          "hodll64_loaded": true,
+          "hodll64_version": 1,
+          "btcpu_thread_init_calls": 13,
+          "btcpu_thread_term_calls": 12,
+          "btcpu_simulate_calls": 4744,
+          "aot_hits": 43,
+          "stage1_fallback_entries": 4718,
+          "stage1_steps": 240172,
+          "ec_exit_calls": 4744,
+          "registered_modules": 22,
+          "aot_modules": 1,
+          "flush_icache_calls": 0,
+          "notify_dirty_calls": 28,
+          "notify_protect_calls": 296,
+          "notify_unmap_calls": 3,
+          "rwx_reject_count": 0,
+          "l1_hits": 33,
+          "l1_misses": 240182,
+          "maps_scan_ok": true,
+          "aotx_wx_count": 0,
+          "aotx_rwxp_count": 0,
+          "total_wx_count": 0,
+          "total_rwxp_count": 0,
+          "total_rwxs_count": 0,
+          "rwxp_maps_diag": ""
+        },
+        "pixels": [
+          {
+            "frame": 1,
+            "w": 632,
+            "h": 446,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              127,
+              131,
+              90,
+              255
+            ],
+            "top_rgba": [
+              209,
+              74,
+              39,
+              255
+            ],
+            "right_rgba": [
+              43,
+              234,
+              79,
+              255
+            ],
+            "left_rgba": [
+              51,
+              142,
+              202,
+              255
+            ]
+          },
+          {
+            "frame": 5,
+            "w": 632,
+            "h": 446,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              128,
+              131,
+              91,
+              255
+            ],
+            "top_rgba": [
+              209,
+              73,
+              40,
+              255
+            ],
+            "right_rgba": [
+              43,
+              234,
+              80,
+              255
+            ],
+            "left_rgba": [
+              51,
+              142,
+              203,
+              255
+            ]
+          },
+          {
+            "frame": 17,
+            "w": 792,
+            "h": 506,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              128,
+              128,
+              94,
+              255
+            ],
+            "top_rgba": [
+              209,
+              71,
+              43,
+              255
+            ],
+            "right_rgba": [
+              43,
+              232,
+              83,
+              255
+            ],
+            "left_rgba": [
+              52,
+              139,
+              207,
+              255
+            ]
+          },
+          {
+            "frame": 25,
+            "w": 792,
+            "h": 506,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              128,
+              127,
+              96,
+              255
+            ],
+            "top_rgba": [
+              209,
+              69,
+              45,
+              255
+            ],
+            "right_rgba": [
+              43,
+              230,
+              85,
+              255
+            ],
+            "left_rgba": [
+              52,
+              138,
+              209,
+              255
+            ]
+          },
+          {
+            "frame": 100,
+            "w": 792,
+            "h": 506,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              129,
+              113,
+              115,
+              255
+            ],
+            "top_rgba": [
+              210,
+              55,
+              64,
+              255
+            ],
+            "right_rgba": [
+              44,
+              216,
+              104,
+              255
+            ],
+            "left_rgba": [
+              53,
+              124,
+              228,
+              255
+            ]
+          },
+          {
+            "frame": 200,
+            "w": 792,
+            "h": 506,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              129,
+              116,
+              110,
+              255
+            ],
+            "top_rgba": [
+              210,
+              59,
+              59,
+              255
+            ],
+            "right_rgba": [
+              44,
+              220,
+              99,
+              255
+            ],
+            "left_rgba": [
+              53,
+              127,
+              223,
+              255
+            ]
+          },
+          {
+            "frame": 300,
+            "w": 792,
+            "h": 506,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              129,
+              120,
+              105,
+              255
+            ],
+            "top_rgba": [
+              210,
+              62,
+              54,
+              255
+            ],
+            "right_rgba": [
+              44,
+              223,
+              94,
+              255
+            ],
+            "left_rgba": [
+              52,
+              131,
+              218,
+              255
+            ]
+          }
+        ]
+      },
+      "collect_final": {
+        "probe": {
+          "probe": "dx11_window",
+          "resize_buffers_ok": true,
+          "resize_count": 1,
+          "warmup_discarded": 30,
+          "measured_frames": 300,
+          "frame_ms_p50": 1.633,
+          "frame_ms_p99": 15.46,
+          "frame_ms_avg": 2.926
+        },
+        "telemetry": {
+          "bridge": "aotx64ec",
+          "pid": 7008,
+          "btcpu_process_init_ok": true,
+          "hodll64_loaded": true,
+          "hodll64_version": 1,
+          "btcpu_thread_init_calls": 13,
+          "btcpu_thread_term_calls": 12,
+          "btcpu_simulate_calls": 4744,
+          "aot_hits": 43,
+          "stage1_fallback_entries": 4718,
+          "stage1_steps": 229492,
+          "ec_exit_calls": 4744,
+          "registered_modules": 22,
+          "aot_modules": 1,
+          "flush_icache_calls": 0,
+          "notify_dirty_calls": 28,
+          "notify_protect_calls": 296,
+          "notify_unmap_calls": 3,
+          "rwx_reject_count": 0,
+          "l1_hits": 33,
+          "l1_misses": 229502,
+          "maps_scan_ok": true,
+          "aotx_wx_count": 0,
+          "aotx_rwxp_count": 0,
+          "total_wx_count": 0,
+          "total_rwxp_count": 0,
+          "total_rwxs_count": 0,
+          "rwxp_maps_diag": ""
+        },
+        "pixels": [
+          {
+            "frame": 1,
+            "w": 632,
+            "h": 446,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              127,
+              131,
+              90,
+              255
+            ],
+            "top_rgba": [
+              209,
+              74,
+              39,
+              255
+            ],
+            "right_rgba": [
+              43,
+              234,
+              79,
+              255
+            ],
+            "left_rgba": [
+              51,
+              142,
+              202,
+              255
+            ]
+          },
+          {
+            "frame": 5,
+            "w": 632,
+            "h": 446,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              128,
+              131,
+              91,
+              255
+            ],
+            "top_rgba": [
+              209,
+              73,
+              40,
+              255
+            ],
+            "right_rgba": [
+              43,
+              234,
+              80,
+              255
+            ],
+            "left_rgba": [
+              51,
+              142,
+              203,
+              255
+            ]
+          },
+          {
+            "frame": 17,
+            "w": 792,
+            "h": 506,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              128,
+              128,
+              94,
+              255
+            ],
+            "top_rgba": [
+              209,
+              71,
+              43,
+              255
+            ],
+            "right_rgba": [
+              43,
+              232,
+              83,
+              255
+            ],
+            "left_rgba": [
+              52,
+              139,
+              207,
+              255
+            ]
+          },
+          {
+            "frame": 25,
+            "w": 792,
+            "h": 506,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              128,
+              126,
+              97,
+              255
+            ],
+            "top_rgba": [
+              209,
+              69,
+              46,
+              255
+            ],
+            "right_rgba": [
+              43,
+              229,
+              86,
+              255
+            ],
+            "left_rgba": [
+              52,
+              137,
+              209,
+              255
+            ]
+          },
+          {
+            "frame": 100,
+            "w": 792,
+            "h": 506,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              129,
+              112,
+              116,
+              255
+            ],
+            "top_rgba": [
+              210,
+              55,
+              65,
+              255
+            ],
+            "right_rgba": [
+              44,
+              215,
+              104,
+              255
+            ],
+            "left_rgba": [
+              53,
+              123,
+              228,
+              255
+            ]
+          },
+          {
+            "frame": 200,
+            "w": 792,
+            "h": 506,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              129,
+              116,
+              111,
+              255
+            ],
+            "top_rgba": [
+              210,
+              58,
+              60,
+              255
+            ],
+            "right_rgba": [
+              44,
+              219,
+              99,
+              255
+            ],
+            "left_rgba": [
+              53,
+              127,
+              223,
+              255
+            ]
+          },
+          {
+            "frame": 300,
+            "w": 792,
+            "h": 506,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              129,
+              120,
+              106,
+              255
+            ],
+            "top_rgba": [
+              210,
+              62,
+              55,
+              255
+            ],
+            "right_rgba": [
+              44,
+              223,
+              94,
+              255
+            ],
+            "left_rgba": [
+              53,
+              131,
+              218,
+              255
+            ]
+          }
+        ]
+      },
+      "replay": {
+        "probe": {
+          "probe": "dx11_window",
+          "resize_buffers_ok": true,
+          "resize_count": 1,
+          "warmup_discarded": 30,
+          "measured_frames": 300,
+          "frame_ms_p50": 1.522,
+          "frame_ms_p99": 15.636,
+          "frame_ms_avg": 3.03
+        },
+        "telemetry": {
+          "bridge": "aotx64ec",
+          "pid": 7206,
+          "btcpu_process_init_ok": true,
+          "hodll64_loaded": true,
+          "hodll64_version": 1,
+          "btcpu_thread_init_calls": 13,
+          "btcpu_thread_term_calls": 12,
+          "btcpu_simulate_calls": 4744,
+          "aot_hits": 4671,
+          "stage1_fallback_entries": 1090,
+          "stage1_steps": 9724,
+          "ec_exit_calls": 4744,
+          "registered_modules": 22,
+          "aot_modules": 1,
+          "flush_icache_calls": 0,
+          "notify_dirty_calls": 28,
+          "notify_protect_calls": 296,
+          "notify_unmap_calls": 3,
+          "rwx_reject_count": 0,
+          "l1_hits": 4631,
+          "l1_misses": 9764,
+          "maps_scan_ok": true,
+          "aotx_wx_count": 0,
+          "aotx_rwxp_count": 0,
+          "total_wx_count": 0,
+          "total_rwxp_count": 0,
+          "total_rwxs_count": 0,
+          "rwxp_maps_diag": ""
+        },
+        "pixels": [
+          {
+            "frame": 1,
+            "w": 632,
+            "h": 446,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              127,
+              131,
+              90,
+              255
+            ],
+            "top_rgba": [
+              209,
+              74,
+              39,
+              255
+            ],
+            "right_rgba": [
+              43,
+              234,
+              79,
+              255
+            ],
+            "left_rgba": [
+              51,
+              142,
+              202,
+              255
+            ]
+          },
+          {
+            "frame": 5,
+            "w": 632,
+            "h": 446,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              128,
+              131,
+              91,
+              255
+            ],
+            "top_rgba": [
+              209,
+              73,
+              40,
+              255
+            ],
+            "right_rgba": [
+              43,
+              234,
+              80,
+              255
+            ],
+            "left_rgba": [
+              51,
+              142,
+              203,
+              255
+            ]
+          },
+          {
+            "frame": 17,
+            "w": 792,
+            "h": 506,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              128,
+              128,
+              94,
+              255
+            ],
+            "top_rgba": [
+              209,
+              71,
+              43,
+              255
+            ],
+            "right_rgba": [
+              43,
+              232,
+              83,
+              255
+            ],
+            "left_rgba": [
+              52,
+              139,
+              207,
+              255
+            ]
+          },
+          {
+            "frame": 25,
+            "w": 792,
+            "h": 506,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              128,
+              127,
+              96,
+              255
+            ],
+            "top_rgba": [
+              209,
+              69,
+              45,
+              255
+            ],
+            "right_rgba": [
+              43,
+              230,
+              85,
+              255
+            ],
+            "left_rgba": [
+              52,
+              138,
+              209,
+              255
+            ]
+          },
+          {
+            "frame": 100,
+            "w": 792,
+            "h": 506,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              129,
+              113,
+              115,
+              255
+            ],
+            "top_rgba": [
+              210,
+              55,
+              64,
+              255
+            ],
+            "right_rgba": [
+              44,
+              216,
+              104,
+              255
+            ],
+            "left_rgba": [
+              53,
+              124,
+              228,
+              255
+            ]
+          },
+          {
+            "frame": 200,
+            "w": 792,
+            "h": 506,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              129,
+              116,
+              110,
+              255
+            ],
+            "top_rgba": [
+              210,
+              59,
+              59,
+              255
+            ],
+            "right_rgba": [
+              44,
+              220,
+              99,
+              255
+            ],
+            "left_rgba": [
+              53,
+              127,
+              223,
+              255
+            ]
+          },
+          {
+            "frame": 300,
+            "w": 792,
+            "h": 506,
+            "corner_rgba": [
+              3,
+              8,
+              31,
+              255
+            ],
+            "center_rgba": [
+              129,
+              120,
+              105,
+              255
+            ],
+            "top_rgba": [
+              210,
+              63,
+              54,
+              255
+            ],
+            "right_rgba": [
+              44,
+              223,
+              94,
+              255
+            ],
+            "left_rgba": [
+              52,
+              131,
+              218,
+              255
+            ]
+          }
+        ]
+      },
+      "pixel_comparison": "Replay matches published W6-2 frame 1 and 300 controls and all clear corners. Fresh non-PGO pair: 139/140 identical channels, only frame 300 top green 62 -> 63. Not bit identical."
+    },
+    "PGO": {
+      "path": "target/w64/dx11_window_probe.pgo",
+      "header": [
+        "AOTX_PGO_V1",
+        "module_sha256=4f59f90d38b17b35443f81e612f152ce5fa159d620a0b51d042ae39f68aa4fa4",
+        "image_base=1073741824"
+      ],
+      "rows": 57,
+      "sha256_both_collections": "664be623d6a9187dec1a09115930db7ddbf361ead6adc4d0a18348f185be9203",
+      "sha256_both_aot": "758a20234470f274de6dac8cfd51b49bb165bc83248f8ece453288bc5db9a0e8",
+      "verify": {
+        "status": "PASS",
+        "functions": 31,
+        "code_bytes": 32768,
+        "safepoints": 290,
+        "states": 1,
+        "flags": 7,
+        "unwind": 1,
+        "format_variant": "v1.1",
+        "fn_dir_bytes": 992,
+        "safepoint_pool_size": 1636,
+        "loc_pool_size": 67,
+        "flags_pool_size": 20,
+        "unwind_pool_size": 7,
+        "metadata_bytes": 2722,
+        "entry_flags_counts": {
+          "has_guest_pdata": 4,
+          "rev_thunk_entry": 1
+        }
+      },
+      "original_entries": 5,
+      "added_rvas": [
+        5108,
+        5136,
+        5158,
+        5215,
+        5239,
+        5352,
+        5533,
+        5588,
+        5615,
+        5635,
+        5689,
+        5706,
+        5729,
+        5752,
+        5769,
+        5791,
+        5795,
+        5801,
+        5808,
+        5814,
+        5836,
+        5847,
+        5869,
+        6017,
+        7065,
+        7081
+      ],
+      "fn1_original_rva": 4112,
+      "hot_policy": "Stage 1 returns following decoded indirect CALL with >=8 hits. Resume via guest continuation; Wine EC resolves dynamic destinations. Compact v1.1.",
+      "first_trial": "Per-hit JSON writes cost 24.019 ms p50 in first trial; final code coalesces intermediate telemetry with unconditional process-exit snapshot."
+    },
+    "G2": {
+      "x18_w18": 0,
+      "emutls_get_address": 0,
+      "LOAD": "0x4000",
+      "GNU_STACK": "RW",
+      "abi_sizes": [
+        "AotHeaderV1=0x100",
+        "FnDirEntryV1=0x20",
+        "ThreadContext=0x340"
+      ],
+      "scan_count": 24,
+      "pgo_arm64_words": 8192
+    },
+    "G3": {
+      "matched_W6_3b_references": 12,
+      "sha256": {
+        "cli_version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+        "cli_abi_check": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+        "cli_inspect": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1",
+        "w4_1_jit_dump": "d0463b6d5677fd1133de03f0241b6a1e8dc0c89add67a97ddd4590efeaabd186",
+        "w6_3b_fex_bundle": "2155947ce319be41ea394750045412d1494e853643141f4bcefb718f58339334",
+        "w6_3b_golden_x64": "d0853643c00a128aa03ca3fe25463aede6c5594f0464b983f35372dba42c550e",
+        "w4_2_jit": "94852a3331d2efa7553d5c01ee852ce2f56c9b916baa95d70fff5e49abf8c83e",
+        "d3d11_probe": "23566b1b38e9f9017a8cfd1f997a5184206bae01ceb61ec306f2943337540719",
+        "hodll64_probe": "8b5b1bf3eb29073049033c69cf2afa5b87b37a76cd576681f13b22b2fc65b950",
+        "dx11_window_probe": "3eb85503c8ca8ef4cc7fe81b7dcc84b9a7f697e77c95b2e5cf50c2dd6c489021",
+        "w6_3a_isa_probe": "779dce616cf4aa3d5c19541ba6b49e2fc3c826c7d9933a3044ee2713e604e228",
+        "w6_3b_fuzz_aot": "ef3e4e533b5a30a2c6923290549ec5c35171a827d3886f5113242a26148ce476",
+        "w6_3b_fex_aot_external": "7bfe1e79517735d2b5425162e4e10c27672a70bec5c60a72120b1a8d9e3e53a6",
+        "w4_1_probe": "cf2ea845187faf23509631319297e2d13530889a662e03f5ab2ae521d23b905c"
+      },
+      "checkpoint_comparison": "Before CPUID correction only: git archive HEAD and cargo build --offline --locked --bin recomp-cli: 12 local PEs x (inspect --all, compile defaults, compact, compact+preserve, flagm+flagm2+compact+preserve, no-thunk). stdout, stderr, status and output bytes identical in all 72 pairs.",
+      "local_W4_1_note": "Existing target/w41/w4_1_probe.aot not overwritten. New temporary rebuild includes three CPUID sites. Frozen W4 references are JIT hashes, not this PE rebuild.",
+      "cpuid_rebuilds": {
+        "w4_1_probe": {
+          "before": "34cc5de18b6236e60ef3783ed91034c4c8985da08e7a57ea38209943d19f5e18",
+          "after": "cf2ea845187faf23509631319297e2d13530889a662e03f5ab2ae521d23b905c",
+          "only_movk_immediates_changed": 3
+        },
+        "w6_3a_isa_probe": {
+          "before": "f51297d0a80cf715d6f64b5e2852e2d663f423719d584371ee0f1ecd1148e728",
+          "after": "779dce616cf4aa3d5c19541ba6b49e2fc3c826c7d9933a3044ee2713e604e228",
+          "only_movk_immediates_changed": 8
+        }
+      }
+    },
+    "gates": {
+      "G0": "PASS",
+      "G1": "PASS",
+      "G2": "PASS",
+      "G3": "PASS",
+      "G4": "PASS",
+      "G5": "PASS",
+      "G6": "PASS",
+      "G7": "PASS",
+      "G8": "PASS",
+      "G9": "PASS"
+    },
+    "w6_4_cpuid_no_unimpl_bits_ok": true,
+    "w6_4_hodll64_df_preserved_ok": true,
+    "local_recheck": {
+      "scope": "Offline follow-up. Prior device, Wine, benchmark and non-requested sanitizer results above/below are historical, not rerun. Commands appended below.",
+      "CPUID": "Leaf 1 ECX bcd81201 -> 9c981201: F16C[29] and MOVBE[22] clear. Legacy 80200201 already clear. guest-ir decodes only. W6-3a host oracle and both AOT byte comparisons passed.",
+      "DF": "Per-thread sidecar on attach, preserved on callback. ADD with alternating DF=0/1 via HODLL64 and W6-2 arena passed on interpreter. Actual Stage 1B emitter using attached engine: before 0 pairs, after 1 pair LDR w16,[x28,#0x64]; ORR w19,w19,w16,LSL #10. Host dump uses temporary portable cache flush shim; no native AArch64 execution. ARM64 harness requires warm jit_hits for both DF values.",
+      "G3": "Three CLI and d3d11/hodll64/dx11_window unchanged. 8 PE pairs compiled twice and verify-map passed. W4-1 saved dump and W4-2 deterministic stream (MOV/RET, RET, patched MOV/RET, 64 bytes re-emitted and compared with prior dump prefix) match W6-3b.",
+      "G2": "24 files including rebuilt W52b, W62, W63a, extracted AOT and DF block; x18/w18=0, __emutls_get_address=0."
+    },
+    "closure": {
+      "scope": "Post-audit verification on the same HEAD, diff and untracked snapshot. Earlier implementation and local_recheck runs are historical. Temporary files under <repo>/target/w6-closure.fTcy3f are not deliverables.",
+      "gates": "G0-G9 PASS. Independent audit inputs separated for G0; original W6-4 audit passed to G9. No manifest, code, scope or gate edits.",
+      "host": "104 tests passed, 8 workspace packages, no external dependencies. 11 sanitizer runs passed.",
+      "RMX5051": "W4-1/2, W5-1/2b, W6-2 and W6-3a/b PASS. SMC 1/2/4, negative probes, alternating DF with AArch64 jit_hits assertions in stage1_df. FEX 1566 passed, 743 out of scope.",
+      "Wine_DXVK": "Collect and replay 300 measured frames each, resize OK, W^X counts zero, 7 clear corners each, replay frames 1/300 match W6-2 controls. 43 -> 4671 AOT hits, 229068 -> 9724 Stage 1 steps. New profile compiled twice, identical to saved AOT, map v1.1 31 functions / 290 safepoints. Cleanup confirmed.",
+      "G2": "16 scans including both PGO code sections; 9 ELF checks passed.",
+      "G3": "14/14 W6-4 hashes match. 12/13 W6-3b hashes match, plus the recorded post-CPUID ISA digest."
+    }
+  },
+  "skips": [
+    "FEX 743 out of scope. Host sanitizer builds verify the FEX index, not fixed-address execution. Live RMX5051 executed 1566."
+  ],
+  "hypotheses_and_limitations": [
+    "No sustained FPS improvement established: 300 measured frames per run. p99 and average higher vs W6-2 despite fewer Stage 1 steps. DVFS and scheduling may affect measured scaling.",
+    "PGO covers the first validated image only, 8192 buckets, at most 32 probes per event; saturated tables can drop samples. No profile on abrupt kill.",
+    "Leaf policy: zero/one fixed allocation and up to two aligned qword slots, write-through. No attempt to promote arbitrary spills. Measurements are for the fixture, not the DX11 executable.",
+    "AArch64-only fast execution is exercised live; host sanitizers test host paths.",
+    "Closure: live pixel streams not byte-identical (sample 16 vs 17, one channel by 1 at each of frames 25, 200, 300). Wine bootstrap logged syswow64/rundll32 c0000135 and DXVK logged sparse memory type mask 0x0; both DX11 probes exited 0. No claim of FPS improvement."
+  ]
+}

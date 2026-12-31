@@ -1,0 +1,7 @@
+[package]
+name = "guest-ir"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+abi-defs.workspace = true

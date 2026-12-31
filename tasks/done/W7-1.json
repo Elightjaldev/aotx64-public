@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "task_id": "W7-1",
+  "phase": "W7",
+  "mode": "implement",
+  "title": "FEAT_LRCPC2 TSO, dynamic CPU topology/ADPF, HWCAP/16-KiB compatibility, opt-in --fast-fp, and W6-4-N1/N2 closure",
+  "objective": "Close W6-4-N1 and W6-4-N2, add opt-in ARMv8.4-A FEAT_LRCPC2 TSO lowering with litmus and paired throughput verification, add dynamic CPU topology pinning and dlopen-only Android ADPF hooks (off by default), add AT_HWCAP/AT_HWCAP2 sidecar compatibility gating and 16-KiB host page audit, and add opt-in --fast-fp lowering with strict FPCR save/restore.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "crates/guest-ir/src/decode.rs",
+      "crates/guest-ir/src/flags.rs",
+      "crates/guest-ir/src/ir.rs",
+      "crates/guest-ir/src/lib.rs",
+      "crates/guest-ir/src/memory.rs",
+      "crates/guest-ir/src/sse.rs",
+      "crates/guest-ir/src/vex.rs",
+      "crates/aot-compiler/src/aot_format.rs",
+      "crates/aot-compiler/src/arm64_enc.rs",
+      "crates/aot-compiler/src/hwcap_meta.rs",
+      "crates/aot-compiler/src/lib.rs",
+      "crates/aot-compiler/src/lower.rs",
+      "crates/aot-compiler/src/memory.rs",
+      "crates/aot-compiler/src/pe_compile.rs",
+      "crates/aot-compiler/src/sse.rs",
+      "crates/aot-compiler/src/vex.rs",
+      "crates/cli/src/main.rs",
+      "crates/runtime-core/native/build_w6_2_runner.sh",
+      "crates/runtime-core/native/build_w7_1_runner.sh",
+      "crates/runtime-core/native/w4_2_vmem.c",
+      "crates/runtime-core/native/w5_2_hodll64.c",
+      "crates/runtime-core/native/w6_2_runner.c",
+      "crates/runtime-core/native/w6_2_unixlib.c",
+      "crates/runtime-core/native/w7_1_fp_bench_src.c",
+      "crates/runtime-core/native/w7_1_platform.c",
+      "crates/runtime-core/native/w7_1_platform.h",
+      "crates/runtime-core/native/w7_1_runner.c",
+      "crates/runtime-core/native/w7_1_tso_probe_src.c",
+      "tasks/active/W7-1.json",
+      "tasks/reports/W7-1.result.json",
+      "tasks/reports/W7-1.gates.json"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "docs/**",
+      "AGENTS.md",
+      "Cargo.toml",
+      "Cargo.lock",
+      "**/Cargo.toml",
+      "**/Cargo.lock",
+      "scripts/gates/**",
+      "tests/**",
+      "crates/abi-defs/**",
+      "tasks/done/**",
+      "tasks/reports/W5*",
+      "tasks/reports/W6*",
+      "crates/runtime-core/native/w4_1_*",
+      "crates/runtime-core/native/w4_2_runner.c",
+      "crates/runtime-core/native/w5_1_*",
+      "crates/runtime-core/native/w5_2_hodll64_harness.c",
+      "crates/runtime-core/native/w6_3*"
+    ],
+    "allow_new_deps": false,
+    "max_diff_lines": 5000
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "0a7158a2946650dbb8fdec4e640e5ae9b72da73f",
+    "Local W62 Wine/DXVK staging, W63 FEX corpus, Android NDK 26.3.11579264, and RMX5051; 100% offline."
+  ],
+  "deliverables": [
+    "W6-4-N1 PGO teardown quiesce with TSan test and W6-4-N2 exact forward CFG continuation decoder",
+    "Opt-in --tso-mode off|barrier|lrcpc2 with FEAT_LRCPC2 encodings, litmus suite and paired throughput benchmark",
+    "Dynamic CPU topology pinning, dlopen-only Android ADPF wrapper, AT_HWCAP/AT_HWCAP2 sidecar gate and 16-KiB page compatibility audit",
+    "Opt-in --fast-fp lowering with strict FPCR save/restore and paired FP benchmark",
+    "Verified W7-1 result and gates reports"
+  ],
+  "acceptance_gates": [
+    "cargo fmt --all -- --check and cargo test --workspace --offline --locked with zero external dependencies",
+    "Host ASan+UBSan+LSan and TSan across W7-1 and W4-2/W5-1/W5-2b/W6-2/W6-3a/W6-3b regressions",
+    "Live RMX5051 W7-1 litmus/bench/platform suite, paired Wine/DXVK dx11_window_probe run, and W4-1/W4-2/W6-3a/W6-3b regressions with full cleanup",
+    "G2 --require-scan across all ARM64 objects/binaries/emitted AOT checks and ELF invariants (0 x18, 0 emutls, LOAD 0x4000, GNU_STACK RW, 0 new DT_NEEDED)",
+    "G3 determinism preserving all historical digests and 2-run matching of all 5 new W7-1 AOT outputs + verify-map v1.1",
+    "G0-G8 PASS with diff_lines <= 5000; G9 SKIP pending_independent_audit"
+  ],
+  "handoff": "Leave W7-1 uncommitted at HEAD 0a7158a for independent G9 audit.",
+  "rollback_policy": "Revert W7-1 working tree edits and untracked files relative to HEAD 0a7158a."
+}

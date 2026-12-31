@@ -1,0 +1,165 @@
+{
+  "task_id": "W4-2",
+  "mode": "implement",
+  "base_commit": "3c739ace628bf07c70798c68cfd771813832a24a",
+  "status": "completed_with_skips",
+  "facts": {
+    "w4_1_commit": {
+      "hash": "3c739ace628bf07c70798c68cfd771813832a24a",
+      "subject": "W4-1: add Stage 1 x86-64 interpreter, memfd dual-map Baseline JIT and mid-function resume",
+      "files_committed": 9,
+      "git_remote_v": ""
+    },
+    "created_files": [
+      "crates/runtime-core/native/w4_2_vmem.h",
+      "crates/runtime-core/native/w4_2_vmem.c",
+      "crates/runtime-core/native/w4_2_mt.h",
+      "crates/runtime-core/native/w4_2_mt.c",
+      "crates/runtime-core/native/w4_2_runner.c",
+      "crates/runtime-core/native/build_w4_2_runner.sh",
+      "tasks/active/W4-2.json",
+      "tasks/reports/W4-2.gates.json",
+      "tasks/reports/W4-2.result.json"
+    ],
+    "audit_fixes_applied": {
+      "W4-2-F1": "Removed _Thread_local (emutls) from w4_2_mt.c; replaced with lock-free atomic g_tls_slots[AOTX_MT_MAX_THREADS] keyed by inline aarch64 svc #0 (__NR_gettid) / host syscall(SYS_gettid) with acquire/release ordering and safe chaining to previous sigaction for unregistered threads. Verified via llvm-objdump + readelf in build_w4_2_runner.sh: w4_2_mt_sig_handler [0x598..0x718) has 0 calls to __emutls_get_address, pthread_*, malloc, free, realloc, calloc, or printf.",
+      "W4-2-F2": "Added strict 4 KiB aotx_vmem_check_exec_span + rw_alias-backed check_exec_byte_vmem/measure_block_bytes_vmem, scoped rw_alias fetch in w4_2_mt_guarded_interp_step, scoped rw_alias JIT compile for RIP-independent RX blocks under PROT_NONE granules (never lowering PROT_NONE or creating RWX), hardware ESR/REG_ERR last_fault_is_write separation for write vs read faults (8A/8B vs 88/89/AA), and updated vmem16k_mixed_subpages_ok to test primary interp, JIT compile, SMC patch, and recompile while GUARD/NOACCESS hold granule 0 at PROT_NONE.",
+      "W4-2-F3": "Added full fail-path rollback in aotx_mt_thread_init (unregisters TLS slot, destroys jit_cache, restores sigaltstack(&old_altstack, NULL)) and added aotx_vmem_destroy(&vm) on init error in mt_veh_stress_worker.",
+      "W4-2-F4": "Added overflow-safe [addr, addr+8) bounds check against vm->total_bytes and full cross-subpage validation via atomic vm->lock-protected aotx_vmem_checked_read/write inside aotx_mt_guarded_access; acquired vm->lock in aotx_vmem_granule_posix_prot.",
+      "W4-2-F5": "Added two-epoch in_flight[2] quiescent drain with drain_lock in aotx_mt_veh_registry so aotx_mt_veh_remove waits for all pre-removal dispatches to finish before returning (safe immediate free(user) verified under host ASan/TSan and RMX5051), while skipping self-drain on self-removal inside a VEH callback to prevent deadlock.",
+      "W4-2-F6": "Guarded aotx_smc_run against triggering whole-arena eviction inside aotx_s1_jit_compile_block when active_jit_depth > 0 (sets pending_epoch_reset and falls back to interpreter until depth 0 even when force_reset_on_smc == 0); cleared smc->slot_ranges in immediate-reset branch.",
+      "W4-2-F7": "Fixed 0x88 /r without REX for reg 4..7 (AH/CH/DH/BH = (spill_gpr[reg-4] >> 8) & 0xFF) in w4_2_mt_guarded_interp_step and aligned measure_block_bytes_vmem termination rules with w4_1_jit.c (41 90, mem-RMW ALU, FF /2..7, 81/83/C1/0F B6/B7)."
+    },
+    "architecture_implemented": {
+      "vmem_4k_over_16k": "memfd-backed 16 KiB-aligned guest_base + private MAP_SHARED rw_alias; OS mprotect per 16 KiB granule strictly W^X (PROT_NONE if any subpage GUARD/NOACCESS, PROT_READ if any R/RX/HAS_JIT_CODE, PROT_READ|PROT_WRITE only if all 4 subpages purely RW); atomic vm->lock-protected 4 KiB subpage read/write/exec checks over rw_alias handle GUARD one-shot (0x80000001), NOACCESS (0xC0000005), full [addr, addr+len) cross-subpage validation, primary interp/JIT/SMC under PROT_NONE without RWX, and reject PAGE_EXECUTE_READWRITE / PAGE_EXECUTE_WRITECOPY with -EACCES",
+      "smc_write_tracking": "Tracks exact [guest_start, guest_end) per Stage 1B JIT slot aligned with w4_1_jit.c termination rules; marks covered 4 KiB subpages HAS_JIT_CODE -> write-tracked PROT_READ; hardware SIGSEGV trap on guest Stage 1A MOV/REP STOSB stores (with ESR/REG_ERR write discrimination and AH/CH/DH/BH support) + explicit aotx_smc_patch_guest_code update memory via rw_alias, bump smc_epoch & ctx->smc_epoch, invalidate overlapping single-page and cross-page JIT slots, defer whole-arena epoch resets while active_jit_depth > 0, and promote subpages with >= 4 SMC rewrites to CODE_THRASH (interpret_only)",
+      "mt_tls_veh_isolation": "Lock-free atomic g_tls_slots[64] indexed by inline aarch64 __NR_gettid / host SYS_gettid (zero emutls/malloc/locks in SIGSEGV handler) holding isolated ThreadContext, guest_stack, host_tramp_stack, sigaltstack, fault_snap, rev_stack, Stage 1 engine/JIT memfd, and SMC tracker with full error-path rollback; global VEH registry protected by pthread_rwlock_t + snapshot invocation + two-epoch in_flight drain on remove"
+    },
+    "rmx5051_w4_2_live": {
+      "device": "RMX5051 (ANDROID_SERIAL=<device-serial>)",
+      "exit_code": 0,
+      "json": {
+        "smc_self_patch_ok": true,
+        "smc_cross_page_ok": true,
+        "smc_deferred_reset_ok": true,
+        "smc_thrash_interpret_only_ok": true,
+        "vmem16k_mixed_subpages_ok": true,
+        "vmem16k_vprotect_wx_ok": true,
+        "mt_tls_isolation_ok": true,
+        "mt_veh_concurrent_add_remove_ok": true,
+        "jit_smc_deterministic_ok": true,
+        "all_threads_exit_ok": true,
+        "per_thread_jit_ok": true,
+        "f1_no_emutls_signal_ok": true,
+        "f2_mixed_prot_none_compile_ok": true,
+        "f3_init_rollback_ok": true,
+        "f4_cross_subpage_bounds_ok": true,
+        "f5_veh_drain_ok": true,
+        "f6_depth_eviction_ok": true,
+        "f7_ah_bh_store_ok": true,
+        "host_granule": 16384,
+        "os_page_size": 4096,
+        "smc_epoch": 11,
+        "smc_hw_write_traps": 2,
+        "recompiles": 7,
+        "invalidations": 13,
+        "cross_page_invalidations": 3,
+        "deferred_resets": 1,
+        "thrash_pages": 1,
+        "thrash_interp_runs": 20,
+        "evictions": 1,
+        "rwx_requests_rejected": 2,
+        "guard_traps": 1,
+        "mixed_rw_emulated_ops": 6,
+        "threads": 4,
+        "thread_cookie_mismatches": 0,
+        "veh_total_adds": 401,
+        "veh_total_removes": 400,
+        "veh_total_dispatches": 400,
+        "jit_dump_bytes": 400,
+        "jit_sha256_run1": "94852a3331d2efa7553d5c01ee852ce2f56c9b916baa95d70fff5e49abf8c83e",
+        "jit_sha256_run2": "94852a3331d2efa7553d5c01ee852ce2f56c9b916baa95d70fff5e49abf8c83e",
+        "rwxp_count": 0
+      },
+      "device_tmp_leftover_count": 0
+    },
+    "g2_abi_scan": {
+      "w4_2_vmem_o_instructions": 2663,
+      "w4_2_mt_o_instructions": 1476,
+      "w4_2_runner_o_instructions": 4886,
+      "w4_2_runner_instructions": 16540,
+      "w4_2_jit_emitted_check_o_instructions": 100,
+      "w4_2_sig_handler_emutls_or_lock_calls": 0,
+      "wx_source_files_scanned": 89,
+      "x18_violations": 0
+    },
+    "host_sanitizers": {
+      "asan_ubsan": {
+        "command": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-asan",
+        "exit_code": 0,
+        "result": "PASS host W4-2 MT+VMEM test (adds=801 removes=800 dispatches=800 rwxp=0; incl. F3 rollback, F4 cross-subpage, F5 VEH remove+free(user) drain)"
+      },
+      "tsan": {
+        "command": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-tsan",
+        "exit_code": 0,
+        "result": "PASS host W4-2 MT+VMEM test (adds=801 removes=800 dispatches=800 rwxp=0, 0 data races; incl. F5 concurrent VEH remove+free(user) drain)"
+      }
+    },
+    "cli_sha256_unchanged": {
+      "version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+      "abi_check": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+      "inspect_synthetic_minimal_x64": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1"
+    }
+  },
+  "commands": [
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w4_2_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --jit-emitted target/w42/jit_dump.bin && bash scripts/gates/g2_abi_audit.sh --require-scan --scan target/native-arm64/w4_2_vmem.o --scan target/native-arm64/w4_2_mt.o --scan target/native-arm64/w4_2_runner.o --scan target/native-arm64/w4_2_runner --scan target/native-arm64/w4_2_jit_emitted_check.o",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash scripts/gates/run_all.sh tasks/active/W4-2.json --report tasks/reports/W4-2.gates.json",
+      "exit_code": 1,
+      "note": "G0..G8 PASS; G9 FAIL expected until independent re-audit replaces prior BLOCK report tasks/reports/W4-2.audit.json"
+    }
+  ],
+  "skips": [
+    {
+      "gate": "G9",
+      "status": "SKIP",
+      "reason": "pending_re_audit (prior tasks/reports/W4-2.audit.json holds BLOCK verdict and must be overwritten only by independent read_only_audit agent)"
+    },
+    {
+      "gate": "physical_16k_kernel_verification",
+      "status": "SKIP",
+      "reason": "device_page_size_4096 (RMX5051 reports sysconf(_SC_PAGESIZE)==4096; INV-7 verified under emulated 16 KiB host_granule=16384)"
+    },
+    {
+      "gate": "wine_arm64ec_runtime",
+      "status": "SKIP",
+      "reason": "wine_arm64ec_not_installed (deferred to W5)"
+    }
+  ],
+  "hypotheses_and_limitations": [
+    "W4-2-F8 (deferred to W5): smc_epoch is a per-thread non-atomic uint64_t inside struct aotx_smc_tracker, and Test 7 (mt_iso_worker) gives each pthread its own private aotx_vmem_arena, jit_cache, and smc_tracker. Cross-thread shared-code smc_epoch synchronization (atomic global epoch + IPI/quiescent JIT shootdown across threads sharing one guest code address space) is deferred to W5.",
+    "RMX5051 runs a 4 KiB OS kernel page size, so INV-7 4 KiB-over-16 KiB subpage enforcement is exercised in emulated 16 KiB host_granule=16384 mode; verification on a physical 16 KiB Android kernel remains SKIP (device_page_size_4096) until hardware/emulator with 16 KiB pages is attached.",
+    "Hardware-trapped Stage 1A guest memory emulation in w4_2_mt_guarded_interp_step currently handles MOV [mem], r8/r32/r64 (88/89 incl. AH/CH/DH/BH), MOV r8/r32/r64, [mem] (8A/8B), and STOSB/REP STOSB (AA/F3 AA); additional guest load/store opcodes touching PROT_NONE or write-tracked code pages will be added as needed in W5.",
+    "Under a PROT_NONE 16 KiB granule, RIP-independent RET-terminated RX blocks compile directly into Stage 1B JIT via scoped rw_alias without touching guest_base protections; RIP-dependent blocks in PROT_NONE granules execute safely via the scoped alias interpreter.",
+    "Full acceptance cannot be claimed until independent read_only_audit re-runs and passes G9."
+  ]
+}

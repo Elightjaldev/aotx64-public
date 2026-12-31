@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "task_id": "W0-2",
+  "phase": "W0",
+  "mode": "implement",
+  "title": "Автоматические гейты G0–G3",
+  "objective": "Проверять область изменений, сборку, ABI и детерминизм одним локальным запуском без внешних зависимостей.",
+  "frozen_contracts": ["spec/invariants.md", "spec/abi_v1.md", "spec/aotmap_v1.md", "spec/json_task.schema.json"],
+  "scope": {
+    "allowed_paths": ["scripts/gates/**", "tasks/active/W0-2.json", "tasks/reports/W0-2.result.json"],
+    "forbidden_paths": ["spec/**", "crates/**", "Cargo.toml", "Cargo.lock", "AGENTS.md", "docs/**"],
+    "max_diff_lines": 1200,
+    "allow_new_deps": false
+  },
+  "invariants_required": ["INV-1", "INV-5", "INV-8"],
+  "inputs": ["Локальный HEAD W0-1", "ТЗ W0-2: явное разрешение создать scripts/gates/** в режиме implement"],
+  "deliverables": ["scripts/gates/g0_scope_guard.py", "scripts/gates/g1_build_lint.sh", "scripts/gates/g2_abi_audit.sh", "scripts/gates/g3_determinism.sh", "scripts/gates/run_all.sh", "tasks/active/W0-2.json", "tasks/reports/W0-2.result.json"],
+  "acceptance_gates": ["run_all.sh: G0–G3", "G0: отрицательные проверки allowed_paths и forbidden_paths", "G2 --self-test", "py_compile и bash -n", "git status --short"],
+  "handoff": "Сохранить сводку оркестратора в result.json, явно указать причины SKIP. Не коммитить W0-2 без подтверждения.",
+  "rollback_policy": "Удалить только новые файлы W0-2 после проверки отсутствия последующих изменений. Не менять базовый коммит."
+}

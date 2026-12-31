@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "task_id": "W2-1",
+  "phase": "W2",
+  "mode": "implement",
+  "title": "Файловый AOT, verify-map и диспетчер ARM64",
+  "objective": "PE32+ в детерминированный .aot со встроенной картой, RX-запуск на RMX5051. Пулы — локальный кодек W2-1 поверх схемы v1, не изменение спецификации.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "Cargo.lock",
+      "crates/aot-compiler/Cargo.toml",
+      "crates/aot-compiler/src/**",
+      "crates/aot-compiler/tests/**",
+      "crates/cli/Cargo.toml",
+      "crates/cli/src/**",
+      "crates/cli/tests/**",
+      "crates/guest-ir/src/**",
+      "crates/pe-parser/src/**",
+      "crates/runtime-core/native/w2_1_aot_loader.c",
+      "crates/runtime-core/native/w2_1_trampoline.S",
+      "crates/runtime-core/native/build_w2_1_loader.sh",
+      "tasks/active/W2-1.json",
+      "tasks/reports/W2-1.gates.json",
+      "tasks/reports/W2-1.result.json"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "Cargo.toml",
+      "AGENTS.md",
+      "docs/**",
+      "scripts/gates/**",
+      "tests/golden/**",
+      "tests/mre/**",
+      "tests/fixtures/pe/synthetic_minimal_x64.exe",
+      "tests/fixtures/pe/truncated_dos.exe",
+      "crates/abi-defs/**",
+      "crates/thunk-abi/**",
+      "crates/runtime-core/native/rt_*",
+      "crates/runtime-core/native/build_native.sh",
+      "crates/runtime-core/native/w1_*",
+      "crates/runtime-core/native/build_w1*"
+    ],
+    "max_diff_lines": 5500,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "W2-0",
+    "PE32+",
+    "NDK, Clang, LLD и RMX5051"
+  ],
+  "deliverables": [
+    "compile и verify-map",
+    "Нативный загрузчик, L1 и трамплины",
+    "Тесты и отчёты W2-1"
+  ],
+  "acceptance_gates": [
+    "G0–G8 PASS, G9 pending_independent_audit без аудита",
+    "G2 explicit ARM64 scan, G3 .aot, G5 unchanged hashes",
+    "cargo test --workspace и 5000 мутаций",
+    "Живые вызовы, L1, deopt и W^X на RMX5051",
+    "0 внешних пакетов, 0 path-атрибутов"
+  ],
+  "handoff": "Оставить W2-1 без коммита для ревью.",
+  "rollback_policy": "Отменять только правки W2-1 после проверки последующих правок."
+}

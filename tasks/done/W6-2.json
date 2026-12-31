@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "task_id": "W6-2",
+  "phase": "W6",
+  "mode": "implement",
+  "title": "W6-2: внешний Bionic Wine ARM64EC + DXVK-ARM64X staging-стек и мост aotx64ec (HODLL64)",
+  "objective": "Собрать воспроизводимый внешний Bionic Wine ARM64EC + DXVK-ARM64X staging-стек вне репозитория (AOTX_W62_STAGING_DIR) без glibc-зависимостей, реализовать мост aotx64ec.dll (HODLL64) + aotx64ec.so (Wine unixlib) поверх libaotx_hodll64.so, и подтвердить end-to-end запуск dx11_window_probe.exe через Bionic Wine ARM64EC + DXVK-ARM64X на RMX5051 с нулевым W^X и соблюдением всех замороженных инвариантов INV-1..INV-8.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "crates/runtime-core/native/w6_2_staging_build.sh",
+      "crates/runtime-core/native/w6_2_unixlib.h",
+      "crates/runtime-core/native/w6_2_unixlib.c",
+      "crates/runtime-core/native/w6_2_aotx64ec_dll.c",
+      "crates/runtime-core/native/w6_2_aotx64ec.def",
+      "crates/runtime-core/native/w6_2_runner.c",
+      "crates/runtime-core/native/build_w6_2_runner.sh",
+      "tasks/active/W6-2.json",
+      "tasks/reports/W6-2.gates.json",
+      "tasks/reports/W6-2.result.json",
+      "tasks/reports/W6-2.audit.json"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "docs/**",
+      "AGENTS.md",
+      "Cargo.toml",
+      "Cargo.lock",
+      "**/Cargo.toml",
+      "**/Cargo.lock",
+      "scripts/gates/**",
+      "tests/**",
+      "crates/abi-defs/**",
+      "crates/pe-parser/**",
+      "crates/thunk-abi/**",
+      "crates/guest-ir/**",
+      "crates/aot-compiler/**",
+      "crates/cli/**",
+      "crates/runtime-core/src/**",
+      "crates/runtime-core/native/rt_*",
+      "crates/runtime-core/native/build_native.sh",
+      "crates/runtime-core/native/w1_*",
+      "crates/runtime-core/native/build_w1*",
+      "crates/runtime-core/native/w2_*",
+      "crates/runtime-core/native/build_w2*",
+      "crates/runtime-core/native/w3_*",
+      "crates/runtime-core/native/build_w3*",
+      "crates/runtime-core/native/w4_*",
+      "crates/runtime-core/native/build_w4*",
+      "crates/runtime-core/native/w5_*",
+      "crates/runtime-core/native/build_w5*",
+      "tasks/done/**",
+      "tasks/reports/W5*",
+      "tasks/reports/W6-1*"
+    ],
+    "max_diff_lines": 4500,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "8346bd114ab8970a8445e20f364d19f818ea62bb",
+    "RMX5051 (ANDROID_SERIAL=<device-serial>) и локальный NDK 26.3.11579264",
+    "Внешняя директория сборки STAGING_ROOT=${AOTX_W62_STAGING_DIR:-$HOME/aotx64_staging/w62} строго вне git-репозитория"
+  ],
+  "deliverables": [
+    "Идемпотентный скрипт crates/runtime-core/native/w6_2_staging_build.sh, собирающий вне репозитория llvm-mingw, Bionic sysroot, Bionic Wine ARM64EC, DXVK-ARM64X (d3d11.dll/dxgi.dll), MANIFEST.json и SHA256SUMS",
+    "Wine unixlib мост crates/runtime-core/native/w6_2_unixlib.{h,c} -> target/native-arm64/aotx64ec.so поверх libaotx_hodll64.so с fail-closed w5_maps.h и телеметрией",
+    "ARM64EC/HODLL64 DLL crates/runtime-core/native/w6_2_aotx64ec_dll.c + w6_2_aotx64ec.def -> target/native-arm64/aotx64ec.dll",
+    "Хостовый и целевой раннер crates/runtime-core/native/w6_2_runner.c + build_w6_2_runner.sh (--host-asan, --host-tsan, ARM64 сборка, G2 --require-scan, live RMX5051)",
+    "Отчёты tasks/reports/W6-2.result.json и tasks/reports/W6-2.gates.json"
+  ],
+  "acceptance_gates": [
+    "G0-G8 PASS, G9 SKIP (pending_independent_audit), не объявлять полную приёмку без независимого G9",
+    "Валидация staging-стека: readelf (0 libc.so.6, LOAD 0x4000, GNU_STACK RW), llvm-readobj (ARM64EC/ARM64X CHPEMetadataPointer != 0 на d3d11.dll/dxgi.dll), build_w5_2c_runner.sh --inventory -> wine/d3d11/dxgi eligible",
+    "Host ASan/UBSan/TSan: build_w6_2_runner.sh --host-asan и --host-tsan без ошибок, утечек и гонок",
+    "G2 --require-scan по aotx64ec.so, w6_2_runner и связанным .o: 0 x18/w18, 0 __emutls_get_address, LOAD 0x4000, GNU_STACK RW",
+    "RMX5051 live прогон Bionic Wine ARM64EC + DXVK-ARM64X + aotx64ec.dll/aotx64ec.so с dx11_window_probe.exe, rwxp=0, aotx_wx_count=0, чистка /data/local/tmp",
+    "git diff --check чист, git remote -v пуст, W6-2 оставлен незакоммиченным на master, 0 внешних бинарников/исходников в репозитории"
+  ],
+  "handoff": "Оставить W6-2 незакоммиченным на master до независимого read_only_audit (G9).",
+  "rollback_policy": "Удалить незакоммиченные файлы W6-2 из allowed_paths и очистить внешнюю директорию STAGING_ROOT при необходимости."
+}

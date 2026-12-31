@@ -1,0 +1,93 @@
+{
+  "task_id": "W0-3",
+  "status": "completed_with_skips",
+  "base_commit": "3227723540abf01c8b82fab2a8a594fbed357036",
+  "facts": {
+    "new_dependencies": false,
+    "git_remotes": [],
+    "parser_api": [
+      "parse_pe(&[u8]) -> Result<PeImage, PeError>",
+      "PeImage::rva_to_offset(u32, usize) -> Option<usize>",
+      "PeImage::to_json(&InspectOptions) -> String",
+      "sha256(&[u8]) -> [u8; 32]"
+    ],
+    "integration": "CLI подключает единый исходник pe-parser через #[path] без изменения замороженных Cargo.toml и Cargo.lock. Тест экранирования исполняется и в CLI, и в библиотеке.",
+    "sha256": {
+      "tests/fixtures/pe/synthetic_minimal_x64.exe": "7dd84bb137a56655d51934125e9b2ad67acb62e0ed68b798eefd32f713948b3f",
+      "tests/fixtures/pe/truncated_dos.exe": "2763413a00a58660a4b396118f06c5ec886edc7c2801c412bb26ee4365f74d09",
+      "tests/golden/pe_inspect/synthetic_minimal_x64.json": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1"
+    },
+    "schema_validation": "SKIP Draft 2020-12: jsonschema отсутствует. json.load и сверка обязательных ключей задачи и scope прошли.",
+    "gates_report": "tasks/reports/W0-3.gates.json",
+    "gate_statuses": {
+      "G0": "PASS",
+      "G1": "PASS",
+      "G2": "SKIP",
+      "G3": "PASS"
+    },
+    "checks": [
+      {
+        "command": "bash scripts/gates/run_all.sh tasks/active/W0-3.json --report tasks/reports/W0-3.gates.json",
+        "exit_code": 0,
+        "result": "G0 PASS; G1 PASS; G2 SKIP только x18, самотесты и ABI/W^X PASS; G3 PASS, SHA-256 --abi-check и --version совпадают с W0-2."
+      },
+      {
+        "command": "bash scripts/gates/g3_determinism.sh --command 'cd \"$REPO_ROOT\" && cargo run --quiet -p cli -- inspect tests/fixtures/pe/synthetic_minimal_x64.exe --all --format json > \"$ARTIFACT\"' --artifact out.json",
+        "exit_code": 0,
+        "result": "PASS",
+        "runs": 2,
+        "sha256": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1"
+      },
+      {
+        "command": "cargo test --workspace",
+        "exit_code": 0,
+        "passed": 17,
+        "failed": 0,
+        "ignored": 0,
+        "smoke_cases": 5000,
+        "smoke_panics": 0,
+        "result": "4 abi-defs, 1 cli, 1 pe-parser unit и 11 интеграционных, включая SHA-256 (пустой, abc, 56 байт), golden, цепочки unwind на 16 и 17 уровней и негативные PE."
+      },
+      {
+        "command": "grep -nRE '\\.(unwrap|expect)[[:space:]]*\\(' crates/pe-parser/src",
+        "exit_code": 1,
+        "result": "PASS: совпадений нет"
+      },
+      {
+        "command": "cargo build --locked -p cli --target aarch64-linux-android",
+        "exit_code": 0,
+        "result": "PASS: ARM64 Android API 21, NDK 26.3.11579264, линкер aarch64-linux-android21-clang; без запуска на устройстве."
+      },
+      {
+        "command": "recomp-cli inspect: default, --all и пять одиночных фильтров",
+        "exit_code": 0,
+        "result": "PASS: точное совпадение полного вывода с golden, фильтры оставляют только запрошенную группу, заголовок и SHA-256."
+      },
+      {
+        "command": "recomp-cli inspect: truncated_dos.exe, --format toml, --unknown",
+        "exit_codes": [
+          1,
+          1,
+          1
+        ],
+        "result": "PASS: ожидаемые ошибки в stderr, stdout пуст."
+      },
+      {
+        "command": "clang --target=x86_64-pc-windows-msvc -funwind-tables; lld-link; recomp-cli inspect hello_clang_x64.exe --all --format json; cmp",
+        "exit_code": 0,
+        "result": "PASS: временный PE32+ без CRT, 2 записи .pdata, импорт KERNEL32.dll!ExitProcess и экспорт answer. Два запуска побайтно идентичны."
+      },
+      {
+        "command": "llvm-readobj --coff-imports --coff-exports tests/fixtures/pe/synthetic_minimal_x64.exe",
+        "exit_code": 0,
+        "result": "PASS: ExitProcess (hint 7), ординал 42, экспортные ординалы 5–7."
+      }
+    ]
+  },
+  "skips": {
+    "MinGW CRT": "x86_64-w64-mingw32-gcc и llvm-mingw не обнаружены. Clang/LLD проверен отдельно.",
+    "G2.x18": "SKIP x18: no .o/.a/.aot in crates/runtime-core and no --scan input",
+    "G4-G9": "Отдельных скриптов пока нет, гейты заморожены. Реализована тестовая база G4/G5."
+  },
+  "hypotheses": []
+}

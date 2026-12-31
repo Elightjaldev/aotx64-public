@@ -1,0 +1,51 @@
+{
+  "task_id": "W7-2c",
+  "mode": "read_only_audit",
+  "verdict": "PASS_WITH_NOTES",
+  "full_acceptance": false,
+  "head": "4423b112199afd51bddbedf746b59b8ed3c3d90a",
+  "diff_sha256": "41eba8985ce66d88e2ba0a6d06fff594fa21f249dbd36fc6ea820c72b074b99a",
+  "untracked_sha256": "cb0307367c9e6d7041a0ca8d76c24d58f59c2d5b254d9d105e5f4a810a2d8cba",
+  "untracked_count": 8,
+  "findings": [
+    {"id":"W7-2c-N1","severity":"medium","status":"open","location":"GameLibraryStore.java:132-137; TouchOverlayView.java:529-533","summary":"Ошибка sync игнорируется. После отказа rename старая версия удаляется до повторной попытки: возможна потеря библиотеки или раскладки. Сохранять старый файл при любой ошибке."},
+    {"id":"W7-2c-N2","severity":"medium","status":"open","location":"PeIconExtractor.java:25-34,125-143","summary":"Проверены границы массива и RVA данных, но rsrcSize используется только как минимум. Смещения каталогов и записей проверяются по pe.length, не по объявленному диапазону ресурсов."},
+    {"id":"W7-2c-N3","severity":"medium","status":"open","location":"w7_2a_launcher_jni.c:342-353,566-569,1437-1445","summary":"Внешний games определяется по суффиксу. Ошибки unlink/symlink не возвращаются: drive_d_mounted может стать true без установки D:. В записи B путь и readlink совпали."},
+    {"id":"W7-2c-N4","severity":"low","status":"open","location":"MainActivity.java:230,441-462; TouchOverlayView.java:517-522; PerfHudView.java:135-140","summary":"Загрузка раскладки и CSV ограничены каноническим корнем, но список профилей, Инфо и подсчёт PGO используют File напрямую. Единообразная проверка путей не подтверждена."},
+    {"id":"W7-2c-N5","severity":"low","status":"open","location":"W7-2c.result.json:33","summary":"0 бинарных файлов верно для изменений. В HEAD Git считает бинарными два старых PE из tests/fixtures/pe: synthetic_minimal_x64.exe и truncated_dos.exe (W0-3)."},
+    {"id":"W7-2c-N6","severity":"info","status":"noted","location":"W7-2c.result.json:15,70-71; build_w7_2c_apk.sh:271-281","summary":"B: explorer.exe запущен с nulldrv, frames_presented=0. Это не проверка видимого рабочего стола. Скрипт проверяет группу Wine и непустую ссылку, а не отдельно explorer.exe и точность цели."},
+    {"id":"W7-2c-N7","severity":"info","status":"noted","location":"w7_2a_surface_bridge.c:258-264; w7_2b_audio.c:74,97-111","summary":"У немого DX11 probe только диагностические 480 PCM-кадров. 4702 callbacks и 4702 недозаполнения; непрерывное игровое аудио и фактические размеры буфера не подтверждены."}
+  ],
+  "checks": {
+    "scope": "git remote -v: пусто; git diff --check: 0; бинарных изменений 0. Оба отчёта разрешены. JSON Schema проверена по ограничениям через Python stdlib (jsonschema отсутствует).",
+    "manifest": "aapt2 dump permissions/xmltree: 0 разрешений, GameSurfaceActivity exported=false. MainActivity.java:75-86 создаёт новый Intent только для dx11_window_probe или wine_explorer. Управление через receiver требует DUMP (GameSurfaceActivity.java:420).",
+    "paths": "LauncherBridge.java:360-378,391-428; JNI:327-379,1188-1189; w7_2b_driver.c:77-91: games, cwd, drivers и aot_cache. profiles и benchmarks — Java. Ограничения N3/N4.",
+    "env": "w7_2a_launcher_jni.c:521-538,1299-1311: KEY=VAL; без учёта регистра блокируются LD_*, AOTX_*, WINEPREFIX, HODLL64, VK_ICD_FILENAMES, VK_LAYER_PATH, WINEDLLPATH, WINEDLLOVERRIDES.",
+    "hud": "PerfHudView.java:65,150-157,260-316,349: Off=GONE, statusBars/cutout, повторное использование буферов без явных аллокаций onDraw; CSV закрывается также в GameSurfaceActivity.java:124-137. Без профайлера.",
+    "input": "TouchOverlayView.java:82,100-117; GameSurfaceActivity.java:116,137,318,331,481,658-660: releaseAll при обеих сменах редактора, pause/destroy и потере поверхности; Back/Guide управляют шторкой. InGameDrawerView.java:98-122.",
+    "native": "w7_2b_upscaler.c:149-165 меняет параметры без создания swapchain. w7_2b_audio.c:97-111,154-159: Safe/Low Latency, запрос 1/2/4 burst. w7_2a_surface_bridge.c:245-256: sb_io_worker читает SHM, обновляет контекст и tail."
+  },
+  "local": {
+    "rust": "cargo fmt --all -- --check; cargo test --workspace --offline --locked; cargo metadata --offline --locked --format-version 1: rc=0, 110/110, пакетов 8 локальных, 0 внешних. ABI 0x100/0x20/0x340.",
+    "host": "Готовые target/w72c/host-*/w7_2{a,b,c}_host_test, target/w62/*/w6_2_runner --host (DX11), target/w71/*/w7_1_runner --host (TSO barrier): ASan+UBSan+LSan и TSan, все 10 rc=0, maps_scan_ok=true, W+X=0.",
+    "jvm": "bash crates/runtime-core/native/build_w7_2c_apk.sh --jvm-tests: rc=0, 36/36.",
+    "apk": "zipalign -c -P 16 4, apksigner verify --verbose (v3), aapt2 dump permissions/xmltree: rc=0. 4 собственных .so совпали с APK из 37 .so.",
+    "apk_sha256": "288a2ae32d863e7b3fe5f35f43ec56a28a608c05d3ce00cf40a5d97b33513e64",
+    "G2": "bash scripts/gates/g2_abi_audit.sh --self-test --require-scan + 26 --scan по build_w7_2c_apk.sh: rc=0. 146767 инструкций, x18/w18=0. readelf/llvm-objdump: 22 .o + 4 .so без __emutls_get_address; у 4 .so LOAD 0x4000, GNU_STACK RW, NEEDED ⊆ libc.so, libdl.so.",
+    "G3": "Два прогона G3; сверка 2 CLI + 2 DX11 + 5 TSO/FP с W7-2a.result.json: 9/9.",
+    "gates": "bash scripts/gates/g{1,3,4,5,6,8}_*.sh по отдельности: PASS, все rc=0. G7 SKIP: нужен запуск с записью на устройство. В W7-2c.gates.json G0–G8 PASS, G9 pending; три хеша совпали.",
+    "retry": "bwrap, репозиторий ro, tmpfs. Первично Cargo 101 (target/w21 ro), W7-1 оба 1 (cwd ro), G8 1 (архив скрыт tmpfs); повтор с временным target, cwd=/tmp и видимым native-arm64 соответственно успешен.",
+    "G0": {"cmd":"python3 -B scripts/gates/g0_scope_guard.py tasks/active/W7-2c.json","exit_code":0,"diff_lines":4357,"limit":5000,"acceptance_limit":4400},
+    "G9": {"cmd":"python3 -B scripts/gates/g9_audit_check.py tasks/active/W7-2c.json --audit-report tasks/reports/W7-2c.audit.json","exit_code":0}
+  },
+  "recorded_only": {
+    "source": "target/w72c/live_telemetry.json; не новый прогон RMX5051",
+    "A": {"frames_presented":52,"input_enqueued":1536,"input_received":1536,"input_dropped":0,"maps_scan_ok":true,"total_wx_count":0,"aaudio_low_latency":true,"audio_buffer_mult":1},
+    "B": {"running":true,"drive_d_mounted":true,"drive_d_symlink":"/data/data/dev.aotx64.launcher/files/games","frames_presented":0,"maps_scan_ok":true,"total_wx_count":0},
+    "relaunch_same_pid_ok": true,
+    "swapchain_delta": 0,
+    "csv_lines": 8,
+    "avc": 0
+  },
+  "limitations": ["SKIP: APK и нативные раннеры не пересобирались. G7, live A/B и очистка устройства не повторялись. Полная приёмка не заявлена."]
+}

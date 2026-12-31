@@ -1,0 +1,91 @@
+{
+  "task_id": "W3-2",
+  "title": "Table-based Windows VEH/SEH (.pdata/.xdata), RtlUnwindEx, NtContinue, W3-0-N1, and reverse-thunk boundary unwinding on RMX5051",
+  "mode": "implement",
+  "goal": "Implement the native Windows x64 VEH -> table-based SEH (.pdata/.xdata) -> RtlUnwindEx (__finally) -> NtContinue exception dispatcher on top of W3-1's aotx_fault_snapshot, closing W3-0-N1 stale-x24 safety and reverse-thunk boundary unwinding, and verify all scenarios live on RMX5051.",
+  "scope": {
+    "allowed_paths": [
+      "crates/aot-compiler/src/**",
+      "crates/aot-compiler/tests/**",
+      "crates/runtime-core/native/w3_2_seh.h",
+      "crates/runtime-core/native/w3_2_seh.c",
+      "crates/runtime-core/native/w3_2_trampoline.S",
+      "crates/runtime-core/native/w3_2_runner.c",
+      "crates/runtime-core/native/build_w3_2_runner.sh",
+      "tasks/active/W3-2.json",
+      "tasks/reports/W3-2.gates.json",
+      "tasks/reports/W3-2.result.json",
+      "tasks/reports/W3-2.audit.json"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "Cargo.toml",
+      "Cargo.lock",
+      "AGENTS.md",
+      "docs/**",
+      "scripts/gates/**",
+      "tests/golden/**",
+      "tests/mre/**",
+      "tests/fixtures/pe/synthetic_minimal_x64.exe",
+      "tests/fixtures/pe/truncated_dos.exe",
+      "crates/abi-defs/**",
+      "crates/pe-parser/**",
+      "crates/thunk-abi/**",
+      "crates/runtime-core/native/rt_*",
+      "crates/runtime-core/native/build_native.sh",
+      "crates/runtime-core/native/w1_runner.c",
+      "crates/runtime-core/native/w1_host_x64.c",
+      "crates/runtime-core/native/build_w1_runner.sh",
+      "crates/runtime-core/native/w1_2_*",
+      "crates/runtime-core/native/build_w1_2_runner.sh",
+      "crates/runtime-core/native/w1_3_*",
+      "crates/runtime-core/native/build_w1_3_runner.sh",
+      "crates/runtime-core/native/w2_1_*",
+      "crates/runtime-core/native/build_w2_1_loader.sh",
+      "crates/runtime-core/native/w2_2_*",
+      "crates/runtime-core/native/build_w2_2_runner.sh",
+      "crates/runtime-core/native/w3_1_*",
+      "crates/runtime-core/native/build_w3_1_runner.sh"
+    ],
+    "max_diff_lines": 6000,
+    "allow_new_deps": false
+  },
+  "invariants": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-7",
+    "INV-8"
+  ],
+  "acceptance_gates": [
+    "G0",
+    "G1",
+    "G2",
+    "G3",
+    "G4",
+    "G5",
+    "G6",
+    "G7",
+    "G8",
+    "G9"
+  ],
+  "acceptance_criteria": [
+    "Windows x64 CONTEXT (1232 bytes, align 16), EXCEPTION_RECORD (152 bytes), EXCEPTION_POINTERS, and DISPATCHER_CONTEXT layouts are verified via _Static_assert",
+    "VEH First/Last ordering and RemoveVectoredExceptionHandler pass live on RMX5051",
+    "EXCEPTION_CONTINUE_EXECUTION covers W3-0-F1 direct resume (PAGE_GUARD), W3-0-N1 stale-x24 recomputation/protection when handler modifies address GPR, and Rip != fault_guest_rip native-sp unwinding with sp_delta == 0 plus mid-function Stage 1 fallback",
+    "Table-based SEH (.pdata/.xdata with UNW_FLAG_EHANDLER/UHANDLER/CHAININFO, cycle detection, and depth limit 16) catches SIGSEGV, DIV_ZERO, and RaiseException, executes multi-frame RtlUnwindEx __finally handlers in inner->outer order, and restores callee-saved RBX/RBP/RDI/RSI/R12..R15/XMM6..XMM15",
+    "Unwinding across reverse-thunk boundary stops cleanly at sentinel_ret_va after running inner __finally, restoring native sp, callee-saved registers, and rev_stack.depth without jumping across native C frames",
+    "Nested exceptions (depth >= 2) and recursion cap (depth <= 8) plus unhandled exception reporting pass with rwxp_count == 0 and G2 --require-scan clean"
+  ],
+  "deliverables": [
+    "crates/runtime-core/native/w3_2_seh.h",
+    "crates/runtime-core/native/w3_2_seh.c",
+    "crates/runtime-core/native/w3_2_trampoline.S",
+    "crates/runtime-core/native/w3_2_runner.c",
+    "crates/runtime-core/native/build_w3_2_runner.sh",
+    "tasks/reports/W3-2.gates.json",
+    "tasks/reports/W3-2.result.json"
+  ]
+}

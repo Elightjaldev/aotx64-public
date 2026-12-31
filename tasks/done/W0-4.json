@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "task_id": "W0-4",
+  "phase": "W0",
+  "mode": "implement",
+  "title": "Нативный ARM64 runtime, oracle и smoke-гейты G6/G7",
+  "objective": "Подтвердить C/ASM ABI, аудит x18, W^X, обновление кода, обработку сигнала на отдельном стеке и детерминированность эталона x86-64.",
+  "frozen_contracts": ["spec/invariants.md", "spec/abi_v1.md", "spec/aotmap_v1.md", "spec/json_task.schema.json"],
+  "scope": {
+    "allowed_paths": ["crates/runtime-core/native/**", "crates/runtime-core/src/**", "crates/runtime-core/tests/**", "crates/oracle-fuzz/src/**", "crates/oracle-fuzz/tests/**", "scripts/gates/g6_oracle_selftest.sh", "scripts/gates/g7_device_smoke.sh", "tasks/active/W0-4.json", "tasks/reports/W0-4.result.json", "tasks/reports/W0-4.gates.json"],
+    "forbidden_paths": ["spec/**", "Cargo.toml", "Cargo.lock", "AGENTS.md", "docs/**", "crates/abi-defs/**", "crates/pe-parser/**", "crates/cli/**", "scripts/gates/g0_scope_guard.py", "scripts/gates/g1_build_lint.sh", "scripts/gates/g2_abi_audit.sh", "scripts/gates/g3_determinism.sh", "scripts/gates/run_all.sh"],
+    "max_diff_lines": 2600,
+    "allow_new_deps": false
+  },
+  "invariants_required": ["INV-1", "INV-2", "INV-4", "INV-5", "INV-6", "INV-7", "INV-8"],
+  "inputs": ["W0-3", "Android NDK 26.3.11579264", "ТЗ W0-4: разрешено добавить только новые гейты G6/G7 в режиме implement"],
+  "deliverables": ["crates/runtime-core/native", "crates/runtime-core/src/lib.rs", "crates/oracle-fuzz/src/lib.rs", "crates/oracle-fuzz/tests/oracle_selftest.rs", "scripts/gates/g6_oracle_selftest.sh", "scripts/gates/g7_device_smoke.sh", "tasks/reports/W0-4.result.json", "tasks/reports/W0-4.gates.json"],
+  "acceptance_gates": ["run_all.sh G0–G3", "G2 --scan: объекты и архив ARM64 без SKIP", "G6: два совпадающих прогона", "G7: NDK, G2, устройство при наличии", "Проверка синтаксиса и git diff --check"],
+  "handoff": "Оставить W0-4 незакоммиченным, сохранить фактические результаты проверок.",
+  "rollback_policy": "Удалить только артефакты и изменения W0-4 после проверки локальных правок. Не менять существующие гейты и контракты."
+}

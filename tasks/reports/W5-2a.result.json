@@ -1,0 +1,650 @@
+{
+  "task_id": "W5-2a",
+  "mode": "implement",
+  "status": "ready_for_review_pending_independent_audit",
+  "full_acceptance": false,
+  "base_commit": "bdafe662139c69dc643ee586460cbe2af0cad417",
+  "facts": {
+    "baseline": {
+      "initial_head": "48ceecf",
+      "initial_modified": 14,
+      "initial_untracked": 4,
+      "w5_1b_local_commit": "bdafe66",
+      "files_byte_identical": 18,
+      "clean_base_verified": true,
+      "w5_2a_committed": false
+    },
+    "scope": {
+      "files": [
+        "crates/runtime-core/native/w5_2_icd.h",
+        "crates/runtime-core/native/w5_2_icd.c",
+        "crates/runtime-core/native/w5_2_wsi.h",
+        "crates/runtime-core/native/w5_2_wsi.c",
+        "crates/runtime-core/native/w5_2_native_activity.c",
+        "crates/runtime-core/native/w5_2_runner.c",
+        "crates/runtime-core/native/build_w5_2a_runner.sh",
+        "tasks/active/W5-2a.json",
+        "tasks/reports/W5-2a.gates.json",
+        "tasks/reports/W5-2a.result.json"
+      ],
+      "diff_lines": 2976,
+      "max_diff_lines": 5000,
+      "allow_new_deps": false
+    },
+    "local_recon": {
+      "sdk": "~/Android/Sdk",
+      "build_tools": [
+        "34.0.0",
+        "35.0.0"
+      ],
+      "apk_tools_used": [
+        "aapt2",
+        "zipalign",
+        "apksigner",
+        "keytool"
+      ],
+      "android_jar": "platforms/android-35/android.jar",
+      "ndk": "26.3.11579264",
+      "headers": [
+        "android/native_activity.h",
+        "android/native_window.h",
+        "vulkan/vulkan.h"
+      ],
+      "shaders": "NDK glslc -O --target-env=vulkan1.0; generated word arrays in target/w52",
+      "turnip": "~/Documents/PocketNT-RMX5051/build/m0/app/src/main/jniLibs/arm64-v8a/libvulkan_freedreno.so",
+      "turnip_sha256": "06f61f5eb46dd479e03a26f33d901fa30bb503bb03d2da53572d156bb8343b26",
+      "turnip_export": "Android HAL HMI, module API 0.1, device version 0x00010000. No exported vk_icdGetInstanceProcAddr or vkGetInstanceProcAddr.",
+      "offline": true
+    },
+    "build": {
+      "flags": "--target=aarch64-linux-android21 -ffixed-x18 -Wall -Wextra -Werror -O2 -fPIC -fvisibility=hidden -std=c11 -Wl,-z,max-page-size=16384 -Wl,-z,noexecstack -Wl,-z,defs",
+      "elf": {
+        "w5_2_runner": {
+          "sha256": "fc97ba0326980b6a3ebae60823678d76785188ee7570b4c8e96247215798cc62",
+          "LOAD_alignments": [
+            "0x4000",
+            "0x4000",
+            "0x4000",
+            "0x4000"
+          ],
+          "GNU_STACK": "RW",
+          "NEEDED": [
+            "libdl.so",
+            "libc.so"
+          ]
+        },
+        "libaotx_w5_2_app.so": {
+          "sha256": "41d63ead4f3bb8320d9f37096f2757316ddd056ad0d221f9390896c92809bd83",
+          "LOAD_alignments": [
+            "0x4000",
+            "0x4000",
+            "0x4000",
+            "0x4000"
+          ],
+          "GNU_STACK": "RW",
+          "NEEDED": [
+            "libdl.so",
+            "libandroid.so",
+            "liblog.so",
+            "libc.so"
+          ]
+        }
+      },
+      "g2_explicit": {
+        "status": "PASS",
+        "instructions_scanned": {
+          "libaotx_w5_2_app.so": 4837,
+          "w5_2_icd.o": 2157,
+          "w5_2_native_activity.o": 606,
+          "w5_2_runner": 7058,
+          "w5_2_runner.o": 3183,
+          "w5_2_wsi.o": 1560
+        },
+        "x18_w18_violations": 0,
+        "wx_source_check": "PASS"
+      },
+      "apk": {
+        "path": "target/w52/w5_2a.apk",
+        "package": "org.aotx.w52a",
+        "hasCode": false,
+        "classes_dex": false,
+        "native_library": "lib/arm64-v8a/libaotx_w5_2_app.so",
+        "zipalign_16k": "PASS",
+        "apksigner_verify": "PASS"
+      }
+    },
+    "host_asan_ubsan": {
+      "result": {
+        "invalid_custom_icd_rejected": true,
+        "hwnd_table_ok": true,
+        "mock_wsi_recreate_ok": true,
+        "recreate_count": 5,
+        "mock_w5_1b_a4_ok": true,
+        "quantiles_ok": true,
+        "mock_icd_ok": true,
+        "mock_live_handles": 0
+      },
+      "exit_code": 0,
+      "sanitizer_findings": 0,
+      "leaks_detected": 0,
+      "cases": [
+        "primary and fallback dlopen/GIPA; deliberately missing instance/device dispatch and rollback",
+        "unknown, stale, duplicate and reused HWND; invalid custom path",
+        "zero alpha, INHERIT and multi-bit fallback, formats and modes empty/error on each query",
+        "two frames, three images, delayed present waits, acquire and present OUT_OF_DATE/SUBOPTIMAL and resize",
+        "W5-1b-A4: fence timeout, idle and queue-idle failures, retry, retired chain, partial framebuffer, failed submit and terminal device loss",
+        "nearest-rank quantiles: discard 30, measure 180 descending, p50=90 p99=179 avg=90.5"
+      ]
+    },
+    "ownership_policy": "Before vkCreateSwapchainKHR a wait error preserves the old chain and surface; no transfer or destruction. Creation retires oldSwapchain even on failure. After retirement destroy partial new and retired objects exactly once; retry with NULL oldSwapchain. Teardown drains the device or sole queue, treats device loss as terminal, destroys chain before surface and joins the worker before releasing ANativeWindow.",
+    "device": {
+      "model": "RMX5051",
+      "api_level": 35,
+      "kernel_page_bytes": 4096
+    },
+    "rmx5051_runner": {
+      "invalid_custom_icd_rejected": true,
+      "hwnd_table_ok": true,
+      "mock_wsi_recreate_ok": true,
+      "recreate_count": 5,
+      "mock_w5_1b_a4_ok": true,
+      "quantiles_ok": true,
+      "icd_load_ok": true,
+      "icd_error": "",
+      "validation_layers": "SKIP (validation_layer_unavailable)",
+      "aotx_vk_caps_t": {
+        "gpu_name": "Adreno (TM) 810",
+        "vendor_id": 20803,
+        "device_id": 1140916224,
+        "vk_api_version": 4206876,
+        "api": "1.3.284",
+        "driver_version": 2150760484,
+        "max_vertex_input_binding_stride": 2048,
+        "VK_KHR_surface": true,
+        "VK_KHR_android_surface": true,
+        "VK_KHR_swapchain": true,
+        "VK_ANDROID_external_memory_android_hardware_buffer": true,
+        "VK_EXT_queue_family_foreign": true,
+        "dxvk_arm64ec_v3.2.1": {
+          "api_ge_1_3": true,
+          "VK_KHR_dynamic_rendering": true,
+          "dynamicRendering": true,
+          "VK_EXT_robustness2": true,
+          "VK_EXT_extended_dynamic_state": true,
+          "VK_KHR_push_descriptor": true,
+          "VK_EXT_transform_feedback": true
+        },
+        "vkd3d_proton_v3.2": {
+          "descriptorIndexing": true,
+          "samplerMirrorClampToEdge": true,
+          "shaderDrawParameters": true,
+          "descriptorBindingSampledImageUpdateAfterBind": true,
+          "descriptorBindingStorageImageUpdateAfterBind": true,
+          "descriptorBindingUniformBufferUpdateAfterBind": true,
+          "descriptorBindingStorageBufferUpdateAfterBind": true,
+          "maxUpdateAfterBindDescriptorsInAllPools": 83886088,
+          "maxPerStageUpdateAfterBindResources": 50331648,
+          "maxDescriptorSetUpdateAfterBindSamplers": 16777216,
+          "maxDescriptorSetUpdateAfterBindSampledImages": 16777216,
+          "maxDescriptorSetUpdateAfterBindStorageImages": 16777216,
+          "maxDescriptorSetUpdateAfterBindUniformBuffers": 16777216,
+          "maxDescriptorSetUpdateAfterBindStorageBuffers": 16777216
+        }
+      },
+      "turnip_icd_probe": "PASS",
+      "turnip_entry": "HMI.vk0.GetInstanceProcAddr",
+      "turnip_caps": {
+        "gpu_name": "Turnip Adreno (TM) 810",
+        "vendor_id": 20803,
+        "device_id": 1140916224,
+        "vk_api_version": 4211058,
+        "api": "1.4.370",
+        "driver_version": 109457507,
+        "max_vertex_input_binding_stride": 2048,
+        "VK_KHR_surface": false,
+        "VK_KHR_android_surface": false,
+        "VK_KHR_swapchain": false,
+        "VK_ANDROID_external_memory_android_hardware_buffer": true,
+        "VK_EXT_queue_family_foreign": true,
+        "dxvk_arm64ec_v3.2.1": {
+          "api_ge_1_3": true,
+          "VK_KHR_dynamic_rendering": true,
+          "dynamicRendering": true,
+          "VK_EXT_robustness2": true,
+          "VK_EXT_extended_dynamic_state": true,
+          "VK_KHR_push_descriptor": true,
+          "VK_EXT_transform_feedback": true
+        },
+        "vkd3d_proton_v3.2": {
+          "descriptorIndexing": true,
+          "samplerMirrorClampToEdge": true,
+          "shaderDrawParameters": true,
+          "descriptorBindingSampledImageUpdateAfterBind": true,
+          "descriptorBindingStorageImageUpdateAfterBind": true,
+          "descriptorBindingUniformBufferUpdateAfterBind": true,
+          "descriptorBindingStorageBufferUpdateAfterBind": true,
+          "maxUpdateAfterBindDescriptorsInAllPools": 16777216,
+          "maxPerStageUpdateAfterBindResources": 16777216,
+          "maxDescriptorSetUpdateAfterBindSamplers": 16777216,
+          "maxDescriptorSetUpdateAfterBindSampledImages": 16777216,
+          "maxDescriptorSetUpdateAfterBindStorageImages": 16777216,
+          "maxDescriptorSetUpdateAfterBindUniformBuffers": 16777216,
+          "maxDescriptorSetUpdateAfterBindStorageBuffers": 16777216
+        }
+      },
+      "maps_read_ok": true,
+      "aotx_rwxp_count": 0,
+      "total_rwxp_count": 0,
+      "total_rwxs_count": 0,
+      "total_wx_count": 0,
+      "rwxp_maps_diag": "",
+      "rss_mb": 29.0
+    },
+    "rmx5051_native_activity": {
+      "anativewindow_present_ok": true,
+      "swapchain_recreate_ok": true,
+      "recreate_count": 1,
+      "forced_recreate_at_measured": 90,
+      "gpu_name": "Adreno (TM) 810",
+      "vk_result": 0,
+      "icd_error": "",
+      "surface_width": 1272,
+      "surface_height": 2800,
+      "swapchain_image_count": 5,
+      "max_frames_in_flight": 2,
+      "frame_ms_warmup_discarded": 30,
+      "measured_frames": 180,
+      "frame_ms_p50": 16.794375,
+      "frame_ms_p99": 39.019271,
+      "frame_ms_avg": 16.689793,
+      "rss_mb": 122.293,
+      "maps_read_ok": true,
+      "aotx_rwxp_count": 0,
+      "total_rwxp_count": 0,
+      "total_rwxs_count": 0,
+      "total_wx_count": 0,
+      "rwxp_maps_diag": "",
+      "teardown_ok": true
+    },
+    "screen": {
+      "screen_check": "PASS",
+      "size": [
+        1272,
+        2800
+      ],
+      "background": [
+        4,
+        11,
+        38
+      ],
+      "top": [
+        195,
+        98,
+        72
+      ],
+      "left": [
+        66,
+        210,
+        137
+      ],
+      "right": [
+        72,
+        167,
+        191
+      ]
+    },
+    "measurement": "CLOCK_MONOTONIC wall time inside each successful frame (including waits and forced recreation), not GPU timestamps. Nearest rank ceil(n*p/100), mean of successful post-warmup samples.",
+    "cleanup": {
+      "uninstalled": true,
+      "package_path_absent": true,
+      "aotx42_aotx51_aotx52_and_rt_smoke_absent": true,
+      "signing_key_removed": true
+    },
+    "regressions": {
+      "W4-2": {
+        "status": "PASS",
+        "exit_code": 0,
+        "checks_ok": 24,
+        "device_json": {
+          "smc_self_patch_ok": true,
+          "smc_cross_page_ok": true,
+          "smc_deferred_reset_ok": true,
+          "smc_thrash_interpret_only_ok": true,
+          "vmem16k_mixed_subpages_ok": true,
+          "vmem16k_vprotect_wx_ok": true,
+          "mt_tls_isolation_ok": true,
+          "mt_veh_concurrent_add_remove_ok": true,
+          "jit_smc_deterministic_ok": true,
+          "all_threads_exit_ok": true,
+          "per_thread_jit_ok": true,
+          "f1_no_emutls_signal_ok": true,
+          "f2_mixed_prot_none_compile_ok": true,
+          "f3_init_rollback_ok": true,
+          "f4_cross_subpage_bounds_ok": true,
+          "f5_veh_drain_ok": true,
+          "f6_depth_eviction_ok": true,
+          "f7_ah_bh_store_ok": true,
+          "mt_shared_smc_shootdown_ok": true,
+          "f8_cache_hit_page2_guard_ok": true,
+          "f8_full_span_compile_ok": true,
+          "f9_no_speculative_guard_clear_ok": true,
+          "f10_alias_rip_rel_ok": true,
+          "f11_arena_tail_safe_ok": true,
+          "host_granule": 16384,
+          "os_page_size": 4096,
+          "smc_epoch": 11,
+          "smc_hw_write_traps": 2,
+          "recompiles": 7,
+          "invalidations": 13,
+          "cross_page_invalidations": 3,
+          "deferred_resets": 1,
+          "thrash_pages": 1,
+          "thrash_interp_runs": 20,
+          "evictions": 1,
+          "rwx_requests_rejected": 2,
+          "guard_traps": 1,
+          "mixed_rw_emulated_ops": 6,
+          "threads": 4,
+          "thread_cookie_mismatches": 0,
+          "veh_total_adds": 401,
+          "veh_total_removes": 400,
+          "veh_total_dispatches": 400,
+          "jit_dump_bytes": 400,
+          "jit_sha256_run1": "94852a3331d2efa7553d5c01ee852ce2f56c9b916baa95d70fff5e49abf8c83e",
+          "jit_sha256_run2": "94852a3331d2efa7553d5c01ee852ce2f56c9b916baa95d70fff5e49abf8c83e",
+          "rwxp_count": 0
+        }
+      },
+      "W5-1": {
+        "status": "PASS",
+        "exit_code": 0,
+        "checks_ok": 18,
+        "device_json": {
+          "guest_exit_code": 0,
+          "stage1_deopts": 0,
+          "aot_compact_v1_1": true,
+          "bound_iat_count": 6,
+          "gpu_name": "Adreno (TM) 810",
+          "vendor_id": "0x5143",
+          "device_id": "0x44010000",
+          "vk_api_version": "1.3.284",
+          "driver_version": "0x80320024",
+          "ahb_ext_supported": true,
+          "android_surface_ext_supported": true,
+          "swapchain_ext_supported": true,
+          "ahb_zero_copy": true,
+          "ahb_zero_copy_status": "ok",
+          "ahb_stride_pixels": 256,
+          "vk_android_surface_sym_ok": true,
+          "anativewindow_present": "SKIP (no_android_surface_in_cli)",
+          "com_qi_addref_release_ok": true,
+          "com_zero_copy_map_ok": true,
+          "com_callee_saved_ok": true,
+          "com_float_lod_ok": true,
+          "com_viewport_ok": true,
+          "com_total_created": 9,
+          "com_total_destroyed": 9,
+          "com_refcount_leaks": 0,
+          "com_total_calls": 4226,
+          "corner_rgba": [
+            13,
+            26,
+            89,
+            255
+          ],
+          "center_rgba": [
+            249,
+            64,
+            29,
+            255
+          ],
+          "gpu_render_pixel_check_ok": true,
+          "device_init_ms": 60.669,
+          "pipeline_create_ms": 14.656,
+          "present_frames": 65,
+          "measured_frames": 61,
+          "avg_frame_ms": 0.7816,
+          "com_bench_calls": 4000,
+          "com_thunk_ns_per_call": 100.87,
+          "ahb_qfot_barrier_mode": "VK_QUEUE_FAMILY_FOREIGN_EXT",
+          "qfot_releases": 65,
+          "qfot_acquires": 64,
+          "pipeline_builds": 1,
+          "probe_pipeline_builds": 4,
+          "forced_cleanup_count": 0,
+          "probe_forced_cleanup_count": 7,
+          "stack_arg_overflow_ok": true,
+          "mock_surface_cleanup_ok": true,
+          "per_thread_root_ok": true,
+          "unknown_hwnd_ok": true,
+          "invalid_handle_ok": true,
+          "double_map_ok": true,
+          "initial_map_failure_ok": true,
+          "vb_stride_offset_vuid_ok": true,
+          "pipeline_rebuild_ok": true,
+          "notimpl_ok": true,
+          "forced_cleanup_ok": true,
+          "aotx_rwxp_count": 0,
+          "total_rwxp_count": 0,
+          "rwxp_maps_diag": ""
+        },
+        "probe_aot_sha256": "23566b1b38e9f9017a8cfd1f997a5184206bae01ceb61ec306f2943337540719"
+      }
+    },
+    "workspace": {
+      "passed": 89,
+      "failed": 0,
+      "ignored": 0,
+      "workspace_packages": 8,
+      "external_packages": 0,
+      "cli_sha256_unchanged": {
+        "version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+        "abi_check": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+        "inspect_synthetic_minimal_x64": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1"
+      }
+    },
+    "gates": {
+      "G0": {
+        "status": "PASS",
+        "exit_code": 0
+      },
+      "G1": {
+        "status": "PASS",
+        "exit_code": 0
+      },
+      "G2": {
+        "status": "PASS",
+        "exit_code": 0
+      },
+      "G3": {
+        "status": "PASS",
+        "exit_code": 0
+      },
+      "G4": {
+        "status": "PASS",
+        "exit_code": 0
+      },
+      "G5": {
+        "status": "PASS",
+        "exit_code": 0
+      },
+      "G6": {
+        "status": "PASS",
+        "exit_code": 0
+      },
+      "G7": {
+        "status": "PASS",
+        "exit_code": 0
+      },
+      "G8": {
+        "status": "PASS",
+        "exit_code": 0
+      },
+      "G9": {
+        "status": "SKIP",
+        "exit_code": 0
+      }
+    },
+    "gate_report": "tasks/reports/W5-2a.gates.json",
+    "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_sha256": "f4628fa26f469ffa78e5509194069b6eb119a9195cd816396093e97fa533b398"
+  },
+  "commands": [
+    {
+      "cmd": "git status --short; git rev-parse --short HEAD; git log -1 --oneline",
+      "exit_code": 0,
+      "note": "Initially 48ceecf (W5-1): 14 modified native files and 4 untracked W5-1b JSON files."
+    },
+    {
+      "cmd": "git add -- \"${files[@]}\"; git commit -m \"W5-1b: refine shared SMC, logical RIP, DXGI and Vulkan ownership checks\" -- \"${files[@]}\"",
+      "exit_code": 0,
+      "note": "User-authorized local W5-1b only. Exact path set: git diff --name-only 48ceecf bdafe66. Compared every file against the index and committed bytes with cmp."
+    },
+    {
+      "cmd": "git rev-parse --short HEAD; git status --short; test -z \"$(git status --short)\"",
+      "exit_code": 0,
+      "note": "bdafe66; clean with the new W5-2a task temporarily outside the tree of non-ignored files."
+    },
+    {
+      "cmd": "python3 - (validate tasks/active/W5-2a.json against spec/json_task.schema.json)",
+      "exit_code": 0,
+      "note": "Local recursive validation of the schema keywords including references, enum-only mode, path lists, required, additionalProperties, const and patterns. No schema or package changes."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2a_runner.sh --host-asan",
+      "exit_code": 0,
+      "note": "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1; two mock ICD DSOs and the production WSI dispatch."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2a_runner.sh",
+      "exit_code": 0,
+      "note": "Default offline build and APK packaging. Local throwaway signing key removed."
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w5_2a_runner.sh --live",
+      "exit_code": 0,
+      "note": "Includes the CLI, automatic local ELF selection, APK, screen pixel sampling, logcat and cleanup."
+    },
+    {
+      "cmd": "adb shell \"cd $remote && chmod 700 w5_2_runner && ./w5_2_runner --live --validation --custom-icd ./libvulkan_freedreno.so\"",
+      "exit_code": 0,
+      "note": "Final CLI invocation from --live; unique device directory from mktemp."
+    },
+    {
+      "cmd": "adb install --no-incremental target/w52/w5_2a.apk; adb shell input keyevent KEYCODE_WAKEUP; adb shell am start -W -n org.aotx.w52a/android.app.NativeActivity",
+      "exit_code": 0
+    },
+    {
+      "cmd": "adb exec-out screencap -p; adb logcat -t \"$since\" -v raw AOTX_W5_2A:I \"*:S\"",
+      "exit_code": 0,
+      "note": "Screen sampled in memory only. No unlock and no log buffer reset."
+    },
+    {
+      "cmd": "adb uninstall org.aotx.w52a; adb shell \"rm -rf $remote && test ! -e $remote\"",
+      "exit_code": 0,
+      "note": "Only run-owned /data/local/tmp/aotx52.XXXXXXXX directories, including early trials."
+    },
+    {
+      "cmd": "apksigner verify target/w52/w5_2a.apk; zipalign -c -P 16 4 target/w52/w5_2a.apk; aapt dump xmltree target/w52/w5_2a.apk AndroidManifest.xml",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/g2_abi_audit.sh --require-scan --scan target/native-arm64/w5_2_icd.o --scan target/native-arm64/w5_2_wsi.o --scan target/native-arm64/w5_2_native_activity.o --scan target/native-arm64/w5_2_runner.o --scan target/native-arm64/w5_2_runner --scan target/native-arm64/libaotx_w5_2_app.so",
+      "exit_code": 0
+    },
+    {
+      "cmd": "LC_ALL=C readelf -lWd target/native-arm64/{w5_2_runner,libaotx_w5_2_app.so}",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo test --workspace --offline --locked",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo metadata --offline --locked --format-version 1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo build --workspace --offline --locked",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli --version | sha256sum",
+      "exit_code": 0,
+      "note": "SHA-256 computed over stdout and compared byte-for-byte to the W5-1b report."
+    },
+    {
+      "cmd": "target/debug/recomp-cli --abi-check | sha256sum",
+      "exit_code": 0,
+      "note": "SHA-256 computed over stdout and compared byte-for-byte to the W5-1b report."
+    },
+    {
+      "cmd": "target/debug/recomp-cli inspect tests/fixtures/pe/synthetic_minimal_x64.exe --all --format json | sha256sum",
+      "exit_code": 0,
+      "note": "SHA-256 computed over stdout and compared byte-for-byte to the W5-1b report."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --pe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w51/d3d11_probe.exe --compact-map -o target/w51/d3d11_probe.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --live target/w51/d3d11_probe.aot target/w51/d3d11_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/run_all.sh tasks/active/W5-2a.json --report tasks/reports/W5-2a.gates.json",
+      "exit_code": 0,
+      "note": "G0–G8 PASS; G9 SKIP pending_independent_audit. Rerun with both reports present for the full diff budget."
+    },
+    {
+      "cmd": "python3 scripts/gates/g0_scope_guard.py tasks/active/W5-2a.json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "git status --short; git diff --check",
+      "exit_code": 0,
+      "note": "Untracked new files additionally checked for trailing whitespace and a final newline; no staged W5-2a files."
+    }
+  ],
+  "development_notes": [
+    "The first loader-only run reported UNSUPPORTED for the HAL-only Turnip. A probe-only HMI adapter with explicit module and device version checks subsequently loaded that same file and created a real device. Final JSON is from the rerun.",
+    "The local Python jsonschema module was absent. The initial local checker assumed type on enum-only mode; the corrected schema check passed. No packages installed."
+  ],
+  "skips": [
+    {
+      "check": "G9",
+      "reason": "pending_independent_audit"
+    },
+    {
+      "check": "VK_LAYER_KHRONOS_validation",
+      "reason": "validation_layer_unavailable: not advertised by the system loader"
+    },
+    {
+      "check": "W5-1 legacy CLI ANativeWindow field",
+      "reason": "no_android_surface_in_cli; the W5-2a APK independently exercised a real surface"
+    }
+  ],
+  "hypotheses_and_limitations": [
+    "The queried DXVK/vkd3d subset is not a compatibility guarantee. No DXVK, Wine or vkd3d-proton binaries ran.",
+    "Turnip via the direct Android HAL exposes no VK_KHR_surface, VK_KHR_android_surface or VK_KHR_swapchain. Only the system loader was used for live WSI. The exported GIPA paths were exercised by host mock DSOs.",
+    "Resize/error injection and loss scenarios are mocks. A forced live recreation, not a physical rotation or device loss, was measured. On persistent nonterminal failures of both final idle APIs the worker retains ownership and retries instead of freeing in-flight objects.",
+    "/proc/self/maps is a point-in-time audit with loaded drivers. Attribution uses named AOTX mappings; unknown anonymous mappings are not assigned to a driver. The total W+X check counts all owners.",
+    "16 KiB ELF alignment was checked, not execution on a 16 KiB kernel. No independent audit was performed."
+  ]
+}

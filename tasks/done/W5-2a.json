@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "task_id": "W5-2a",
+  "phase": "W5",
+  "mode": "implement",
+  "title": "Переключаемый Vulkan ICD и Android WSI",
+  "objective": "Получить матрицу возможностей ICD и проверить представление цветного треугольника через настоящий ANativeWindow и VkSwapchainKHR на RMX5051 офлайн.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "crates/runtime-core/native/w5_2_icd.h",
+      "crates/runtime-core/native/w5_2_icd.c",
+      "crates/runtime-core/native/w5_2_wsi.h",
+      "crates/runtime-core/native/w5_2_wsi.c",
+      "crates/runtime-core/native/w5_2_native_activity.c",
+      "crates/runtime-core/native/w5_2_runner.c",
+      "crates/runtime-core/native/build_w5_2a_runner.sh",
+      "tasks/active/W5-2a.json",
+      "tasks/reports/W5-2a.gates.json",
+      "tasks/reports/W5-2a.result.json",
+      "tasks/reports/W5-2a.audit.json"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "Cargo.toml",
+      "Cargo.lock",
+      "AGENTS.md",
+      "docs/**",
+      "scripts/gates/**",
+      "tests/**",
+      "crates/abi-defs/**",
+      "crates/pe-parser/**",
+      "crates/thunk-abi/**",
+      "crates/guest-ir/**",
+      "crates/aot-compiler/**",
+      "crates/cli/**",
+      "crates/runtime-core/native/rt_*",
+      "crates/runtime-core/native/build_native.sh",
+      "crates/runtime-core/native/w1_*",
+      "crates/runtime-core/native/build_w1*",
+      "crates/runtime-core/native/w2_*",
+      "crates/runtime-core/native/build_w2*",
+      "crates/runtime-core/native/w3_*",
+      "crates/runtime-core/native/build_w3*",
+      "crates/runtime-core/native/w4_*",
+      "crates/runtime-core/native/build_w4*",
+      "crates/runtime-core/native/w5_1_*",
+      "crates/runtime-core/native/build_w5_1*"
+    ],
+    "max_diff_lines": 5000,
+    "allow_new_deps": false
+  },
+  "invariants_required": ["INV-1", "INV-2", "INV-5", "INV-7", "INV-8"],
+  "inputs": ["W5-1b, включая замечание W5-1b-A4", "RMX5051", "Локальные NDK 26.3.11579264, SDK и ICD"],
+  "deliverables": [
+    "ICD system/custom с проверяемой таблицей Vulkan, capabilities dxvk-arm64ec v3.2.1 / vkd3d-proton v3.2 и аудитом maps/RSS",
+    "Реестр HWND, WSI, NativeActivity, SPIR-V, CLI, mock-тесты и офлайн-сборка APK",
+    "Отчёты G0–G9 и W5-2a с измерениями, ограничениями и причинами SKIP"
+  ],
+  "acceptance_gates": [
+    "G0–G9; G9 SKIP до независимого аудита, не считать полной приёмкой",
+    "build_w5_2a_runner.sh --host-asan: ASan/UBSan/LSan, mock ICD и WSI, HWND, ошибки списков, alpha, recreate, W5-1b-A4 и квантили",
+    "NDK arm64 Android 21 -ffixed-x18 -Wall -Wextra -Werror -O2; G2 --require-scan по четырём .o, CLI и .so; LOAD 0x4000, RW stack, без NEEDED Vulkan и nativewindow",
+    "RMX5051 --live: системный ICD, матрица, неверный custom path, проба локального Turnip или SKIP, mock WSI и раздельный W^X",
+    "Локальный SDK: APK hasCode=false, ANativeWindow present 30+180, forced recreate, p50/p99/avg, RSS, W^X, проверка экрана и очистка; без инструментов APK — явный SKIP",
+    "cargo test --workspace --offline --locked; 0 внешних пакетов; SHA-256 CLI; живые регрессии W5-1 и W4-2; git diff --check"
+  ],
+  "handoff": "Оставить W5-2a без коммита для независимого G9.",
+  "rollback_policy": "Удалить только созданные файлы W5-2a, не менять предшествующие работы."
+}

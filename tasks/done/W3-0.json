@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "task_id": "W3-0",
+  "phase": "W3",
+  "mode": "spec_amendment",
+  "title": "Заморозка побайтового кодека .aotmap v1 и контракта SEH/VEH",
+  "objective": "Зафиксировать в spec/aotmap_v1.md точные числовые теги, порядок varint-полей и план сжатия пулов (сверка с aot_format.rs/verify_map.rs), и создать spec/seh_v1.md с контрактом реконструкции GuestState/EFLAGS при SIGSEGV/SIGBUS и раскрутки VEH/SEH через reverse thunks без изменения кода и размеров структур v1.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "spec/aotmap_v1.md",
+      "spec/seh_v1.md",
+      "tasks/active/W3-0.json",
+      "tasks/reports/W3-0.audit.json",
+      "tasks/reports/W3-0.gates.json",
+      "tasks/reports/W3-0.result.json"
+    ],
+    "forbidden_paths": [
+      "crates/**",
+      "Cargo.toml",
+      "Cargo.lock",
+      "scripts/gates/**",
+      "tests/**",
+      "AGENTS.md",
+      "docs/**",
+      "spec/abi_v1.md",
+      "spec/invariants.md",
+      "spec/json_task.schema.json"
+    ],
+    "max_diff_lines": 900,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "W2-2 (e8cd086)",
+    "crates/aot-compiler/src/{aot_format,verify_map,pe_compile}.rs",
+    "crates/runtime-core/native/{rt_sig.c,w2_2_winapi_trampoline.S}",
+    "crates/pe-parser/src/pdata.rs"
+  ],
+  "deliverables": [
+    "spec/aotmap_v1.md с замороженным побайтовым кодеком пулов v1 и планом расширения W3-1",
+    "spec/seh_v1.md с контрактом реконструкции GuestState/EFLAGS и VEH/SEH/reverse-thunk unwinding",
+    "tasks/reports/W3-0.{gates,result}.json"
+  ],
+  "acceptance_gates": [
+    "run_all.sh --fast: G0-G6 и G8 PASS, G7 SKIP (--fast); G9 в mode=spec_amendment требует независимый tasks/reports/W3-0.audit.json",
+    "crates/**, Cargo.toml, Cargo.lock, scripts/gates/**, tests/** и остальные spec/* не изменены",
+    "100% сверка числовых тегов и смещений в spec/aotmap_v1.md против aot_format.rs и verify_map.rs"
+  ],
+  "handoff": "Оставить W3-0 незакоммиченным для ревью.",
+  "rollback_policy": "Откатить только правки spec/aotmap_v1.md, spec/seh_v1.md и файлы tasks/ W3-0 поверх коммита W2-2 (e8cd086)."
+}

@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "task_id": "W8-2c",
+  "phase": "W8",
+  "mode": "implement",
+  "title": "DX11 surface IPC and first Present",
+  "objective": "Repair handover, slow ACK and early input; trace Wine Vulkan Present and measure both games on RMX5051. Diagnose guest progress, enforce INV-5 for Wine mappings. Continue IPC7: measure AImage and Vulkan staging RGB, capture first visible Lushfoil frame, profile Unity timer callers.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "tasks/active/W8-2c.json",
+      "tasks/reports/W8-2c.result.json",
+      "tests/mre/w8-2c.sh",
+      "crates/runtime-core/native/build_w7_2c_apk.sh",
+      "crates/runtime-core/native/w7_2a_launcher_jni.c",
+      "crates/runtime-core/native/w7_2a_surface_bridge.c",
+      "crates/runtime-core/native/w8_1_host_test.c",
+      "crates/runtime-core/native/w8_1_win32u.h",
+      "crates/runtime-core/native/w8_1_win32u.patch",
+      "crates/runtime-core/native/w8_1_win32u.sh",
+      "crates/runtime-core/native/w8_2b_live.sh",
+      "crates/runtime-core/native/w8_2c_ntdll.sh",
+      "crates/runtime-core/native/w8_2c_ntdll.patch",
+      "crates/runtime-core/native/w6_2_jit.c",
+      "crates/runtime-core/native/w6_2_unixlib.c",
+      "crates/runtime-core/native/w7_2b_upscaler.c",
+      "crates/runtime-core/native/w8_2c_pixels.h"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "scripts/gates/**",
+      "tasks/reports/W8-2b*",
+      "crates/abi-defs/**",
+      "tasks/done/**"
+    ],
+    "max_diff_lines": 950,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "Existing W8-2b working tree",
+    "RMX5051 read-only games"
+  ],
+  "deliverables": [
+    "IPC and Win32u fixes",
+    "tests/mre/w8-2c.sh",
+    "tasks/reports/W8-2c.result.json"
+  ],
+  "acceptance_gates": [
+    "MRE and --host-asan w7_2c/w8_1",
+    "--dev-apk zipalign -c -P 16 4 and apksigner verify",
+    "RMX5051 untrusted_app, zero WX, game snapshots, 180s or 15 frames per game"
+  ],
+  "handoff": "No commits, network, audits or G9. Report skips.",
+  "rollback_policy": "Remove only W8-2c changes; preserve W8-2b and game data."
+}

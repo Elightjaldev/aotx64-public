@@ -1,0 +1,13 @@
+[package]
+name = "cli"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+abi-defs.workspace = true
+pe-parser = { path = "../pe-parser" }
+aot-compiler = { path = "../aot-compiler" }
+
+[[bin]]
+name = "recomp-cli"
+path = "src/main.rs"

@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "task_id": "W6-4",
+  "phase": "W6",
+  "mode": "implement",
+  "title": "Concurrent executable page hits, opt-in PGO and leaf stack promotion",
+  "objective": "Scale hot SMC reads without weakening invalidation, re-enter AOT on profiled Wine continuations, omit verified leaf frames, cover W6-1-N1/N2.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "crates/aot-compiler/src/vex.rs",
+      "crates/runtime-core/native/w4_1_interp.c",
+      "crates/runtime-core/native/w5_2_hodll64.c",
+      "crates/runtime-core/native/w5_2_hodll64_harness.c",
+      "crates/runtime-core/native/w6_3a_runner.c",
+      "crates/runtime-core/native/w4_2_vmem.h",
+      "crates/runtime-core/native/w4_2_vmem.c",
+      "crates/runtime-core/native/w4_2_runner.c",
+      "crates/runtime-core/native/w5_1_runner.c",
+      "crates/runtime-core/native/w6_2_runner.c",
+      "crates/runtime-core/native/w6_2_unixlib.h",
+      "crates/runtime-core/native/w6_2_unixlib.c",
+      "crates/runtime-core/native/w6_2_aotx64ec_dll.c",
+      "crates/pe-parser/src/pdata.rs",
+      "crates/aot-compiler/src/pe_compile.rs",
+      "crates/aot-compiler/src/lower.rs",
+      "crates/aot-compiler/src/aot_format.rs",
+      "crates/cli/src/main.rs",
+      "tasks/active/W6-4.json",
+      "tasks/reports/W6-4.result.json",
+      "tasks/reports/W6-4.gates.json"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "docs/**",
+      "AGENTS.md",
+      "Cargo.toml",
+      "Cargo.lock",
+      "**/Cargo.toml",
+      "**/Cargo.lock",
+      "scripts/gates/**",
+      "tests/**",
+      "crates/abi-defs/**",
+      "tasks/done/**",
+      "tasks/reports/W5*",
+      "tasks/reports/W6-1*",
+      "tasks/reports/W6-2*",
+      "tasks/reports/W6-3a*",
+      "tasks/reports/W6-3b*"
+    ],
+    "allow_new_deps": false,
+    "max_diff_lines": 5000
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "14ca4a53f18f123eb3954e6c1a9d6ab85b8730bc",
+    "Local W62 staging, W63 FEX inventory and RMX5051 <device-serial>; offline only."
+  ],
+  "deliverables": [
+    "Seqlock snapshots, cancellable bench and ARM64 COM negative coverage",
+    "AOTX_PGO_V1 generation, validated hot continuation compilation and pdata leaf optimization",
+    "Measured paired results and gates reports"
+  ],
+  "acceptance_gates": [
+    "cargo test --workspace --offline --locked; zero external dependencies",
+    "W4-2, W5-2b, W6-2, W6-3a/b ASan+UBSan+LSan and TSan, W5-1 ASan",
+    "RMX5051 W4-1/2, W5-1/2b, W6-3a/b regressions; SMC 1/2/4, ARM64 negative probes",
+    "Wine/DXVK collect, deterministic recompile, verify-map v1.1 and live replay, pixels, resize, W^X, cleanup",
+    "G2 --require-scan, ELF, G3 historical digests and repeat PGO",
+    "G0-G8 PASS; independent G9 deferred"
+  ],
+  "handoff": "Leave W6-4 uncommitted for combined Wave W6 G9.",
+  "rollback_policy": "Revert only W6-4 changes relative to the W6-3b checkpoint."
+}

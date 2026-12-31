@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "aotx64 task v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "task_id", "phase", "mode", "title", "objective",
+    "frozen_contracts", "scope", "invariants_required", "inputs", "deliverables",
+    "acceptance_gates", "handoff", "rollback_policy"
+  ],
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "strings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/text" },
+      "uniqueItems": true
+    }
+  },
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "task_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$" },
+    "phase": { "$ref": "#/$defs/text" },
+    "mode": { "enum": ["implement", "test_only", "read_only_audit", "spec_amendment"] },
+    "title": { "$ref": "#/$defs/text" },
+    "objective": { "$ref": "#/$defs/text" },
+    "frozen_contracts": { "$ref": "#/$defs/strings" },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allowed_paths", "forbidden_paths", "max_diff_lines", "allow_new_deps"],
+      "properties": {
+        "allowed_paths": { "$ref": "#/$defs/strings" },
+        "forbidden_paths": { "$ref": "#/$defs/strings" },
+        "max_diff_lines": { "type": "integer", "minimum": 0 },
+        "allow_new_deps": { "type": "boolean" }
+      }
+    },
+    "invariants_required": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^INV-[1-8]$" }
+    },
+    "inputs": { "$ref": "#/$defs/strings" },
+    "deliverables": { "$ref": "#/$defs/strings" },
+    "acceptance_gates": { "$ref": "#/$defs/strings", "minItems": 1 },
+    "handoff": { "$ref": "#/$defs/text" },
+    "rollback_policy": { "$ref": "#/$defs/text" }
+  }
+}

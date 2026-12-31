@@ -1,0 +1,313 @@
+{
+  "task_id": "W8-1",
+  "mode": "implement",
+  "base_commit": "5c8df117e0f1c84d367397d1837e16eb2645aeaf",
+  "status": "ready_for_independent_g9_audit",
+  "commands": [
+    {
+      "cmd": "cargo fmt --all -- --check",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo test --workspace --offline --locked",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo metadata --offline --locked --format-version 1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w7_1_runner.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w7_1_runner.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w7_2c_apk.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w7_2c_apk.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w8_1_apk.sh --host-asan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w8_1_apk.sh --host-tsan",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w8_1_apk.sh --jvm-tests",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w8_1_apk.sh --apk",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash target/w81/utils.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/w8_1_live.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/g3_determinism.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python3 target/w81/hist.py",
+      "exit_code": 0
+    },
+    {
+      "cmd": "git diff --check",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/run_all.sh tasks/active/W8-1.json --report tasks/reports/W8-1.gates.json",
+      "exit_code": 0
+    }
+  ],
+  "prior_failures": [
+    "Pre-fix device reproduction: start.exe owned SHM, 0 Explorer frames; null display fallback 1024x768, send_hardware_message(NULL) affected the wrong desktop. Fixed exact executable match, virtual source and desktop HWND.",
+    "Initial host ASan/TSan compilation exited 1 (unused Android matcher); guarded, both reruns passed.",
+    "Initial live script exited 1: the second short DX11 process exited 0 before its SELinux snapshot. Capture now taken at the first qualifying sample with the same checks.",
+    "Direct utility launch yielded white controls. Both utility launch paths now use a virtual Explorer parent. See live_w81_cfg{,_about}.png and live_w81_taskmgr.png."
+  ],
+  "verified": {
+    "workspace": {
+      "passed": 110,
+      "failed": 0,
+      "external_crates": 0
+    },
+    "jvm_checks": 68,
+    "host": {
+      "address,undefined": {
+        "w8_1_gdi_bridge_ok": true,
+        "w8_1_win32_input_ok": true,
+        "input_dropped": 0,
+        "input_callbacks": 1300
+      },
+      "thread": {
+        "w8_1_gdi_bridge_ok": true,
+        "w8_1_win32_input_ok": true,
+        "input_dropped": 0,
+        "input_callbacks": 1300
+      }
+    },
+    "apk": {
+      "file": "target/w81/aotx64-launcher-debug.apk",
+      "sha256": "2d272c892195a4334dc06539ffe900ffc74c60e85114c40f228f6debb8caa702",
+      "version": "0.8.1",
+      "permissions": 0,
+      "game_surface_exported": false,
+      "zipalign -c -P 16 4": "PASS",
+      "apksigner verify": "PASS"
+    },
+    "native": {
+      "g2_self_test_require_scan": "PASS (explicit object and library list incl. win32u.so in build_w7_2c_apk.sh; target/w81/g2.log)",
+      "x18_w18": 0,
+      "emutls": 0,
+      "load_align": "0x4000",
+      "gnu_stack": "RW",
+      "abi": "0x100 / 0x20 / 0x340",
+      "own_libs_needed_limit": [
+        "libc.so",
+        "libdl.so"
+      ],
+      "wine_win32u_needed_unchanged": [
+        "ntdll.so",
+        "libm.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "vulkan_c": "unmodified; win32u linked from staging objects plus patched dce.c, driver.c and sysparams.c"
+    },
+    "g3_historical_sha256": {
+      "cli_version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+      "cli_abi_check": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+      "dx11_window_probe_aot": "3eb85503c8ca8ef4cc7fe81b7dcc84b9a7f697e77c95b2e5cf50c2dd6c489021",
+      "dx11_window_probe_pgo_aot": "758a20234470f274de6dac8cfd51b49bb165bc83248f8ece453288bc5db9a0e8",
+      "w7_1_tso_off": "474f635dec03d85713fec2c4f673f86f6d847790c739c1f47dc0b3b566684f73",
+      "w7_1_tso_barrier": "0150a360bf73fa00b26ce060f0795b948cd2147355b2caed05c2140990d705ff",
+      "w7_1_tso_lrcpc2": "03cbc120ea0d0fa0d6548287894bf83175e6510b65366fd2124325145dd8020e",
+      "w7_1_fp_strict": "c75520c2c5160b95676c8408dd1ee43685804d459785521e7ee4640a4b0eca4e",
+      "w7_1_fp_fast": "721713ac2fbae16587ae9477e8dbf02638fef0001f307bb3c6b3f58835f4f805"
+    },
+    "RMX5051": {
+      "status": "PASS",
+      "avc_denial_count": 0,
+      "fatal_crash": false,
+      "win32_input_delivered": 4,
+      "input_visual_change_ok": true,
+      "mae": 4.178864702815432,
+      "dx11": "PASS",
+      "relaunch_same_pid_ok": true,
+      "cleanup": "PASS",
+      "domain": "untrusted_app",
+      "capture": "target/w81/live_w81_explorer.png",
+      "after": {
+        "frames_presented": 10,
+        "frame_width": 1280,
+        "frame_height": 720,
+        "win32_input_delivered": 4,
+        "win32_input_failed": 0,
+        "input_dropped": 0,
+        "maps_scan_ok": true,
+        "total_wx_count": 0,
+        "aotx_wx_count": 0,
+        "upscaler_mode": 0
+      },
+      "screen": [
+        2800,
+        1272
+      ],
+      "tap": [
+        322,
+        1247
+      ],
+      "crop": [
+        280,
+        194,
+        504,
+        1261
+      ],
+      "menu_crop": [
+        280,
+        636,
+        504,
+        1184
+      ],
+      "crop_rgb_mean": [
+        61.27214151827554,
+        112.02112899986611,
+        165.62761497523095
+      ],
+      "crop_rgb_variance": [
+        496.18900131830424,
+        213.37323143388758,
+        54.48906988737046
+      ],
+      "mae_region": "menu_crop above Start; excludes taskbar and HUD",
+      "drive_d": "/data/data/dev.aotx64.launcher/files/games",
+      "drive_d_mounted": true,
+      "dx11_asset": "dx11_window_probe.exe + dx11_window_probe.pgo.aot",
+      "hq": {
+        "frames_presented": 50,
+        "frame_width": 792,
+        "frame_height": 513,
+        "win32_input_delivered": 1024,
+        "win32_input_failed": 0,
+        "input_dropped": 0,
+        "maps_scan_ok": true,
+        "total_wx_count": 0,
+        "aotx_wx_count": 0,
+        "upscaler_mode": 2
+      },
+      "before": {
+        "frames_presented": 5,
+        "frame_width": 1280,
+        "frame_height": 720,
+        "win32_input_delivered": 0,
+        "win32_input_failed": 0,
+        "input_dropped": 0,
+        "maps_scan_ok": true,
+        "total_wx_count": 0,
+        "aotx_wx_count": 0,
+        "upscaler_mode": 0
+      },
+      "relaunch": {
+        "frames_presented": 43,
+        "frame_width": 792,
+        "frame_height": 513,
+        "win32_input_delivered": 0,
+        "win32_input_failed": 0,
+        "input_dropped": 0,
+        "maps_scan_ok": true,
+        "total_wx_count": 0,
+        "aotx_wx_count": 0,
+        "upscaler_mode": 2
+      },
+      "cfg": {
+        "frames_presented": 7,
+        "frame_width": 1280,
+        "frame_height": 720,
+        "win32_input_delivered": 0,
+        "win32_input_failed": 0,
+        "input_dropped": 0,
+        "maps_scan_ok": true,
+        "total_wx_count": 0,
+        "aotx_wx_count": 0,
+        "upscaler_mode": 0
+      },
+      "cfg_about": {
+        "frames_presented": 15,
+        "frame_width": 1280,
+        "frame_height": 720,
+        "win32_input_delivered": 4,
+        "win32_input_failed": 0,
+        "input_dropped": 0,
+        "maps_scan_ok": true,
+        "total_wx_count": 0,
+        "aotx_wx_count": 0,
+        "upscaler_mode": 0
+      },
+      "taskmgr": {
+        "frames_presented": 3,
+        "frame_width": 1280,
+        "frame_height": 720,
+        "win32_input_delivered": 0,
+        "win32_input_failed": 0,
+        "input_dropped": 0,
+        "maps_scan_ok": true,
+        "total_wx_count": 0,
+        "aotx_wx_count": 0,
+        "upscaler_mode": 0
+      },
+      "extra_smoke": "Launcher Containers tab: winecfg, click About, stop, taskmgr. Verified visually; not part of w8_1_live.sh.",
+      "cleanup_proof": [
+        "packages=",
+        "pm_path=",
+        "wineserver=",
+        "aotx_tmp="
+      ]
+    },
+    "gates_summary": {
+      "G0": "PASS",
+      "G1": "PASS",
+      "G2": "PASS",
+      "G3": "PASS",
+      "G4": "PASS",
+      "G5": "PASS",
+      "G6": "PASS",
+      "G7": "PASS",
+      "G8": "PASS",
+      "G9": "SKIP"
+    },
+    "diff_lines": 1877
+  },
+  "skips": [
+    "G9: pending_independent_audit. No audit file or commit by implementer.",
+    "No live third-party installer, commercial game, physical keyboard/gamepad or 16 KiB kernel test; keyboard conversion checked by JVM and host callback tests."
+  ],
+  "limitations": [
+    "Per-process GDI compositor for the selected executable on the virtual desktop. No shared cross-process window tree: other executables spawned from Explorer or multi-process installers are not composited together. Vulkan priority applies to the publishing bridge instance.",
+    "The libc/libdl ceiling applies to project libraries. External Wine win32u.so already imports libm.so and ntdll.so; the builder verifies exact baseline DT_NEEDED, not a libc/libdl-only Wine binary.",
+    "tests/** was explicitly frozen; reproductions in target/w81 and native/w8_1_host_test.c instead of tests/mre.",
+    "Earlier Wine diagnostics included missing 32-bit rundll32 and tabtip and nsi bind failure; not evidence of working WoW64, touch keyboard or networking."
+  ],
+  "hypotheses": []
+}

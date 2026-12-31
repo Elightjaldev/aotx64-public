@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "task_id": "W5-2c",
+  "phase": "W5",
+  "mode": "implement",
+  "title": "Оконный DX11 PE32+ и мост Wine ARM64EC / dxvk-arm64ec",
+  "objective": "Проверить DXBC SM4.0, AOT v1.1, привязку HODLL64, ICD и ANativeWindow. Отделить офлайн-пробу от настоящего Wine/DXVK.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json",
+    "spec/seh_v1.md"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "crates/runtime-core/native/w5_2_wine_bridge.h",
+      "crates/runtime-core/native/w5_2_wine_bridge.c",
+      "crates/runtime-core/native/w5_2_dx11_probe_src.c",
+      "crates/runtime-core/native/w5_2_dx11_dxbc.h",
+      "crates/runtime-core/native/build_w5_2c_runner.sh",
+      "tasks/active/W5-2c.json",
+      "tasks/reports/W5-2c.gates.json",
+      "tasks/reports/W5-2c.result.json"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "Cargo.toml",
+      "Cargo.lock",
+      "AGENTS.md",
+      "scripts/gates/**",
+      "tests/**",
+      "crates/abi-defs/**",
+      "crates/pe-parser/**",
+      "crates/thunk-abi/**",
+      "crates/guest-ir/**",
+      "crates/aot-compiler/**",
+      "crates/cli/**",
+      "crates/runtime-core/native/rt_*",
+      "crates/runtime-core/native/build_native.sh",
+      "crates/runtime-core/native/w1_*",
+      "crates/runtime-core/native/build_w1*",
+      "crates/runtime-core/native/w2_*",
+      "crates/runtime-core/native/build_w2*",
+      "crates/runtime-core/native/w3_*",
+      "crates/runtime-core/native/build_w3*",
+      "crates/runtime-core/native/w4_*",
+      "crates/runtime-core/native/build_w4*",
+      "crates/runtime-core/native/w5_1_*",
+      "crates/runtime-core/native/build_w5_1*",
+      "crates/**/Cargo.toml",
+      "crates/**/*.rs",
+      "crates/runtime-core/src/**",
+      "crates/oracle-fuzz/**",
+      "crates/runtime-core/native/w5_2_icd*",
+      "crates/runtime-core/native/w5_2_wsi*",
+      "crates/runtime-core/native/w5_2_native_activity*",
+      "crates/runtime-core/native/w5_2_runner*",
+      "crates/runtime-core/native/build_w5_2a*",
+      "docs/**",
+      "crates/runtime-core/native/w5_2_hodll64*",
+      "crates/runtime-core/native/build_w5_2b*"
+    ],
+    "max_diff_lines": 5000,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "W5-2b, W5-2a; локальные clang, lld-link, Windows headers и NDK 26.3.11579264",
+    "RMX5051; read-only AOTX_W52_STAGING_DIR, без загрузок и копирования внешних бинарников в репозиторий"
+  ],
+  "deliverables": [
+    "dx11_window_probe.exe и .aot, исходный код шейдеров в DXBC",
+    "libaotx_w5_2_wine_bridge.so, валидаторы DXBC и внешних компонентов, скрипт сборки и проверок",
+    "Манифест и отчёты W5-2c"
+  ],
+  "acceptance_gates": [
+    "Инвентаризация staging: SHA-256, ELF NEEDED и PE/CHPE. Отклонить glibc и чистый x64.",
+    "build_w5_2c_runner.sh --host-asan: валидаторы и мост без ошибок ASan/UBSan",
+    "G3 --command для dx11_window_probe.aot; verify-map compact v1.1",
+    "G2 --require-scan: bridge.o, .so и emitted_check.o, без x18/w18; ELF LOAD 16 KiB, стек RW",
+    "RMX5051 --live: bridge, DXBC, W^X и очистка; оконный DX11 (30+300), A/B только с совместимым staging, иначе явный SKIP",
+    "cargo test --workspace --offline --locked; SHA-256 CLI; регрессии W5-2b, W5-2a, W5-1, W4-2; git diff --check",
+    "G0–G8 PASS; G9 SKIP deferred_to_wave_W5_audit, без полной приёмки"
+  ],
+  "handoff": "После гейтов переместить только этот манифест в tasks/done/W5-2c.json и создать локальный коммит W5-2c.",
+  "rollback_policy": "Откатить только W5-2c, не менять прежние волны и staging."
+}

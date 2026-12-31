@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "task_id": "W7-2a",
+  "phase": "W7",
+  "mode": "implement",
+  "title": "Minimal untrusted_app Android APK launcher, ANativeWindow live DX11 bridge, AOT cache manager, and W7-1-N3 closure",
+  "objective": "Close W7-1-N3 by verifying sidecar meta.aot_sha256 against .aot file bytes in w6_2_unixlib.c with regression tests in w6_2_runner.c, implement a minimal pure-Android-SDK launcher APK (untrusted_app, targetSdk 35) with SAF game selection, profile switches, AOTX_CACHE_KEY_V1 cache management, ANativeWindow live DX11 presentation bridge, telemetry HUD, and verify end-to-end on RMX5051.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "tasks/active/W7-2a.json",
+      "tasks/reports/W7-2a.gates.json",
+      "tasks/reports/W7-2a.result.json",
+      "tasks/reports/W7-2a.audit.json",
+      "crates/runtime-core/native/build_w5_2b_runner.sh",
+      "crates/runtime-core/native/w5_2_hodll64.c",
+      "crates/runtime-core/native/w5_2_hodll64.h",
+      "crates/runtime-core/native/w6_2_unixlib.c",
+      "crates/runtime-core/native/w6_2_runner.c",
+      "crates/runtime-core/native/w7_2a_launcher_jni.h",
+      "crates/runtime-core/native/w7_2a_launcher_jni.c",
+      "crates/runtime-core/native/w7_2a_surface_bridge.c",
+      "crates/runtime-core/native/w7_2a_host_test.c",
+      "crates/runtime-core/native/build_w7_2a_apk.sh",
+      "android/w7_2a_launcher/AndroidManifest.xml",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/LauncherBridge.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/GameSurfaceActivity.java"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "docs/**",
+      "AGENTS.md",
+      "Cargo.toml",
+      "Cargo.lock",
+      "**/Cargo.toml",
+      "**/Cargo.lock",
+      "scripts/gates/**",
+      "tests/**",
+      "crates/abi-defs/**",
+      "tasks/done/**",
+      "tasks/reports/W5*",
+      "tasks/reports/W6*",
+      "tasks/reports/W7-1*"
+    ],
+    "allow_new_deps": false,
+    "max_diff_lines": 5000
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "734db343097ed1b589e2503dce70e9c05b3e6022",
+    "Local W62 Wine/DXVK staging, Android SDK (android-35/build-tools 35.0.0), Android NDK 26.3.11579264, and RMX5051; 100% offline."
+  ],
+  "deliverables": [
+    "W7-1-N3 closure: sidecar meta.aot_sha256 verification against .aot bytes in w6_2_unixlib.c with regression test in w6_2_runner.c",
+    "Minimal pure-Android-SDK launcher UI (AndroidManifest.xml, LauncherBridge.java, MainActivity.java, GameSurfaceActivity.java)",
+    "JNI bridge, untrusted_app Wine/DXVK lifecycle, ANativeWindow live presentation bridge, AOTX_CACHE_KEY_V1 cache manager, and host ASan/TSan tests",
+    "Fully offline APK build and live RMX5051 verification script build_w7_2a_apk.sh",
+    "Verified W7-2a result and gates reports"
+  ],
+  "acceptance_gates": [
+    "cargo fmt --all -- --check and cargo test --workspace --offline --locked with zero external dependencies",
+    "Host ASan+UBSan+LSan and TSan across W7-2a, W6-2 (including w7_2a_hwcap_sha256_mismatch_ok), W5-2b and W7-1 runners",
+    "Offline APK build with zipalign -c -P 16 4, apksigner verify --verbose, G2 --require-scan, and strict ELF invariants (0 x18, 0 emutls, LOAD 0x4000, GNU_STACK RW, DT_NEEDED <= {libc.so, libdl.so})",
+    "Live RMX5051 untrusted_app APK run with DX11 rendering on SurfaceView, resize/pause/resume lifecycle transitions, telemetry verification, same-PID relaunch without pause/resume, and full device cleanup",
+    "G0-G8 PASS with diff_lines <= 5000; G9 SKIP pending_independent_audit"
+  ],
+  "handoff": "Leave W7-2a uncommitted at HEAD 734db34 for independent G9 audit.",
+  "rollback_policy": "Revert W7-2a working tree edits and untracked files relative to HEAD 734db34."
+}

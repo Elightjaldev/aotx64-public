@@ -1,0 +1,191 @@
+{
+  "task_id": "W5-1",
+  "mode": "implement",
+  "base_commit": "b1a048486104f660cd759cd291a0d966b336131e",
+  "status": "completed_with_skips",
+  "facts": {
+    "w4_2_commit": {
+      "hash": "b1a048486104f660cd759cd291a0d966b336131e",
+      "subject": "W4-2: add 4KiB-over-16KiB vmem, SMC tracking, async-signal-safe MT TLS/VEH",
+      "files_committed": 10,
+      "gates": "G0-G9 PASS",
+      "git_remote_v": ""
+    },
+    "changed_and_created_files": [
+      "crates/thunk-abi/src/com.rs",
+      "crates/thunk-abi/src/lib.rs",
+      "crates/thunk-abi/tests/com_vtables.rs",
+      "crates/runtime-core/native/w5_1_vulkan.h",
+      "crates/runtime-core/native/w5_1_vulkan.c",
+      "crates/runtime-core/native/w5_1_dxgi_d3d11.h",
+      "crates/runtime-core/native/w5_1_dxgi_d3d11.c",
+      "crates/runtime-core/native/w5_1_trampoline.S",
+      "crates/runtime-core/native/w5_1_runner.c",
+      "crates/runtime-core/native/build_w5_1_runner.sh",
+      "tasks/active/W5-1.json",
+      "tasks/reports/W5-1.gates.json",
+      "tasks/reports/W5-1.result.json"
+    ],
+    "thunk_abi_com_coverage": {
+      "IUnknown": ["[0] QueryInterface", "[1] AddRef", "[2] Release"],
+      "IDXGISwapChain": ["[0..2] IUnknown", "[7] GetDevice", "[8] Present", "[9] GetBuffer", "[12] GetDesc", "[13] ResizeBuffers"],
+      "IDXGIFactory1": ["[0..2] IUnknown", "[10] CreateSwapChain", "[12] EnumAdapters1", "[13] IsCurrent"],
+      "ID3D11Device": ["[0..2] IUnknown", "[3] CreateBuffer", "[5] CreateTexture2D", "[9] CreateRenderTargetView", "[12] CreateVertexShader", "[15] CreatePixelShader", "[40] GetImmediateContext"],
+      "ID3D11DeviceContext": ["[0..2] IUnknown", "[3] GetDevice", "[9] PSSetShader", "[11] VSSetShader", "[13] Draw", "[14] Map", "[15] Unmap", "[18] IASetVertexBuffers", "[24] IASetPrimitiveTopology", "[33] OMSetRenderTargets", "[44] RSSetViewports", "[50] ClearRenderTargetView", "[55] SetResourceMinLOD", "[56] GetResourceMinLOD"],
+      "ID3D11Resource_and_Views": ["ID3D11Texture2D [0..2,3,7,10]", "ID3D11Buffer [0..2,3,7,10]", "ID3D11RenderTargetView [0..2,3,7,8]", "ID3D11VertexShader [0..2,3]", "ID3D11PixelShader [0..2,3]"],
+      "factory_exports": ["d3d11.dll!D3D11CreateDeviceAndSwapChain (id=22)", "dxgi.dll!CreateDXGIFactory1 (id=23)"]
+    },
+    "aot_compilation_and_determinism": {
+      "pe_file": "target/w51/d3d11_probe.exe (7168 bytes)",
+      "aot_file": "target/w51/d3d11_probe.aot (49152 bytes, format_variant=v1.1 compact-map)",
+      "lifted": 2,
+      "deopt": 0,
+      "bound_iat_sites": 8,
+      "safepoints": 405,
+      "metadata_bytes": 2545,
+      "code_bytes_unpadded": 19936,
+      "d3d11_probe_aot_sha256_run1": "23566b1b38e9f9017a8cfd1f997a5184206bae01ceb61ec306f2943337540719",
+      "d3d11_probe_aot_sha256_run2": "23566b1b38e9f9017a8cfd1f997a5184206bae01ceb61ec306f2943337540719",
+      "shaders_built_with_ndk_glslc": true
+    },
+    "rmx5051_w5_1_live": {
+      "device": "RMX5051 (ANDROID_SERIAL=<device-serial>)",
+      "exit_code": 0,
+      "json": {
+        "guest_exit_code": 0,
+        "stage1_deopts": 0,
+        "aot_compact_v1_1": true,
+        "bound_iat_count": 6,
+        "gpu_name": "Adreno (TM) 810",
+        "vendor_id": "0x5143",
+        "device_id": "0x44010000",
+        "vk_api_version": "1.3.284",
+        "driver_version": "0x80320024",
+        "ahb_ext_supported": true,
+        "android_surface_ext_supported": true,
+        "swapchain_ext_supported": true,
+        "ahb_zero_copy": true,
+        "ahb_zero_copy_status": "ok",
+        "ahb_stride_pixels": 256,
+        "vk_android_surface_sym_ok": true,
+        "anativewindow_present": "SKIP (no_android_surface_in_cli)",
+        "com_qi_addref_release_ok": true,
+        "com_zero_copy_map_ok": true,
+        "com_callee_saved_ok": true,
+        "com_float_lod_ok": true,
+        "com_viewport_ok": true,
+        "com_total_created": 9,
+        "com_total_destroyed": 9,
+        "com_refcount_leaks": 0,
+        "com_total_calls": 4226,
+        "corner_rgba": [13, 26, 89, 255],
+        "center_rgba": [249, 64, 29, 255],
+        "gpu_render_pixel_check_ok": true,
+        "device_init_ms": 62.123,
+        "pipeline_create_ms": 11.957,
+        "present_frames": 65,
+        "measured_frames": 61,
+        "avg_frame_ms": 0.6359,
+        "com_bench_calls": 4000,
+        "com_thunk_ns_per_call": 26.32,
+        "aotx_rwxp_count": 0,
+        "total_rwxp_count": 0,
+        "rwxp_maps_diag": ""
+      },
+      "device_tmp_leftover_count": 0
+    },
+    "g2_abi_scan": {
+      "w5_1_vulkan_o_instructions": 2467,
+      "w5_1_dxgi_d3d11_o_instructions": 1831,
+      "w5_1_trampoline_o_instructions": 337,
+      "w5_1_runner_o_instructions": 1497,
+      "w5_1_runner_instructions": 6304,
+      "w5_1_emitted_check_o_instructions": 8192,
+      "wx_source_files_scanned": 97,
+      "x18_violations": 0,
+      "needed_libs": ["libdl.so", "libc.so"],
+      "load_segment_align": "0x4000",
+      "gnu_stack": "RW"
+    },
+    "workspace_tests_and_deps": {
+      "total_tests_passed": 89,
+      "pre_existing_tests": 83,
+      "new_thunk_abi_com_tests": 6,
+      "workspace_packages": 8,
+      "external_packages": 0
+    },
+    "cli_sha256_unchanged": {
+      "version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+      "abi_check": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+      "inspect_synthetic_minimal_x64": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1"
+    },
+    "regressions_on_rmx5051": {
+      "w4_2_live": "PASS (exit 0, all 18 checks true, rwxp_count=0)",
+      "w2_2_live": "PASS (exit 0, cli_probe.aot + cli_probe.exe all checks true, rwxp_count=0)"
+    }
+  },
+  "commands": [
+    {
+      "cmd": "cargo test --workspace --offline --locked && cargo clippy --workspace --all-targets --offline --locked -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --pe && target/debug/recomp-cli compile target/w51/d3d11_probe.exe --compact-map --stats-json -o target/w51/d3d11_probe.aot && bash crates/runtime-core/native/build_w5_1_runner.sh --emitted target/w51/d3d11_probe.aot && bash crates/runtime-core/native/build_w5_1_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/g2_abi_audit.sh --require-scan --scan target/native-arm64/w5_1_vulkan.o --scan target/native-arm64/w5_1_dxgi_d3d11.o --scan target/native-arm64/w5_1_trampoline.o --scan target/native-arm64/w5_1_runner.o --scan target/native-arm64/w5_1_runner --scan target/native-arm64/w5_1_emitted_check.o",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/g3_determinism.sh && target/debug/recomp-cli compile target/w51/d3d11_probe.exe --compact-map -o target/w51/d3d11_probe_run2.aot && cmp -s target/w51/d3d11_probe.aot target/w51/d3d11_probe_run2.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w5_1_runner.sh --live target/w51/d3d11_probe.aot target/w51/d3d11_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w4_2_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w2_2_runner.sh --live target/w22/cli_probe.aot target/w22/cli_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/run_all.sh tasks/active/W5-1.json --report tasks/reports/W5-1.gates.json",
+      "exit_code": 0,
+      "note": "G0-G8 PASS, G9 SKIP (pending_independent_audit)"
+    }
+  ],
+  "skips": [
+    {
+      "gate": "G9",
+      "status": "SKIP",
+      "reason": "pending_independent_audit"
+    },
+    {
+      "gate": "anativewindow_present",
+      "status": "SKIP",
+      "reason": "no_android_surface_in_cli (aotx_w5_1_vk_bind_surface compiled and vkCreateAndroidSurfaceKHR + VK_KHR_android_surface + VK_KHR_swapchain verified available on RMX5051; on-screen Activity Surface presentation deferred to W5-2)"
+    },
+    {
+      "gate": "wine_arm64ec_runtime",
+      "status": "SKIP",
+      "reason": "wine_arm64ec_not_installed (deferred to W5-2)"
+    },
+    {
+      "gate": "dxvk_shader_translation",
+      "status": "SKIP",
+      "reason": "dxvk_not_installed (W5-1 probe passes NDK glslc-compiled SPIR-V through D3D11 CreateVertexShader/CreatePixelShader COM thunks; full DXBC/HLSL->SPIR-V arrives with DXVK/VKD3D-Proton in W5-2)"
+    }
+  ],
+  "hypotheses_and_limitations": [
+    "Open tech debt from W4-2 (untouched in W5-1 per scope rules, scheduled ahead of W5-2): W4-2-F8 (shared cross-thread atomic smc_epoch + JIT shootdown), W4-2-F9 (side-effect-free subpage peek at w4_2_mt.c:553 near 4 KiB boundary in PROT_NONE granules), W4-2-F10 (separate fetch/logical RIP for [rip+disp32] under PROT_NONE alias-fetch), and W4-2-F11 (arena-tail bounds check in w4_2_mt.c:626).",
+    "W5-1 passes precompiled SPIR-V (from NDK glslc) directly through ID3D11Device::CreateVertexShader/CreatePixelShader to vkCreateShaderModule; full DXBC/HLSL shader translation and complete D3D11/DXGI API surface will be provided by DXVK/VKD3D-Proton integration in W5-2.",
+    "Headless CLI execution via adb cannot attach an Android Activity ANativeWindow, so onscreen swapchain presentation is verified structurally (vkCreateAndroidSurfaceKHR resolved, VK_KHR_android_surface & VK_KHR_swapchain advertised, aotx_w5_1_vk_bind_surface implemented) while live rendering executes zero-copy into an AHardwareBuffer imported via VK_ANDROID_external_memory_android_hardware_buffer.",
+    "Measured frame time varies with Android GPU/CPU DVFS state (observed 0.3112 ms - 0.6493 ms active vs ~83.9 ms when device entered deep idle power saving).",
+    "Full acceptance cannot be claimed until independent read_only_audit reviews W5-1 and passes G9."
+  ]
+}

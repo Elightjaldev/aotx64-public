@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "task_id": "W5-1",
+  "phase": "W5",
+  "mode": "implement",
+  "title": "Нативный Vulkan + AHardwareBuffer/ANativeWindow мост и COM-переходники DXGI/D3D11 (первый GPU-кадр из .aot на RMX5051)",
+  "objective": "Построить и верифицировать на реальном GPU RMX5051 сквозной графический конвейер d3d11_probe.exe (x86-64 PE32+) -> .aot v1.1 -> COM vtable-переходники DXGI/D3D11 (thunk-abi + Win64<->AAPCS64) -> динамически загружаемый нативный Vulkan (libvulkan.so) -> AHardwareBuffer zero-copy (с подготовкой ANativeWindow/VK_KHR_android_surface) -> GPU-рендер треугольника 256x256 RGBA8 с проверкой пикселей угла и центра, нулевыми утечками refcount и замером frame time и стоимости COM-вызова.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "crates/thunk-abi/src/**",
+      "crates/thunk-abi/tests/**",
+      "crates/runtime-core/native/w5_1_dxgi_d3d11.h",
+      "crates/runtime-core/native/w5_1_dxgi_d3d11.c",
+      "crates/runtime-core/native/w5_1_vulkan.h",
+      "crates/runtime-core/native/w5_1_vulkan.c",
+      "crates/runtime-core/native/w5_1_trampoline.S",
+      "crates/runtime-core/native/w5_1_runner.c",
+      "crates/runtime-core/native/build_w5_1_runner.sh",
+      "tasks/active/W5-1.json",
+      "tasks/reports/W5-1.gates.json",
+      "tasks/reports/W5-1.result.json",
+      "tasks/reports/W5-1.audit.json"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "Cargo.toml",
+      "Cargo.lock",
+      "AGENTS.md",
+      "docs/**",
+      "scripts/gates/**",
+      "tests/**",
+      "crates/abi-defs/**",
+      "crates/pe-parser/**",
+      "crates/guest-ir/**",
+      "crates/aot-compiler/**",
+      "crates/cli/**",
+      "crates/runtime-core/native/rt_*",
+      "crates/runtime-core/native/build_native.sh",
+      "crates/runtime-core/native/w1_*",
+      "crates/runtime-core/native/build_w1*",
+      "crates/runtime-core/native/w2_*",
+      "crates/runtime-core/native/build_w2*",
+      "crates/runtime-core/native/w3_*",
+      "crates/runtime-core/native/build_w3*",
+      "crates/runtime-core/native/w4_*",
+      "crates/runtime-core/native/build_w4*"
+    ],
+    "max_diff_lines": 6000,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-5",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "W4-2 (b1a0484)",
+    "spec/abi_v1.md, spec/invariants.md, spec/aotmap_v1.md",
+    "NDK 26.3.11579264 (clang, glslc, vulkan/vulkan.h, android/hardware_buffer.h, android/native_window.h), lld-link, RMX5051"
+  ],
+  "deliverables": [
+    "crates/thunk-abi/src/com.rs и интеграция DXGI/D3D11 в crates/thunk-abi/src/lib.rs + unit-тесты COM в crates/thunk-abi/tests/",
+    "crates/runtime-core/native/w5_1_vulkan.h и w5_1_vulkan.c (динамические libvulkan.so + libnativewindow.so, AHardwareBuffer zero-copy, ANativeWindow/VK_KHR_android_surface мост, 256x256 RGBA8 рендер и замеры)",
+    "crates/runtime-core/native/w5_1_dxgi_d3d11.h, w5_1_dxgi_d3d11.c, w5_1_trampoline.S (COM vtables DXGI/D3D11, zero-copy Map/Unmap, Win64 callee-saved RDI/RSI/XMM6..15)",
+    "crates/runtime-core/native/w5_1_runner.c и build_w5_1_runner.sh (сборка d3d11_probe.exe -> d3d11_probe.aot v1.1, SPIR-V через glslc, живой запуск на RMX5051)",
+    "tasks/reports/W5-1.gates.json и tasks/reports/W5-1.result.json"
+  ],
+  "acceptance_gates": [
+    "G0-G8 PASS, G9 SKIP (pending_independent_audit)",
+    "G2 --require-scan для w5_1_vulkan.o, w5_1_dxgi_d3d11.o, w5_1_trampoline.o, w5_1_runner, w5_1_emitted_check.o (0 обращений x18/w18)",
+    "G3 детерминизм для d3d11_probe.aot и неизменность SHA-256 CLI (--version, --abi-check, inspect)",
+    "Живой запуск d3d11_probe.exe -> d3d11_probe.aot на RMX5051: GPU-рендер 256x256 RGBA8, проверка пикселей угла/центра, AHB zero-copy (или честный SKIP), com_refcount_leaks==0, aotx_rwxp_count==0",
+    "cargo test --workspace --offline --locked (83 прежних + новые COM-тесты) и регрессии W4-2/W2-2"
+  ],
+  "handoff": "Оставить W5-1 незакоммиченным для независимого аудита и ревью.",
+  "rollback_policy": "Отменять только правки W5-1 поверх коммита W4-2 (b1a0484)."
+}

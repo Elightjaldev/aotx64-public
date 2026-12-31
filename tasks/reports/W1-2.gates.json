@@ -1,0 +1,84 @@
+{
+  "task_id": "W1-2",
+  "gates": {
+    "G0": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g0_scope_guard.py",
+        "tasks/active/W1-2.json"
+      ],
+      "scope": {
+        "gate": "G0",
+        "status": "PASS",
+        "files": [
+          "crates/aot-compiler/src/arm64_enc.rs",
+          "crates/aot-compiler/src/bin/w1_2_diff.rs",
+          "crates/aot-compiler/src/lib.rs",
+          "crates/aot-compiler/src/lower.rs",
+          "crates/aot-compiler/src/memory.rs",
+          "crates/aot-compiler/src/multiply.rs",
+          "crates/aot-compiler/tests/diff_w1_2.rs",
+          "crates/guest-ir/src/decode.rs",
+          "crates/guest-ir/src/flags.rs",
+          "crates/guest-ir/src/ir.rs",
+          "crates/guest-ir/src/lib.rs",
+          "crates/guest-ir/src/memory.rs",
+          "crates/guest-ir/tests/decode.rs",
+          "crates/guest-ir/tests/memory.rs",
+          "crates/oracle-fuzz/src/lib.rs",
+          "crates/oracle-fuzz/src/w1_2_cases.rs",
+          "crates/runtime-core/native/build_w1_2_runner.sh",
+          "crates/runtime-core/native/w1_2_host_x64.c",
+          "crates/runtime-core/native/w1_2_runner.c",
+          "tasks/active/W1-2.json",
+          "tests/mre/w1-2-59-false.txt",
+          "tests/mre/w1-2-61-false.txt",
+          "tests/mre/w1-2-65-false.txt"
+        ],
+        "added": 275,
+        "deleted": 43,
+        "untracked_lines": 2417,
+        "diff_lines": 2735,
+        "max_diff_lines": 5000,
+        "errors": []
+      }
+    },
+    "G1": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g1_build_lint.sh"
+      ]
+    },
+    "G2": {
+      "status": "SKIP",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g2_abi_audit.sh",
+        "--self-test"
+      ],
+      "checks": [
+        "PASS self-test: x18=13, W^X=10",
+        "PASS ABI v1: 4 exact lines",
+        "PASS W^X: 47 source files",
+        "llvm-objdump: $HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump"
+      ],
+      "skips": [
+        "SKIP x18: no .o/.a/.aot in crates/runtime-core and no --scan input"
+      ]
+    },
+    "G3": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g3_determinism.sh"
+      ],
+      "checks": [
+        "PASS abi-check: SHA-256 78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02 (2 runs)",
+        "PASS version: SHA-256 da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124 (2 runs)"
+      ]
+    }
+  },
+  "exit_code": 0
+}

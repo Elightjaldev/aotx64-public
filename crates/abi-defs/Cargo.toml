@@ -1,0 +1,4 @@
+[package]
+name = "abi-defs"
+version.workspace = true
+edition.workspace = true

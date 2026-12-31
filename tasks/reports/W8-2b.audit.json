@@ -1,0 +1,55 @@
+{
+  "mode": "read_only_audit",
+  "task_id": "W8-2b",
+  "verdict": "BLOCK",
+  "head": "7d98768355831d450ae70e614d26553f93b266f4",
+  "diff_sha256": "96e4c18e2742a128151311cfa6baa6fe44867b1276fd9382f1a7ea02d3a22581",
+  "untracked_sha256": "233545299329c7793c058bd1ad89cfa868ba5eb84717d52854ac8ba7f13fa534",
+  "findings": [
+    {
+      "severity": "high", "status": "open", "resolved": false,
+      "file": "crates/runtime-core/native/w6_2_unixlib.c:1493-1535",
+      "finding": "LOCK/XCHG: выровненные CAS/exchange обходят g_s1_split_lock. Невыровненный RMW читает и пишет раздельно и может затереть пересекающееся выровненное обновление. FUTEX_WAKE_OP проверяет доступность, но не сериализует весь RMW.",
+      "required": "Обеспечить общую атомарность пересекающихся диапазонов; проверить смешанные ширины и выравнивания."
+    },
+    {
+      "severity": "high", "status": "open", "resolved": false,
+      "file": "crates/runtime-core/native/w6_2_jit.c:1117-1119",
+      "finding": "При несовпадении хеша SMC pin сбрасывается до чтения slot->guest_len. Повторное использование банка (938-954) допускает конкурентную запись этого неатомарного поля и неверную длину инвалидации.",
+      "required": "Сохранить длину под pin. Проверить SMC с повторным использованием обоих банков."
+    },
+    {
+      "severity": "high", "status": "open", "resolved": false,
+      "file": "crates/runtime-core/native/w6_2_jit.c:205-207,1038-1044,1117-1127",
+      "finding": "На попадании JIT хеш читает guest RIP напрямую. Инвалидация меняет state/epoch без ожидания читателя; pin банка не удерживает гостевую страницу. Между выбором слота и чтением возможны unmap/protect. PC чтения вне RX, обработчик 129-148 не возвращает такой сбой через JIT epilogue.",
+      "required": "Согласовать чтение и вход в блок с изменением гостевых отображений; проверить конкурентное снятие прав и unmap."
+    },
+    {
+      "severity": "medium", "status": "open",
+      "file": "crates/runtime-core/native/w6_2_unixlib.c:1746,2196,2292,2420-2432",
+      "finding": "CPUID.1.ECX=0x80802201 и XGETBV #UD (1672) подтверждены, но SSE3 FISTTP (DB/DD/DF /1) не поддержан, SSSE3 PMADDUBSW и PALIGNR имеют только XMM-формы с 66. Полнота объявленных расширений не подтверждается."
+    },
+    {
+      "severity": "medium", "status": "open",
+      "file": "crates/runtime-core/native/w7_2a_launcher_jni.c:301,474-479,1410-1411",
+      "finding": "Пути канонизируются, HWCAP и SHA-256 проверяются. JNI хеширует файл, затем передаёт путь. Unixlib открывает его заново, перепроверяет и использует именно этот буфер (w6_2_unixlib.c:1027-1049,1102,1125). Единственного открытия на весь запуск нет."
+    },
+    {
+      "severity": "medium", "status": "open",
+      "file": "crates/runtime-core/native/w6_2_runner.c:1805-1811,1998-2030",
+      "finding": "Тест 7+1 вызывает FLUSH_ICACHE без изменения байтов, не требует смены банков; protect/unmap проверяются до запуска потоков. Host использует эмуляцию вместо исполнения ARM64 RX. Перезапись активного RX не установлена: pin и повторная проверка банка предшествуют входу, перед повторным использованием есть quiesce (w6_2_jit.c:892-901,938,1081-1084,1127,1149)."
+    },
+    {
+      "severity": "low", "status": "open",
+      "file": "crates/runtime-core/native/w8_2b_live.sh:37-48",
+      "finding": "cmp before/after stat и sha256: оба exit 0 (13930/13730 строк). Снимки ограничены двумя каталогами игр, допускается повторное использование before. Это не доказательство неизменности всего games или текущего состояния устройства."
+    },
+    {"severity":"info", "check":"1 PASS", "finding":"HEAD и обе суммы совпали с W8-2b.gates.json. Схема задачи проверена по используемым ключам. git remote -v пуст, git diff --check 0. Новых бинарных/игровых файлов и внешних зависимостей Rust нет. ABI 0x100/0x20/0x340. G0 до отчёта 3913, с отчётом 3968/5000."},
+    {"severity":"info", "check":"2 PASS", "finding":"Подписанный APK SHA-256 a7277a83fbe2ee90dbf11337e5b644c93295c46cde3d9356f295479d65a1d7de. Сравнение staging 23/23, DXVK 2/2. Валидатор build_w7_2c_apk.sh:185-282 на вложенном ZIP: 182 PE, API Set v6 672, 991 обычный импорт, normal_missing=0; delay wmvcore.dll -> winegstreamer.dll. zipalign -c -P 16 4 и apksigner verify --verbose exit 0, v3; LOAD 0x4000; GameSurfaceActivity exported=false, только MANAGE_EXTERNAL_STORAGE."},
+    {"severity":"info", "check":"3 BLOCK", "finding":"SEQ_CST fences (w6_2_unixlib.c:1720). Новые XMM-операции 2133-2147,2210-2261,2333-2365 читают операнд до записи результата. Полная точность FP и INV-3 при смене прав во время записи не доказаны."},
+    {"severity":"info", "check":"4 BLOCK", "finding":"w6_2_jit.c:129-150,155-169,194-196,227,993: dladdr только в init, не в обработчике; раздельные RW/RX memfd, полная INV-6, регистр 18 исключён в проверенных путях. G2 проверяет статические объекты, не все динамические блоки. HUD/CSV: 19 полей, слоты 84/85, новых аллокаций onDraw не обнаружено."},
+    {"severity":"info", "check":"5 PARTIAL", "finding":"target/w82b/live1_w82b_tld.log:846,862: 537011411 hits, 0 кадров, MakeWindowAssociation. live1_w82b_lushfoil.log:1003: 64534426 hits, 9 кадров, PNG с белым окном в центре. Оба timeout 143, W^X=0 в 522 замерах. target/w81/live_w81_summary.json: DX11 HQ 62.56/64.99 FPS, тот же PID; Explorer 10 кадров, 4 события, визуальное изменение."},
+    {"severity":"info", "check":"local", "finding":"Изоляция bwrap, временные данные в RAM. cargo test --workspace --offline --locked: 0 (114). Готовые host ASan+UBSan+LSan и TSan W6-2/W7-1/W8-1/W8-2b: 0. build_w8_2b_apk.sh --jvm-tests: 0 (75/75). Первые Cargo/G1/G4 101 и W7-1 1 из-за EROFS, успешно повторены с временными target и cwd."},
+    {"severity":"info", "check":"gates", "finding":"scripts/gates: G0 0, G1 (включая cargo fmt) 0, G2 --self-test --require-scan 0 (также 29 объектов APK), G3 0 и 9/9 SHA-256, G4/G5/G6/G8 0. G7 SKIP локально: требуется запись на устройство, в gates.json PASS. Сборка APK, live и повторная очистка SKIP по режиму аудита. G9 отклоняет BLOCK по g9_audit_check.py:68."}
+  ]
+}

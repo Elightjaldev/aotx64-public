@@ -1,0 +1,133 @@
+{
+  "mode": "read_only_audit",
+  "task_id": "W4-2",
+  "verdict": "PASS_WITH_NOTES",
+  "head": "3c739ace628bf07c70798c68cfd771813832a24a",
+  "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "untracked_sha256": "3e82dc620cb8a891ee2a7d3874f33b7ceabfc474618bb75e93180873d75f483a",
+  "scope_verified": {
+    "only_allowed_w4_2_files_changed": true,
+    "protected_spec_crates_gates_untouched": true,
+    "frozen_previous_waves_untouched": true,
+    "git_diff_head_empty": true,
+    "audit_report_in_w4_2_allowed_paths": true,
+    "audit_report_excluded_from_g9_untracked_hash": true
+  },
+  "verified_checks": [
+    "G0 scope guard PASS (exit 0; only the 10 allowed W4-2 files present, git diff HEAD empty, spec/**, Rust crates, scripts/gates/**, tests/**, rt_*, w1_*, w2_*, w3_*, w4_1_* untouched).",
+    "G2 ABI/W^X/x18 scan (--require-scan) PASS (exit 0): ABI v1 4 exact lines, 89 source files W^X clean, 0 x18/w18 instructions across w4_2_vmem.o (2663), w4_2_mt.o (1476), w4_2_runner.o (4886), w4_2_runner (16540), w4_2_jit_emitted_check.o (100); readelf -l confirms all 4 LOAD segments of w4_2_runner aligned to 0x4000 (16 KiB), no RWE segment, and GNU_STACK RW (noexecstack).",
+    "F1 disassembly & relocations of target/native-arm64/w4_2_mt.o independently inspected: w4_2_mt_sig_handler [0x598..0x718) executes inline `mov w8, #0xb2; svc #0` (__NR_gettid), local `bl parse_esr_write` [0x16a8..0x1710) (0 relocations), `_exit` (0x674), and `siglongjmp` (0x714), with 0 calls to __emutls_get_address, pthread_*, malloc, realloc, calloc, free, or printf; g_tls_slots uses release/acquire ordering (state stored before tid on register, state cleared before tid=0 on unregister; registered last in init, unregistered first in destroy/fail) and safely tail-calls previous sigaction for unregistered threads.",
+    "F2 INV-7 PROT_NONE granule execution independently verified: aotx_vmem_check_exec_span, check_exec_byte_vmem, and measure_block_bytes_vmem validate VPROT_READ|VPROT_EXEC (rejecting GUARD/NOACCESS) before reading rw_alias; scoped rw_alias interpretation and RIP-independent RET-terminated JIT compilation keep PROT_NONE intact with zero RWX; last_fault_is_write/last_fault_va/last_ran_on_altstack are zeroed before sigsetjmp and restored only on the non-trapping path (stale values cannot distort subsequent traps); hardware ESR/REG_ERR cleanly separates write faults (AA/88/89) from read faults (8A/8B); vmem16k_mixed_subpages_ok activates GUARD/NOACCESS before primary interpretation, JIT compilation, and SMC recompilation of sp0.",
+    "F3 INV-2 error-path rollback verified in aotx_mt_thread_init (fail label unregisters TLS slot, destroys jit_cache when enabled, restores sigaltstack(&old_altstack, NULL)) and across all runner init sites including mt_veh_stress_worker (aotx_vmem_destroy(&vm) on init error).",
+    "F4 INV-7 bounds & locking verified: aotx_mt_guarded_access checks [addr, addr+8) overflow-safely against vm->total_bytes before hardware access and delegates alias recovery to vm->lock-protected aotx_vmem_checked_read/write (validating all spanned 4 KiB subpages before memcpy); aotx_vmem_granule_posix_prot acquires vm->lock.",
+    "F5 mt-veh-lifetime two-epoch drain verified line by line: drain_lock + pthread_rwlock_t preserves in_flight[dispatch_epoch ^ 1] == 0 across concurrent removes (no missed active dispatcher on old epoch), C11 release-sequence on atomic_fetch_sub(in_flight[ep], release) synchronizes-with atomic_load(acquire) across multiple concurrent dispatchers, and in_self_dispatch (veh_dispatch_ep_count[0]+[1] > 0) avoids self-removal deadlock without lock-order inversion.",
+    "F6 deferred eviction & F7 decoder alignment verified: aotx_smc_run defers eviction at active_jit_depth > 0 when slot_count >= max_slots or write_cursor + 2048 > arena.size even with force_reset_on_smc == 0; immediate reset clears slot_ranges; 0x88/0x8A with rex==0 && reg 4..7 access AH/CH/DH/BH; measure_block_bytes_vmem matches w4_1_jit.c termination rules (41 90, mem-RMW ALU, FF /2..7, 81/83/C1, 0F B6/B7).",
+    "Host sanitizers re-verified on prebuilt target/w42/host_w4_2_asan and target/w42/host_w4_2_tsan (exit 0, adds=801, removes=800, dispatches=800, rwxp=0, 0 UAF / 0 data races on immediate free(user) after aotx_mt_veh_remove).",
+    "Honest SKIPs preserved in tasks/reports/W4-2.result.json: physical_16k_kernel_verification (device_page_size_4096 on RMX5051) and wine_arm64ec_runtime (deferred to W5); status=completed_with_skips."
+  ],
+  "findings": [
+    {
+      "id": "W4-2-F1",
+      "severity": "high",
+      "invariant": "async-signal-safety",
+      "location": "crates/runtime-core/native/w4_2_mt.c:16-88,231-296; crates/runtime-core/native/build_w4_2_runner.sh:287-309",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: removed _Thread_local (emutls) from w4_2_mt.c and replaced it with lock-free atomic g_tls_slots[AOTX_MT_MAX_THREADS] keyed by inline aarch64 svc #0 (__NR_gettid) with acquire/release ordering and tail-call chaining to g_mt_old_segv/g_mt_old_bus for unregistered threads. Verified in target/native-arm64/w4_2_mt.o disassembly and relocations: 0 calls to __emutls_get_address, pthread_*, malloc/realloc/calloc/free, or printf."
+    },
+    {
+      "id": "W4-2-F2",
+      "severity": "high",
+      "invariant": "INV-7",
+      "location": "crates/runtime-core/native/w4_2_vmem.c:243-278,435-663,878-994; crates/runtime-core/native/w4_2_mt.c:519-782; crates/runtime-core/native/w4_2_runner.c:499-560",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: added strict 4 KiB VPROT_READ|VPROT_EXEC validation (rejecting GUARD/NOACCESS) before rw_alias reads in aotx_vmem_check_exec_span, check_exec_byte_vmem, and measure_block_bytes_vmem; scoped rw_alias interpretation and RIP-independent RET-terminated JIT compilation run under PROT_NONE without lowering PROT_NONE or creating RWX; last_fault_is_write/last_fault_va are cleared prior to sigsetjmp and restored only on the non-trapping path; hardware ESR/REG_ERR separates write traps (AA/88/89) from read traps (8A/8B); vmem16k_mixed_subpages_ok activates GUARD/NOACCESS before primary interpretation, compilation, and SMC recompilation of sp0. Remaining non-blocking edge cases in the new alias-fetch path are tracked separately as W4-2-F9..F11."
+    },
+    {
+      "id": "W4-2-F3",
+      "severity": "medium",
+      "invariant": "INV-2",
+      "location": "crates/runtime-core/native/w4_2_mt.c:364-433; crates/runtime-core/native/w4_2_runner.c:788-801",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: all error paths in aotx_mt_thread_init jump to fail: which unregisters the TLS slot, destroys jit_cache if enabled, and restores sigaltstack(&tls->old_altstack, NULL) with altstack_installed=0. mt_veh_stress_worker (and all other runner init sites) split aotx_vmem_create and aotx_mt_thread_init and call aotx_vmem_destroy(&vm) on init error."
+    },
+    {
+      "id": "W4-2-F4",
+      "severity": "medium",
+      "invariant": "INV-7",
+      "location": "crates/runtime-core/native/w4_2_mt.c:452-514; crates/runtime-core/native/w4_2_vmem.c:176-190,228-241,325-419",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: aotx_mt_guarded_access performs an overflow-safe [addr, addr+8) check against vm->total_bytes before hardware access and delegates alias recovery to aotx_vmem_checked_read/write, which validate every spanned 4 KiB subpage under vm->lock before memcpy; aotx_vmem_granule_posix_prot acquires vm->lock."
+    },
+    {
+      "id": "W4-2-F5",
+      "severity": "medium",
+      "invariant": "mt-veh-lifetime",
+      "location": "crates/runtime-core/native/w4_2_mt.c:96-227",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: added two-epoch quiescent drain (dispatch_epoch + in_flight[2] + drain_lock) with pthread_rwlock_t and per-thread veh_dispatch_ep_count[2]. Concurrent removes preserve in_flight[ep ^ 1] == 0 under drain_lock, release-sequence on atomic_fetch_sub(in_flight[ep], release) synchronizes-with acquire load on drain, and self-removal from inside a callback skips drain without deadlocking. Verified under host ASan/TSan and RMX5051 with immediate free(user) after remove."
+    },
+    {
+      "id": "W4-2-F6",
+      "severity": "low",
+      "invariant": "smc-deferred-reset",
+      "location": "crates/runtime-core/native/w4_2_vmem.c:798-805,911-978",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: aotx_smc_run checks would_evict (slot_count >= max_slots || write_cursor + 2048 > arena.size) when active_jit_depth > 0 even when force_reset_on_smc == 0, deferring eviction via pending_epoch_reset until active_jit_depth returns to 0; immediate-reset and eviction paths clear smc->slot_ranges."
+    },
+    {
+      "id": "W4-2-F7",
+      "severity": "low",
+      "invariant": "INV-4",
+      "location": "crates/runtime-core/native/w4_2_mt.c:696-703,755-763; crates/runtime-core/native/w4_2_vmem.c:510-663",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: w4_2_mt_guarded_interp_step decodes 0x88/0x8A with rex==0 and reg 4..7 as AH/CH/DH/BH ((spill_gpr[reg-4] >> 8) & 0xFF), matching w4_1_interp.c; measure_block_bytes_vmem termination rules match w4_1_jit.c (41 90, mem-RMW ALU, FF /2..7, 81/83/C1, 0F B6/B7)."
+    },
+    {
+      "id": "W4-2-F8",
+      "severity": "info",
+      "invariant": "W5-multi-thread-smc-note",
+      "location": "crates/runtime-core/native/w4_2_vmem.h:100; crates/runtime-core/native/w4_2_vmem.c:790-793; crates/runtime-core/native/w4_2_runner.c:662-733",
+      "status": "open",
+      "resolved": false,
+      "summary": "Architectural limitation preserved for W5: smc_epoch is a per-thread non-atomic uint64_t inside struct aotx_smc_tracker, and Test 7 (mt_iso_worker) gives each pthread its own private aotx_vmem_arena, jit_cache, and smc_tracker. Cross-thread shared-code smc_epoch synchronization and JIT shootdown are deferred to W5 (documented in tasks/reports/W4-2.result.json:159).",
+      "recommended_fix": "In W5, promote smc_epoch to a shared _Atomic uint64_t for threads sharing a guest address space and add cross-thread JIT invalidation / quiescent-epoch shootdown."
+    },
+    {
+      "id": "W4-2-F9",
+      "severity": "medium",
+      "invariant": "INV-7",
+      "location": "crates/runtime-core/native/w4_2_mt.c:546-557; crates/runtime-core/native/w4_2_vmem.c:243-278",
+      "status": "open",
+      "resolved": false,
+      "summary": "Speculative next-subpage permission mutation near 4 KiB boundary in PROT_NONE granules: when rip is within the last 14 bytes [0xFF2..0xFFF] of an RX 4 KiB subpage inside a PROT_NONE 16 KiB granule, w4_2_mt_guarded_interp_step calls aotx_vmem_check_exec_span(vm, rip + to_page_end, 1, &next_nt) (w4_2_mt.c:553) to size the 15-byte fetch window. Because aotx_vmem_check_exec_span mutates subpage state (clearing one-shot AOTX_VPROT_GUARD, re-mprotecting the granule, and incrementing guard_traps or access_violations), even an instruction that ends before the page boundary (e.g., 1-byte RET at 0xFFF) will prematurely disarm PAGE_GUARD or increment access_violations on the unaccessed adjacent subpage.",
+      "recommended_fix": "Use a side-effect-free read-only subpage peek helper (checking !(perms & GUARD) && (perms & (READ|EXEC)) == (READ|EXEC) under vm->lock) to clamp alias_fetch_len at w4_2_mt.c:553, and only trigger GUARD/AV side effects if the instruction decode actually fetches past to_page_end."
+    },
+    {
+      "id": "W4-2-F10",
+      "severity": "medium",
+      "invariant": "INV-7",
+      "location": "crates/runtime-core/native/w4_2_mt.c:573-609",
+      "status": "open",
+      "resolved": false,
+      "summary": "RIP-relative data/LEA operands in PROT_NONE granules resolve against rw_alias instead of guest_base: in the use_alias_fetch path, w4_2_mt_guarded_interp_step passes alias_rip into frozen aotx_s1_step_interp(&step_eng, ctx, &alias_rip). While relative branches inside vm are rebased back to vm_base (lines 591-596) and 0xE8 CALL return addresses are rebased (lines 598-607), any RIP-relative ModRM instruction (LEA/MOV/ALU [rip+disp32]) computes finalize_ea relative to alias_rip (w4_1_interp.c:427-429), either leaking an rw_alias pointer into a GPR or failing check_mem with a false AOTX_S1_ERR_BOUNDS (contrary to the broad statement in W4-2.result.json:162 that all RIP-dependent blocks execute safely via the alias interpreter).",
+      "recommended_fix": "In W5 (when w4_1_interp.c is unfrozen), pass an explicit fetch-address translation or separate logical_rip/fetch_ptr to Stage 1A interpreter so [rip+disp32] always computes guest VAs while fetching instruction bytes from rw_alias."
+    },
+    {
+      "id": "W4-2-F11",
+      "severity": "low",
+      "invariant": "INV-7",
+      "location": "crates/runtime-core/native/w4_2_mt.c:625-629,634,675-685,730-740",
+      "status": "open",
+      "resolved": false,
+      "summary": "Arena-tail boundary condition in trapped instruction decode: w4_2_mt_guarded_interp_step switches ins to vm->rw_alias only when (rip - vm_base) + 15ULL <= vm->total_bytes (w4_2_mt.c:626). If a trapping load/store instruction (88/89/8A/8B/AA/F3 AA) is placed in the last 14 bytes of the vmem arena inside a PROT_NONE granule, ins falls back to guest_base (PROT_NONE) with in_guarded_access==0 and ins[0] causes an unhandled SIGSEGV (_exit(139)); additionally, ins[pos++] accesses are not bounded by remaining arena tail bytes.",
+      "recommended_fix": "Use vm->rw_alias whenever in_vmem is true, pass remaining tail = vm->total_bytes - (rip - vm_base), and bounds-check every ins[pos] read against tail."
+    }
+  ]
+}

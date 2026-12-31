@@ -1,0 +1,83 @@
+{
+  "task_id": "W4-1",
+  "title": "Stage 1A deterministic x86-64 interpreter, Stage 1B Baseline JIT over memfd dual-map RW+RX, and W3-2 mid-function resume on RMX5051",
+  "mode": "implement",
+  "goal": "Implement the two-tier Stage 1 engine behind deopt_stage1_fn (offset 0x30): a bounds-checked deterministic x86-64 interpreter for rare/unsupported opcodes (CPUID, RDTSC, BSWAP, ROL/ROR, BT/BTS/BTR/BTC, REP MOVSB/STOSB, XCHG, MOVUPS/ADDSD, UD2) and a deterministic ARM64 Baseline JIT basic-block emitter over rt_memfd dual-map RW+RX with I-Cache flush, bounded cache eviction, .aot roundtrip, and seamless W3-2 mid-function VEH resume.",
+  "scope": {
+    "allowed_paths": [
+      "crates/runtime-core/native/w4_1_stage1.h",
+      "crates/runtime-core/native/w4_1_interp.c",
+      "crates/runtime-core/native/w4_1_jit.c",
+      "crates/runtime-core/native/w4_1_trampoline.S",
+      "crates/runtime-core/native/w4_1_runner.c",
+      "crates/runtime-core/native/build_w4_1_runner.sh",
+      "tasks/active/W4-1.json",
+      "tasks/reports/W4-1.gates.json",
+      "tasks/reports/W4-1.result.json",
+      "tasks/reports/W4-1.audit.json"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "Cargo.toml",
+      "Cargo.lock",
+      "AGENTS.md",
+      "docs/**",
+      "scripts/gates/**",
+      "tests/**",
+      "crates/abi-defs/**",
+      "crates/pe-parser/**",
+      "crates/thunk-abi/**",
+      "crates/guest-ir/**",
+      "crates/aot-compiler/**",
+      "crates/cli/**",
+      "crates/runtime-core/native/rt_*",
+      "crates/runtime-core/native/build_native.sh",
+      "crates/runtime-core/native/w1_*",
+      "crates/runtime-core/native/build_w1*",
+      "crates/runtime-core/native/w2_*",
+      "crates/runtime-core/native/build_w2*",
+      "crates/runtime-core/native/w3_*",
+      "crates/runtime-core/native/build_w3*"
+    ],
+    "max_diff_lines": 5500,
+    "allow_new_deps": false
+  },
+  "invariants": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-8"
+  ],
+  "acceptance_gates": [
+    "G0",
+    "G1",
+    "G2",
+    "G3",
+    "G4",
+    "G5",
+    "G6",
+    "G7",
+    "G8",
+    "G9"
+  ],
+  "acceptance_criteria": [
+    "Stage 1A interpreter executes CPUID, RDTSC, BSWAP, ROL/ROR, BT/BTS/BTR/BTC, REP MOVSB/STOSB (DF=0/1, RCX=0), XCHG, MOVUPS/ADDSD, and reports UD2 as STATUS_ILLEGAL_INSTRUCTION with exact guest_rip",
+    "Stage 1B Baseline JIT emits deterministic x18-free ARM64 basic blocks into rt_memfd RW+RX dual-map with INV-6 I-Cache flush, promotes hot loops at hot_threshold, and handles bounded-cache eviction cleanly with rwxp_count == 0",
+    "Dumped JIT emitted ARM64 bytes wrapped into target/native-arm64/w4_1_jit_emitted_check.o pass G2 --require-scan with 0 x18/w18 references and identical SHA-256 across 2 runs (INV-8)",
+    "Mid-function VEH resume from W3-2 and .aot -> Stage 1 -> .aot roundtrips preserve RBX/RDI/RSI/XMM6..XMM15 and return sp_delta == 0",
+    "Step limit and memory/truncation bounds guards reject hostile/truncated x86-64 without crashing or corrupting state, and host ASan/UBSan test of w4_1_interp.c passes"
+  ],
+  "deliverables": [
+    "crates/runtime-core/native/w4_1_stage1.h",
+    "crates/runtime-core/native/w4_1_interp.c",
+    "crates/runtime-core/native/w4_1_jit.c",
+    "crates/runtime-core/native/w4_1_trampoline.S",
+    "crates/runtime-core/native/w4_1_runner.c",
+    "crates/runtime-core/native/build_w4_1_runner.sh",
+    "tasks/reports/W4-1.gates.json",
+    "tasks/reports/W4-1.result.json"
+  ]
+}

@@ -1,0 +1,4 @@
+[package]
+name = "oracle-fuzz"
+version.workspace = true
+edition.workspace = true

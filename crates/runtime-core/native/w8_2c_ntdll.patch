@@ -1,0 +1,17 @@
+--- virtual.c
++++ virtual.c
+@@ -1547,4 +1547,7 @@
+         if (vprot & VPROT_EXEC) prot |= PROT_EXEC | PROT_READ;
+         if (vprot & VPROT_WRITEWATCH) prot &= ~PROT_WRITE;
++        /* x64 writes are data to the ARM host. Preserve Wine's VPROT_EXEC
++         * metadata; only the separate JIT RX alias runs translated code. */
++        if (prot & PROT_WRITE) prot &= ~PROT_EXEC;
+     }
+     if (!prot) prot = PROT_NONE;
+@@ -2044,5 +2047,5 @@
+ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
+ {
+-    if (force_exec_prot && (unix_prot & PROT_READ) && !(unix_prot & PROT_EXEC))
++    if (force_exec_prot && (unix_prot & PROT_READ) && !(unix_prot & (PROT_WRITE | PROT_EXEC)))
+     {
+         TRACE( "forcing exec permission on %p-%p\n", base, (char *)base + size - 1 );

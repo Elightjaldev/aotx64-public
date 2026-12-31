@@ -1,0 +1,106 @@
+{
+  "mode": "read_only_audit",
+  "task_id": "W3-2",
+  "verdict": "PASS_WITH_NOTES",
+  "head": "6af14f2a502eaf5d08b874133e7cf6e6fc212808",
+  "diff_sha256": "acfa9f94f7624e0b4e2d65106340b1b4830ce202c7b2c07404a9c35ba9784378",
+  "untracked_sha256": "7eb94a45e21f7ddf0ab021eed67699b8c7ed14f9ea45057477b4acd4340178df",
+  "scope_verified": {
+    "only_allowed_w3_2_files_changed": true,
+    "protected_spec_and_abi_defs_untouched": true,
+    "pe_compile_unchanged_since_prior_audit": true,
+    "frozen_abi_sizes_unchanged": {
+      "AotHeaderV1": "0x100 (256), align 8",
+      "FnDirEntryV1": "0x20 (32), align 4",
+      "ThreadContext": "0x340 (832), align 64"
+    },
+    "audit_report_in_w3_2_allowed_paths": true,
+    "audit_report_excluded_from_g9_untracked_hash": true
+  },
+  "verified_checks": [
+    "G0 scope guard PASS (only W3-2 allowed paths modified/created; spec/**, crates/abi-defs/**, scripts/gates/**, Cargo.* untouched; diff_sha256 unchanged from prior audit).",
+    "G2 ABI audit (--require-scan) PASS: ABI v1 4 exact lines, 79 source files W^X clean, 0 x18/w18 violations across w3_1_fault_recon.o (1781), w3_2_emitted_check.o (12288), w3_2_runner (9026), w3_2_seh.o (4327), w3_2_trampoline.o (479); source grep confirms only -ffixed-x18 compiler flags in build_w3_2_runner.sh.",
+    "W3-2-F1 verified closed: AOTX_W3_2_ROOT_RET_VA (0xDEAD000000000F00) loaded into x23 in w3_2_trampoline.S:94-95 and guest root stack in w3_2_runner.c:175; unwind_native_frames_to_ret_va() (w3_2_seh.c:784-819) rejects expected_ret_va==0, ceiling_x29==0, misaligned pointers, and start_native_sp>=ceiling_x29, and bounds reads with sp + step_bytes <= ceiling_x29 (reading strictly below enter_aot/enter_rev_cb save frame [ceiling_x29, ceiling_x29+208)); Case C (w3_2_seh.c:986-1010) and AOTX_THUNK_NT_CONTINUE (w3_2_seh.c:1828-1849) cleanly stop at sentinel_ret_va via aotx_w3_2_rev_abort_return restoring saved_guest_rsp and rev_stack->depth.",
+    "W3-2-F2 verified closed: TrapKind::Rmw (safepoint_kind==2u) with changed_mask!=0 routes immediately to Stage 1 fallback (w3_2_seh.c:883-891); 0x03/0x2B/0x3B include dst reg in full_gpr_mask and update saved_x21 at exact 64/32/16-bit width including 32-bit zero-extension (w3_2_seh.c:661-665,700-701,752-753,945-953); 0x88 with rex==0 and reg_low>=4 decodes AH/CH/DH/BH as bits [15:8] of RAX..RBX (0..3) without touching RSP..RDI (w3_2_seh.c:693-699,936-944).",
+    "W3-2-F3 verified closed: aotx_w3_2_validate_unwind_chain() (w3_2_seh.c:274-314) enforces depth limit 16 and cycle detection; aotx_w3_2_virtual_unwind() (w3_2_seh.c:373-525) extracts EHANDLER/UHANDLER from chained primary UNWIND_INFO and defers non-FP EstablisherFrame until the terminal non-CHAININFO primary UNWIND_INFO across single and multi-link chains.",
+    "W3-2-F4 verified closed: is_return_pc initialized from slot->from_raise_exception in both execute_rtl_unwind_ex() (w3_2_seh.c:1171,1184-1187,1262,1301) and dispatch_prepared_slot() (w3_2_seh.c:1363,1376-1379,1395,1438); RaiseException subtracts 1 on frame 0/step 0 while keeping ExceptionAddress=caller_rip; UWOP_PUSH_MACHFRAME returns is_mach_frame_out=1 (w3_2_seh.c:496-506,524-525) to suppress -1 on the next frame and preserve ControlPc==BeginAddress; DISPATCHER_CONTEXT.ControlPc is set to lookup_pc consistently.",
+    "W3-2-F5 verified closed: inspected all site()/trap() points in crates/aot-compiler/src/{memory,sse,multiply,pe_compile}.rs confirming x17 (Aux) is never live at any hardware may_trap instruction while x16 (Tmp) is live on SETcc [mem] (memory.rs:251), STMXCSR [mem] (sse.rs:125), and indirect call stack_push (pe_compile.rs:532); w3_2_sig_handler saves uc->uc_mcontext.regs[16] (w3_2_seh.c:1492) and aotx_w3_2_resume_fault_pc() (w3_2_trampoline.S:418-458) preserves x16 untouched and branches via x17.",
+    "W3-2-F6 verified closed: 0x66 0xC7 (without REX.W) sets imm_bytes=2 and rejects modrm.reg!=0 (w3_2_seh.c:673-678,690-691); require_align16 applies strictly to aligned forms 0x0F 0x28/0x29 (MOVAPS/MOVAPD) and packed 0x0F 0x58/0x59/0x5C/0x5E when !has_f2_f3 (w3_2_seh.c:647-657), leaving 0x0F 0x10/0x11 (MOVUPS/MOVUPD/MOVSS/MOVSD) and scalar F2/F3 forms unaligned, and rejecting unaligned remapped EAs with STATUS_DATATYPE_MISALIGNMENT + Stage 1 fallback (w3_2_seh.c:923-932).",
+    "W3-2-F7 verified closed: finish_continue_execution() rejects EXCEPTION_NONCONTINUABLE (0x1) with STATUS_NONCONTINUABLE_EXCEPTION (0xC0000025) (w3_2_seh.c:841-849); ExceptionCollidedUnwind (3) re-reads updated DISPATCHER_CONTEXT (ContextRecord and ControlPc) with loop cap 16 in both execute_rtl_unwind_ex() (w3_2_seh.c:1277-1297) and dispatch_prepared_slot() (w3_2_seh.c:1415-1434)."
+  ],
+  "findings": [
+    {
+      "id": "W3-2-F1",
+      "severity": "high",
+      "invariant": "INV-2",
+      "location": "crates/runtime-core/native/w3_2_seh.c:784-819,986-1010,1828-1849; crates/runtime-core/native/w3_2_trampoline.S:94-95",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: AOTX_W3_2_ROOT_RET_VA (0xDEAD000000000F00) replaces 0 as root return VA; unwind_native_frames_to_ret_va() rejects expected_ret_va==0 and strictly bounds native frame reads to [start_native_sp, ceiling_x29) via sp + step_bytes <= ceiling_x29 (never reading into enter_aot/enter_rev_cb save frames or native C frames); Case C and AOTX_THUNK_NT_CONTINUE stop cleanly at sentinel_ret_va via aotx_w3_2_rev_abort_return with rev_stack->depth and saved_guest_rsp restored."
+    },
+    {
+      "id": "W3-2-F2",
+      "severity": "high",
+      "invariant": "INV-4",
+      "location": "crates/runtime-core/native/w3_2_seh.c:661-672,693-701,750-753,882-955",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: TrapKind::Rmw (safepoint_kind==2) with changed_mask!=0 routes to Stage 1 fallback without reusing stale x23; 0x03/0x2B/0x3B include dst reg in full_gpr_mask and update saved_x21 with exact 64/32/16-bit width masking/zero-extension; 0x88 with rex==0 and reg_low>=4 decodes AH/CH/DH/BH as bits [15:8] of RAX..RBX (0..3) without touching RSP..RDI."
+    },
+    {
+      "id": "W3-2-F3",
+      "severity": "high",
+      "invariant": "INV-4",
+      "location": "crates/runtime-core/native/w3_2_seh.c:274-314,373-415,514-525",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: aotx_w3_2_virtual_unwind() extracts EHANDLER/UHANDLER and terminal primary EstablisherFrame across single and multi-link UNW_FLAG_CHAININFO chains while retaining depth limit 16 and cycle detection via aotx_w3_2_validate_unwind_chain()."
+    },
+    {
+      "id": "W3-2-F4",
+      "severity": "high",
+      "invariant": "INV-4",
+      "location": "crates/runtime-core/native/w3_2_seh.c:496-506,524-533,1171,1184-1187,1262,1301,1363,1376-1379,1395,1438",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: RaiseException sets is_return_pc=1 on frame 0/step 0 so lookup_pc subtracts 1 (catching calls at EndRva/EndAddress while preserving ExceptionAddress); UWOP_PUSH_MACHFRAME returns is_mach_frame_out=1 so the next iteration suppresses -1 and preserves ControlPc==BeginAddress; DISPATCHER_CONTEXT.ControlPc is populated with lookup_pc."
+    },
+    {
+      "id": "W3-2-F5",
+      "severity": "medium",
+      "invariant": "INV-4",
+      "location": "crates/runtime-core/native/w3_2_trampoline.S:416-458; crates/runtime-core/native/w3_2_seh.c:971,1492",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: audited all may_trap sites in crates/aot-compiler/src/{memory,sse,multiply,pe_compile}.rs verifying x17 (Aux) is never live at hardware trap sites; w3_2_sig_handler saves uc->uc_mcontext.regs[16] and aotx_w3_2_resume_fault_pc() restores and preserves x16 across direct resume while branching through x17."
+    },
+    {
+      "id": "W3-2-F6",
+      "severity": "medium",
+      "invariant": "INV-4",
+      "location": "crates/runtime-core/native/w3_2_seh.c:643-658,673-678,690-691,923-932",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: 0x66 0xC7 without REX.W uses imm_bytes=2 and enforces modrm.reg==0; 16-byte alignment re-check applies only to aligned SSE forms (0x0F 0x28/0x29 and packed 0x0F 0x58/0x59/0x5C/0x5E without F2/F3), leaving MOVUPS/MOVUPD/MOVSS/MOVSD unaligned and routing unaligned aligned-SSE remaps to Stage 1 with STATUS_DATATYPE_MISALIGNMENT."
+    },
+    {
+      "id": "W3-2-F7",
+      "severity": "low",
+      "invariant": "INV-4",
+      "location": "crates/runtime-core/native/w3_2_seh.c:840-849,1277-1297,1415-1434",
+      "status": "closed",
+      "resolved": true,
+      "summary": "Fixed: finish_continue_execution() rejects EXCEPTION_NONCONTINUABLE (0x1) with STATUS_NONCONTINUABLE_EXCEPTION (0xC0000025); ExceptionCollidedUnwind (3) re-reads updated DISPATCHER_CONTEXT fields (ContextRecord/ControlPc) with loop cap 16 in both Phase 1 search and Phase 2 unwind."
+    },
+    {
+      "id": "W3-2-F8",
+      "severity": "low",
+      "invariant": "INV-8",
+      "location": "crates/aot-compiler/src/pe_compile.rs:130-140",
+      "status": "open",
+      "resolved": false,
+      "summary": "Non-blocking note (pe_compile.rs intentionally unchanged since prior audit): sources() tags .xdata handler_rva with ENTRY_FLAG_REV_THUNK_ENTRY only if starts.contains_key(&handler_rva); an unexported leaf SEH handler without its own .pdata entry would not be auto-discovered (unlike exports/TLS callbacks which call insert(rva, u32::MAX)). Does not affect v1.0 (entry_flags==0) or verify_map.rs.",
+      "recommended_fix": "Consider calling insert(handler_rva, u32::MAX) before rev_entries.insert(handler_rva) in a follow-up task so unexported leaf .xdata handlers are also compiled and tagged."
+    }
+  ]
+}

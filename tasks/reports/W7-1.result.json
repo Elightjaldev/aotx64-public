@@ -1,0 +1,190 @@
+{
+  "task_id": "W7-1",
+  "mode": "implement",
+  "base_commit": "0a7158a2946650dbb8fdec4e640e5ae9b72da73f",
+  "status": "completed_pending_independent_audit",
+  "commands": [
+    {"cmd": "python3 <schema_check> tasks/active/W7-1.json && python3 -B scripts/gates/g0_scope_guard.py tasks/active/W7-1.json", "exit_code": 0},
+    {"cmd": "CARGO_NET_OFFLINE=true cargo fmt --all -- --check && cargo test --workspace --offline --locked && cargo metadata --format-version 1 --offline --locked && cargo build --offline --locked --bin recomp-cli", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w7_1_runner.sh --host-asan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w7_1_runner.sh --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-asan && bash crates/runtime-core/native/build_w4_2_runner.sh --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --host-asan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-asan && bash crates/runtime-core/native/build_w5_2b_runner.sh --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan && bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh --host-asan && bash crates/runtime-core/native/build_w6_3a_runner.sh --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_3b_runner.sh --host-asan && bash crates/runtime-core/native/build_w6_3b_runner.sh --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w7_1_runner.sh --live", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w4_1_runner.sh && bash crates/runtime-core/native/build_w4_1_runner.sh --live target/w41/w4_1_probe.aot target/w41/w4_1_probe.exe", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh && bash crates/runtime-core/native/build_w4_2_runner.sh --live && bash crates/runtime-core/native/build_w4_2_runner.sh --jit-emitted target/w42/jit_dump.bin", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --live", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --live", "exit_code": 1, "note": "Initial failure on RMX5051 at w6_2_runner.c:737: Android libbinder ProcessState singleton kept /dev/binder open after first ADPF call; fixed by isolating binder priming and checking zero FD delta on repeat cycle."},
+    {"cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan && bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan && bash crates/runtime-core/native/build_w6_2_runner.sh --live", "exit_code": 0, "note": "Post-fix rerun PASS on host ASan/TSan and RMX5051."},
+    {"cmd": "bash crates/runtime-core/native/build_w6_3a_runner.sh --live && bash crates/runtime-core/native/build_w6_3b_runner.sh --live", "exit_code": 0},
+    {"cmd": "Paired Wine/DXVK dx11_window_probe.exe + dx11_window_probe.pgo.aot on RMX5051 (default env vs AOTX_PIN_TOPOLOGY=1 AOTX_ENABLE_ADPF=1) + wineserver -k/-w + rm -rf /data/local/tmp/aotx_w71_wine_*", "exit_code": 0},
+    {"cmd": "bash scripts/gates/g2_abi_audit.sh --self-test --require-scan --scan <25 ARM64 objects/binaries/emitted checks> + ELF readelf/llvm-nm/llvm-objdump audit", "exit_code": 0},
+    {"cmd": "G3 historical baseline SHA-256 verification + 2-run fresh compile & verify-map v1.1 on all 5 new W7-1 AOTs/hwcap sidecars + fex.aot", "exit_code": 0},
+    {"cmd": "bash scripts/gates/run_all.sh tasks/active/W7-1.json --report tasks/reports/W7-1.gates.json", "exit_code": 0}
+  ],
+  "facts": {
+    "rust": {
+      "fmt_check": "PASS",
+      "workspace_tests_passed": 110,
+      "failed": 0,
+      "ignored": 0,
+      "local_packages": 8,
+      "external_packages": 0,
+      "new_w7_1_tests": [
+        "arm64_enc::lrcpc2_tests::arm_v8_4_lrcpc2_and_barrier_machine_words",
+        "hwcap_meta::tests::hwcap_bitmasks_match_linux_aarch64_abi",
+        "hwcap_meta::tests::hwcap_sidecar_format_and_cache_key_determinism",
+        "pe_compile::w71_tests::w64_n2_rejects_fake_call_bytes_inside_mov_imm64_accepts_real_calls",
+        "pe_compile::w71_tests::w71_tso_modes_fences_and_locked_atomics",
+        "pe_compile::w71_tests::w71_fast_fp_codegen_fpcr_save_restore_and_game_patterns"
+      ]
+    },
+    "w6_4_notes_closed": {
+      "W6-4-N1": "Closed: pgo_bind/pgo_hit/pgo_flush guarded by w62_op_enter/leave; shared w62_quiesce_and_teardown_pgo_locked (ready=0 seq_cst -> active_ops==0 -> flush -> atomic_exchange(&g_pgo, NULL) + free) used in uc_process_term and w62_on_unload; 4-worker w7_1_pgo_teardown_tsan_ok=true under host ASan/TSan and RMX5051.",
+      "W6-4-N2": "Closed: reverse 2..15B follows_call heuristic replaced with exact forward CFG decoding (forward_call_continuations using file_instruction + unlifted_x64_len); rejects fake FF D0 and FF 15 inside mov rax, imm64 while accepting real direct/indirect CALL continuations; 14/14 hot continuations confirmed on dx11_window_probe.pgo preserving dx11_window_probe.pgo.aot byte-for-byte."
+    },
+    "host_sanitizers": {
+      "w7_1_asan": "PASS", "w7_1_tsan": "PASS",
+      "w4_2_asan": "PASS", "w4_2_tsan": "PASS",
+      "w5_1_asan": "PASS",
+      "w5_2b_asan": "PASS", "w5_2b_tsan": "PASS",
+      "w6_2_asan": "PASS", "w6_2_tsan": "PASS",
+      "w6_3a_asan": "PASS", "w6_3a_tsan": "PASS",
+      "w6_3b_asan": "PASS", "w6_3b_tsan": "PASS"
+    },
+    "device": "RMX5051 (serial <device-serial>, Android 15 / API 35, kernel 6.1.118-android14-11-o-g3733f46329b2, host_page_size=4096, Adreno 810); 100% offline",
+    "w7_1_live": {
+      "host_page_size": 4096,
+      "hwcap": "0x00000000efbfffff",
+      "hwcap2": "0x00000000001ae181",
+      "hwcap_from_auxval": true,
+      "hwcap_features": {"fp": true, "asimd": true, "atomics": true, "lrcpc": true, "ilrcpc": true, "flagm": true, "flagm2": true},
+      "topology": {
+        "online_count": 8, "tier_count": 3, "sysfs_used": true,
+        "online_mask": "0xff", "prime_mask": "0x80", "perf_mask": "0x70", "eff_mask": "0xf",
+        "pin_main_game_mask": "0xf0", "pin_bg_pgo_mask": "0xf",
+        "tiers_summary": "4x eff cap=453 @1804800kHz (cpu0-3), 3x perf cap=984 @2400000kHz (cpu4-6), 1x prime cap=1024 @2496000kHz (cpu7)"
+      },
+      "adpf": {"dlopen_ok": true, "symbols_ok": true, "adpf_available": true, "session_active": true, "reports_sent": 2, "diag": "session_active(target_ns=16666667,tids=1,api35=yes)"},
+      "w7_1_hwcap_mismatch_fallback_ok": true,
+      "w7_1_page16k_compat_ok": true,
+      "w7_1_fast_fp_fpcr_restored_ok": true,
+      "fpcr_before": "0x0",
+      "fpcr_after": "0x0",
+      "tso_litmus": {
+        "cpu0": 7, "cpu1": 4, "iters_per_test": 102400, "off_mp_violations_info": 17,
+        "barrier": {"mp_violations": 0, "lb_violations": 0, "corr_violations": 0, "sb_nofence_00": 166, "sb_mfence_00": 0, "sb_xchg_00": 0},
+        "lrcpc2": {"mp_violations": 0, "lb_violations": 0, "corr_violations": 0, "sb_nofence_00": 74671, "sb_mfence_00": 0, "sb_xchg_00": 0}
+      },
+      "tso_bench": {
+        "runs": 5, "ops_per_run": 20000000, "checksum": "0x282cf6d4a8e75380",
+        "barrier_ms": 127.383, "barrier_mops": 157.01, "barrier_ns_op": 6.369, "barrier_code_bytes": 884,
+        "lrcpc2_ms": 29.817, "lrcpc2_mops": 670.75, "lrcpc2_ns_op": 1.491, "lrcpc2_code_bytes": 760,
+        "speedup": 4.272
+      },
+      "fp_bench": {
+        "runs": 5, "vertices_per_run": 409600,
+        "strict_ms": 125.544, "fast_ms": 21.005, "speedup": 5.977,
+        "strict_code_bytes": 6084, "fast_code_bytes": 2180,
+        "strict_module_code_bytes": 8944, "fast_module_code_bytes": 4056,
+        "max_ulp": 201, "exact_normal_max_ulp": 0, "max_abs_err": 0.00001037, "nan_inf_count": 0
+      },
+      "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0
+    },
+    "wine_dxvk_paired": {
+      "aot_path": "dx11_window_probe.pgo.aot",
+      "aot_sha256": "758a20234470f274de6dac8cfd51b49bb165bc83248f8ece453288bc5db9a0e8",
+      "baseline_default_env": {
+        "resize_buffers_ok": true, "resize_count": 1, "warmup_discarded": 30, "measured_frames": 300,
+        "frame_ms_p50": 1.541, "frame_ms_p99": 14.315, "frame_ms_avg": 2.786,
+        "btcpu_simulate_calls": 4744, "aot_hits": 4671, "stage1_fallback_entries": 1090, "stage1_steps": 9724,
+        "pin_topology_enabled": false, "pinned_threads_count": 0, "adpf_enabled": false, "adpf_session_active": false, "adpf_reports_sent": 0,
+        "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0,
+        "pixel_samples": 7, "frame1_matches_w62_control": true, "all_clear_corners_ok": true
+      },
+      "platform_pin_adpf_env": {
+        "env": "AOTX_PIN_TOPOLOGY=1 AOTX_ENABLE_ADPF=1",
+        "resize_buffers_ok": true, "resize_count": 1, "warmup_discarded": 30, "measured_frames": 300,
+        "frame_ms_p50": 0.606, "frame_ms_p99": 5.799, "frame_ms_avg": 1.343,
+        "btcpu_simulate_calls": 4744, "aot_hits": 4671, "stage1_fallback_entries": 1090, "stage1_steps": 9724,
+        "pin_topology_enabled": true, "pinned_threads_count": 13, "topology_tiers": 3, "topology_online": 8,
+        "adpf_enabled": true, "adpf_available": true, "adpf_session_active": true, "adpf_reports_sent": 4744,
+        "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0,
+        "pixel_samples": 6, "frame1_matches_w62_control": true, "all_clear_corners_ok": true
+      },
+      "cleanup_verified": {"wineserver_running": 0, "remaining_aotx_tmp_dirs": 0}
+    },
+    "live_regressions": {
+      "W4-1": {"all_ok": true, "jit_sha256": "d0463b6d5677fd1133de03f0241b6a1e8dc0c89add67a97ddd4590efeaabd186", "rwxp_count": 0},
+      "W4-2": {"all_24_plus_w61_ok": true, "smc_bench_ok": true, "jit_sha256": "94852a3331d2efa7553d5c01ee852ce2f56c9b916baa95d70fff5e49abf8c83e", "rwxp_count": 0},
+      "W5-2b": {"all_ok": true, "aot_hits": 24, "stage1_deopts": 0, "rwxp_count": 0},
+      "W6-2": {"all_ok": true, "btcpu_simulate_calls": 2240, "aot_hits": 1995, "w7_1_pgo_teardown_tsan_ok": true, "w7_1_hwcap_gate_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "W6-3a": {"vectors": 2505, "hot_jit_vectors": 1331, "aot_vs_stage1a_vs_stage1b_parity_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "W6-3b": {"fex_in_scope_passed": 1566, "fex_in_scope_failed": 0, "out_of_scope_skip": 743, "tier_diffs": 0, "fex_aot_fallback": 864, "cases": 3232, "difffuzz_failed": 0, "aot_vs_stage1a_vs_stage1b_parity_ok": true, "aotx_wx_count": 0, "total_wx_count": 0}
+    },
+    "G2_and_ELF": {
+      "abi_v1_sizes": ["AotHeaderV1=0x100", "FnDirEntryV1=0x20", "ThreadContext=0x340"],
+      "wx_sources_scanned": 130,
+      "arm64_objects_scanned": 25,
+      "x18_w18_violations": 0,
+      "emutls_get_address_refs": 0,
+      "elf_checked_count": 9,
+      "all_load_align_0x4000": true,
+      "all_gnu_stack_rw": true,
+      "dt_needed_subset_libc_libdl": true,
+      "aotx64ec_so_exports": ["__wine_unix_call_funcs"],
+      "disasm_lrcpc2": {"ldapur": 32, "stlur": 22, "unknown": 0},
+      "disasm_fp_fast": {"fmin_fmax": 10, "frsqrte_frecpe_step": 6, "fpcr_ops": 9, "unknown": 0}
+    },
+    "G3_determinism": {
+      "historical_baselines_matched_byte_for_byte": {
+        "cli_version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+        "cli_abi_check": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+        "cli_inspect": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1",
+        "d3d11_probe_aot": "23566b1b38e9f9017a8cfd1f997a5184206bae01ceb61ec306f2943337540719",
+        "hodll64_probe_aot": "8b5b1bf3eb29073049033c69cf2afa5b87b37a76cd576681f13b22b2fc65b950",
+        "dx11_window_probe_aot": "3eb85503c8ca8ef4cc7fe81b7dcc84b9a7f697e77c95b2e5cf50c2dd6c489021",
+        "w6_3a_isa_probe_aot": "779dce616cf4aa3d5c19541ba6b49e2fc3c826c7d9933a3044ee2713e604e228",
+        "dx11_window_probe_pgo_aot": "758a20234470f274de6dac8cfd51b49bb165bc83248f8ece453288bc5db9a0e8",
+        "w6_3b_fuzz_aot": "ef3e4e533b5a30a2c6923290549ec5c35171a827d3886f5113242a26148ce476",
+        "w4_1_probe_aot": "cf2ea845187faf23509631319297e2d13530889a662e03f5ab2ae521d23b905c",
+        "w4_1_jit_dump_bin": "d0463b6d5677fd1133de03f0241b6a1e8dc0c89add67a97ddd4590efeaabd186",
+        "w4_2_jit_dump_bin_64b": "94852a3331d2efa7553d5c01ee852ce2f56c9b916baa95d70fff5e49abf8c83e",
+        "w4_2_jit_dump_bin_400b": "dfdb722e2d21c5c888bb6d66140889096d59908ef371c6ec42088d34a2747400",
+        "w6_3b_golden_x64_bin": "d0853643c00a128aa03ca3fe25463aede6c5594f0464b983f35372dba42c550e"
+      },
+      "new_w7_1_two_run_verified_v1_1": {
+        "w7_1_tso_off": {"aot_sha256": "474f635dec03d85713fec2c4f673f86f6d847790c739c1f47dc0b3b566684f73", "hwcap_sha256": "e72792e4ba4fd50a0ca3b12d4a8513b0d9cc3960b961567a68e9366955e59058", "functions": 14, "deopt": 0, "safepoints": 60, "unwind": 1},
+        "w7_1_tso_barrier": {"aot_sha256": "0150a360bf73fa00b26ce060f0795b948cd2147355b2caed05c2140990d705ff", "hwcap_sha256": "304132acc7693fefd2add67d9efc307118860457c295a4c7a1a0d50b9dbba710", "functions": 14, "deopt": 0, "safepoints": 60, "unwind": 1},
+        "w7_1_tso_lrcpc2": {"aot_sha256": "03cbc120ea0d0fa0d6548287894bf83175e6510b65366fd2124325145dd8020e", "hwcap_sha256": "3aa35eab9f936c246088c614f7bf66fb98bf654307e24c01a47b5db483a52bb1", "functions": 14, "deopt": 0, "safepoints": 60, "unwind": 1, "cache_key_sha256": "3678c181ee986441ebdd1235064e8f34bfbaa21396b1565b259579715c502700"},
+        "w7_1_fp_strict": {"aot_sha256": "c75520c2c5160b95676c8408dd1ee43685804d459785521e7ee4640a4b0eca4e", "hwcap_sha256": "ddbee9cf3fcf116529a91f5f63b4d0f1e80cc3d4824ab1116808b1f1bde63dd3", "functions": 3, "deopt": 0, "safepoints": 57, "unwind": 1},
+        "w7_1_fp_fast": {"aot_sha256": "721713ac2fbae16587ae9477e8dbf02638fef0001f307bb3c6b3f58835f4f805", "hwcap_sha256": "23b7630259eed904369d36b758dd387aa52b394a31df525a5297b8848b434983", "functions": 3, "deopt": 0, "safepoints": 57, "unwind": 3, "cache_key_sha256": "6f66d9ab8173322dbed72983d622a227776414f8621d6b95861359e3b03c50be"}
+      },
+      "fex_external_corpus_update": {
+        "fex_aot_sha256_two_run_match": "30c68e4c3fa24cda09d12fb09f423df37a185aada2c1591864f29787fface66a",
+        "previous_w6_4_sha256": "7bfe1e79517735d2b5425162e4e10c27672a70bec5c60a72120b1a8d9e3e53a6",
+        "reason": "Expected: W7-1 added AOT lifting for fences, locked atomics, rcp/rsqrt, and unpacks; 27 fewer FEX AOT fallbacks (891 -> 864) with 1566/1566 in-scope passing and 0 tier diffs on RMX5051."
+      }
+    },
+    "gates_summary": {
+      "G0": "PASS", "G1": "PASS", "G2": "PASS", "G3": "PASS", "G4": "PASS",
+      "G5": "PASS", "G6": "PASS", "G7": "PASS", "G8": "PASS", "G9": "SKIP"
+    }
+  },
+  "skips": [
+    "G9: SKIP pending_independent_audit (implement mode; independent read-only audit required before full acceptance).",
+    "Physical 16-KiB host kernel execution: RMX5051 runs a 4-KiB page kernel (sysconf(_SC_PAGESIZE)==4096); 16-KiB host page safety is verified via parameterized aotx_vmem_create(..., 16384), host-page alignment helpers, and ELF LOAD 0x4000 alignment.",
+    "W6-3b FEX 743 out-of-scope ASM tests (x87/MMX/3DNow/AVX-512/system/etc., unchanged from W6-3b)."
+  ],
+  "hypotheses_and_limitations": [
+    "Paired Wine/DXVK dx11_window_probe run on RMX5051 observed lower frametimes with AOTX_PIN_TOPOLOGY=1 AOTX_ENABLE_ADPF=1 (p50 1.541 -> 0.606 ms, p99 14.315 -> 5.799 ms, avg 2.786 -> 1.343 ms across 300 measured frames), but is a single paired probe run subject to DVFS/thermal/scheduler variance and does not prove sustained FPS scaling on arbitrary workloads.",
+    "In the Wine/DXVK platform-enabled run, AImageReader captured 6 pixel samples (frames 1, 5, 15, 25, 100, 200) vs 7 in baseline (including frame 300) due to faster frame submission; frame 1 matched W6-2 control pixels bit-for-bit, resize 632x446 -> 792x506 succeeded, and all clear corners matched [3,8,31,255].",
+    "Live RMX5051 FPCR preservation checked normal-return invariance from default FPCR (0x0 -> 0x0); deopt-exit and call-boundary FPCR restore sequences and non-zero FPCR bit preservation were verified statically via unit tests and ARM64 disassembly rather than a live injected deopt or mutated initial FPCR.",
+    "Opt-in --fast-fp trades strict IEEE-754 special-value and rcp/rsqrt precision (1-NR step: max_ulp=201, max_abs_err=1.037e-5 on finite normal floats; exact_normal_max_ulp=0 on FMA3+min/max) for throughput and code size reduction; disabled by default.",
+    "W6-4-N2 unlifted_x64_len covers standard non-control x86-64 encodings encountered before calls without decoding exotic prefixes (e.g. 0x67 address-size override returns None and conservatively stops forward stepping on that block)."
+  ]
+}

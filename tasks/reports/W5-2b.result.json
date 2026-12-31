@@ -1,0 +1,387 @@
+{
+  "task_id": "W5-2b",
+  "mode": "implement",
+  "status": "implemented_audit_deferred",
+  "full_acceptance": false,
+  "base_commit": "6f1beb820ff1fb4364017c835827b71b20891d5c",
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS",
+    "G4": "PASS",
+    "G5": "PASS",
+    "G6": "PASS",
+    "G7": "PASS",
+    "G8": "PASS",
+    "G9": "SKIP (deferred_to_wave_W5_audit)"
+  },
+  "facts": {
+    "scope": {
+      "manifest_at_gates": "tasks/active/W5-2b.json",
+      "handoff_manifest": "tasks/done/W5-2b.json",
+      "files": 9,
+      "diff_lines": 2539,
+      "max_diff_lines": 5000,
+      "source_sha256_at_gates": {
+        "docs/hodll64_v1.md": "d03c12549b25bf3953505b6d65a5f148b26c44c29dd525cae93875a6ef618efb",
+        "crates/runtime-core/native/w5_2_hodll64.h": "12e0e42d04108eafbc945294a91b5b677549603ae9b99d6b77686ec7e0a8e6f8",
+        "crates/runtime-core/native/w5_2_hodll64.c": "f5016495e4add14cda4824cf83151bb0f9ffe448e7c2f676350c10f853948ebf",
+        "crates/runtime-core/native/w5_2_hodll64_trampoline.S": "126b4a3bc9d9296c26392ad3aaddf8b92363fa80b14fc35193ae3bad85280c24",
+        "crates/runtime-core/native/w5_2_hodll64_harness.c": "7c453a269e96bc39f961a6cb95cd48111f188e92c49cbff5137e2dda010bf106",
+        "crates/runtime-core/native/build_w5_2b_runner.sh": "f2d87094042dd72c2217c07a1797265fc988332b61cd49f4e8cfa401737a70e3",
+        "tasks/active/W5-2b.json": "ff4cd2dbe7fc4b0120b936630398fb6b9d6ccfeed46b6a00f18c5bf86774529c"
+      },
+      "contract_location": "G0 permits an explicit path but AGENTS.md forbids spec/ in implement mode. docs/hodll64_v1.md is the non-frozen contract."
+    },
+    "probe": {
+      "compiler": {
+        "lifted": 4,
+        "deopt": 0,
+        "l1_sites": 1,
+        "l1_hit_words": 6,
+        "bytes": 32768,
+        "bound_iat_sites": 0,
+        "format_variant": "v1.1",
+        "fn_dir_bytes": 128,
+        "safepoint_pool_size": 30,
+        "loc_pool_size": 67,
+        "flags_pool_size": 4,
+        "unwind_pool_size": 7,
+        "metadata_bytes": 236,
+        "code_bytes_unpadded": 728,
+        "entry_flags_counts": {
+          "has_guest_pdata": 4,
+          "rev_thunk_entry": 3
+        }
+      },
+      "verify_map": {
+        "status": "PASS",
+        "functions": 4,
+        "code_bytes": 16384,
+        "safepoints": 6,
+        "states": 1,
+        "flags": 2,
+        "unwind": 1,
+        "format_variant": "v1.1",
+        "fn_dir_bytes": 128,
+        "safepoint_pool_size": 30,
+        "loc_pool_size": 67,
+        "flags_pool_size": 4,
+        "unwind_pool_size": 7,
+        "metadata_bytes": 236,
+        "entry_flags_counts": {
+          "has_guest_pdata": 4,
+          "rev_thunk_entry": 3
+        }
+      },
+      "G3_sha256_identical_two_runs": true
+    },
+    "sha256": {
+      "target/w52b/hodll64_probe.exe": "51260974abba3cd6aff6f649073f239907a0a2ac04b3c427c3b918f693762d7f",
+      "target/w52b/hodll64_probe.aot": "8b5b1bf3eb29073049033c69cf2afa5b87b37a76cd576681f13b22b2fc65b950",
+      "target/native-arm64/libaotx_hodll64.so": "a3880a959d86f1da4038d6709403212a4e752c2f28f3458bd055b23e7c328c0f",
+      "target/native-arm64/w5_2_hodll64_harness": "ea51bc9e080f3aef2dbe840faa56fa1503334d508447d2d3f6c09b9de7c42e61"
+    },
+    "host": {
+      "ASan_UBSan_LSan": "PASS host HODLL64 dlopen lifecycle=64 bad/missing=6 Stage1A=34 mt_patch=41->99 concurrent_unmaps=64 rwxp=0 (AArch64 execution: device only)",
+      "TSan": "PASS host HODLL64 dlopen lifecycle=64 bad/missing=6 Stage1A=34 mt_patch=41->99 concurrent_unmaps=64 rwxp=0 (AArch64 execution: device only)",
+      "reported_errors": 0,
+      "reported_leaks": 0,
+      "reported_races": 0,
+      "negative_cases": [
+        "no path",
+        "missing file",
+        "wrong version with recomputed CRC32C",
+        "SHA mismatch with recomputed CRC32C",
+        "invalid compact loc pool",
+        "invalid code padding"
+      ],
+      "coverage": "dlopen/dlsym, rollback of sigaltstack, fd counts, shared registry, Stage 1A, 4 KiB partial unmap, producer/consumer and lookup/unmap race. AArch64 AOT, JIT, SIMD and hardware signal tests run on device only."
+    },
+    "device": {
+      "model": "RMX5051",
+      "live_json": {
+        "hodll64_aot_hit_ok": true,
+        "hodll64_stage1_fallback_ok": true,
+        "hodll64_nested_reentrancy_ok": true,
+        "hodll64_mt_vprotect_smc_ok": true,
+        "hodll64_exception_boundary_ok": true,
+        "hodll64_thread_lifecycle_ok": true,
+        "hodll64_so_dlopen_ok": true,
+        "stage1_deopts": 0,
+        "aot_hits": 24,
+        "fallback_entries": 18,
+        "interp_steps": 21,
+        "jit_hits": 7,
+        "nested_depth": 3,
+        "peak_depth": 16,
+        "overflow_rejections": 1,
+        "thunk_exits": 19,
+        "shootdown_invalidations": 1,
+        "peer_epoch": 17,
+        "peer_jit_compiles": 3,
+        "signal": 11,
+        "altstack_signals": 2,
+        "fault_rip": "0x40001024",
+        "veh_calls": 2,
+        "pdata_frames": 2,
+        "boundary_stops": 2,
+        "lifecycle_cycles": 64,
+        "rwxp_count": 0
+      },
+      "notes": [
+        "stage1_deopts covers the AOT phase only. fallback_entries counts separate real Stage 1 entries.",
+        "Three-level case returns 9 from leaf 7 through two callbacks; the separate 17th entry fails -EOVERFLOW.",
+        "Two hardware SIGSEGV at the x64 load: top-level and nested, both VEH CONTINUE_SEARCH then .pdata; sentinel 0xDEAD000000001000 / 0xDEAD000000001010.",
+        "A peer JIT slot was warmed, patch 41 -> 99 published before the separate flush, invalidation and recompile checked. RWX/WRITECOPY denied."
+      ],
+      "cleanup_verified": true
+    },
+    "abi": {
+      "sizes_bytes": {
+        "AotHeaderV1": 256,
+        "FnDirEntryV1": 32,
+        "ThreadContext": 832
+      },
+      "exports": "15 aotx_hodll64_* only",
+      "NEEDED": [
+        "libc.so",
+        "libdl.so"
+      ],
+      "ELF_load_alignment": "0x4000",
+      "ELF_stack": "RW",
+      "elf_wx_segments": 0,
+      "emutls_references": 0,
+      "signal_and_bridge_static_calls_to_pthread_or_allocator": 0,
+      "x18_w18_violations": 0,
+      "G2_instructions_per_artifact": {
+        "target/native-arm64/libaotx_hodll64.so": 15261,
+        "target/native-arm64/w52b/probe-code.o": 4096,
+        "target/native-arm64/w52b/rt_memfd.o": 278,
+        "target/native-arm64/w52b/w3_1_fault_recon.o": 1781,
+        "target/native-arm64/w52b/w3_2_seh.o": 4327,
+        "target/native-arm64/w52b/w4_1_interp.o": 3761,
+        "target/native-arm64/w52b/w4_1_jit.o": 2648,
+        "target/native-arm64/w52b/w4_2_mt.o": 1517,
+        "target/native-arm64/w52b/w4_2_vmem.o": 2954,
+        "target/native-arm64/w5_2_hodll64.o": 2723,
+        "target/native-arm64/w5_2_hodll64_harness": 4218,
+        "target/native-arm64/w5_2_hodll64_harness.o": 3709,
+        "target/native-arm64/w5_2_hodll64_trampoline.o": 243
+      }
+    },
+    "workspace": {
+      "passed": 89,
+      "failed": 0,
+      "ignored": 0,
+      "workspace_packages": 8,
+      "external_packages": 0,
+      "cli_sha256_same_as_W5_2a": {
+        "version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+        "abi_check": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+        "inspect_synthetic_minimal_x64": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1"
+      }
+    },
+    "regressions": {
+      "W5-2a": {
+        "status": "PASS",
+        "CLI": {
+          "icd_load_ok": true,
+          "invalid_custom_icd_rejected": true,
+          "hwnd_table_ok": true,
+          "mock_wsi_recreate_ok": true,
+          "mock_w5_1b_a4_ok": true,
+          "quantiles_ok": true,
+          "turnip_icd_probe": "PASS",
+          "validation_layers": "SKIP (validation_layer_unavailable)",
+          "aotx_rwxp_count": 0,
+          "total_rwxp_count": 0,
+          "total_wx_count": 0
+        },
+        "NativeActivity": {
+          "anativewindow_present_ok": true,
+          "swapchain_recreate_ok": true,
+          "surface_width": 1272,
+          "surface_height": 2800,
+          "measured_frames": 180,
+          "teardown_ok": true,
+          "aotx_rwxp_count": 0,
+          "total_rwxp_count": 0
+        },
+        "screen_check": "PASS",
+        "apk_removed": true
+      },
+      "W5-1": {
+        "status": "PASS",
+        "checks_true": 18,
+        "d3d11_probe_aot_sha256": "23566b1b38e9f9017a8cfd1f997a5184206bae01ceb61ec306f2943337540719",
+        "guest_exit_code": 0,
+        "stage1_deopts": 0,
+        "gpu_render_pixel_check_ok": true,
+        "com_refcount_leaks": 0,
+        "anativewindow_present": "SKIP (no_android_surface_in_cli)",
+        "aotx_rwxp_count": 0,
+        "total_rwxp_count": 0
+      },
+      "W4-2": {
+        "status": "PASS",
+        "checks_true": 24,
+        "host_granule": 16384,
+        "os_page_size": 4096,
+        "threads": 4,
+        "mt_shared_smc_shootdown_ok": true,
+        "rwxp_count": 0
+      }
+    },
+    "gate_G9_raw": {
+      "status": "SKIP",
+      "exit_code": 0,
+      "command": [
+        "scripts/gates/g9_audit_check.py",
+        "tasks/active/W5-2b.json",
+        "--allow-pending"
+      ],
+      "skips": [
+        "SKIP G9 pending_independent_audit"
+      ]
+    }
+  },
+  "skips": {
+    "G9": "SKIP (deferred_to_wave_W5_audit)",
+    "Wine ARM64EC": "SKIP (mock host only; no external Wine used)",
+    "dxvk-arm64ec": "SKIP (external integration out of scope; no DXVK used)",
+    "Hangover": "SKIP (not part of local mock)",
+    "W5-2a validation": "SKIP (validation_layer_unavailable)",
+    "W5-1 present": "SKIP (no_android_surface_in_cli)"
+  },
+  "limitations": [
+    "This is a local ELF adapter with explicit ThreadContext, not a PE ARM64EC CPU DLL. BTCpu* names are mapping proposals only.",
+    "Trusted compact v1.1 compiler profile, 256 KiB execution arena, identical raw PE and RVA layout required for the positive hash case. No general PE loader or validation of native code authenticity.",
+    "No cross-native longjmp, language handler execution or restart of a discarded frame. Stage 1 interpreter data region is the guest stack. Host must coordinate mutations, retry -EBUSY and detach threads.",
+    "RWX count samples /proc/self/maps while mappings are live and at teardown; not a continuous trace. Static call checks do not infer targets of callbacks, guest code or the previous signal disposition."
+  ],
+  "hypotheses": [],
+  "commands": [
+    {
+      "cmd": "git status --short; git rev-parse --short HEAD",
+      "exit_code": 0,
+      "note": "W5-2a was initially untracked at bdafe66. With explicit permission, only those ten files were committed, byte-identical; clean base 6f1beb8."
+    },
+    {
+      "cmd": "python3 target/w52b/validate.py tasks/active/W5-2b.json",
+      "exit_code": 0,
+      "note": "Local recursive check of all schema keywords present, including $ref and enum. Python jsonschema was not installed; no dependencies fetched."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --probe",
+      "exit_code": 0,
+      "note": "Generate deterministic PE32+ and compile with --preserve-flags --compact-map; verify-map --format json."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-asan",
+      "exit_code": 0,
+      "note": "Final host run, ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 and UBSAN_OPTIONS=halt_on_error=1."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-tsan",
+      "exit_code": 0,
+      "note": "Final host run, TSAN_OPTIONS=halt_on_error=1."
+    },
+    {
+      "cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh",
+      "exit_code": 0,
+      "note": "NDK 26.3.11579264, --target=aarch64-linux-android21 -ffixed-x18 -Wall -Wextra -Werror -O2 -Wl,-z,max-page-size=16384."
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w5_2b_runner.sh --live",
+      "exit_code": 0,
+      "note": "Includes adb push, chmod 700 and timeout 60 ./w5_2_hodll64_harness --live via adb shell; deletes its own mktemp directory on exit."
+    },
+    {
+      "cmd": "bash scripts/gates/g2_abi_audit.sh --require-scan --scan target/native-arm64/libaotx_hodll64.so --scan target/native-arm64/w52b/probe-code.o --scan target/native-arm64/w52b/rt_memfd.o --scan target/native-arm64/w52b/w3_1_fault_recon.o --scan target/native-arm64/w52b/w3_2_seh.o --scan target/native-arm64/w52b/w4_1_interp.o --scan target/native-arm64/w52b/w4_1_jit.o --scan target/native-arm64/w52b/w4_2_mt.o --scan target/native-arm64/w52b/w4_2_vmem.o --scan target/native-arm64/w5_2_hodll64.o --scan target/native-arm64/w5_2_hodll64_harness --scan target/native-arm64/w5_2_hodll64_harness.o --scan target/native-arm64/w5_2_hodll64_trampoline.o",
+      "exit_code": 0
+    },
+    {
+      "cmd": "readelf -rW target/native-arm64/libaotx_hodll64.so target/native-arm64/w52b/probe-code.o target/native-arm64/w52b/rt_memfd.o target/native-arm64/w52b/w3_1_fault_recon.o target/native-arm64/w52b/w3_2_seh.o target/native-arm64/w52b/w4_1_interp.o target/native-arm64/w52b/w4_1_jit.o target/native-arm64/w52b/w4_2_mt.o target/native-arm64/w52b/w4_2_vmem.o target/native-arm64/w5_2_hodll64.o target/native-arm64/w5_2_hodll64_harness target/native-arm64/w5_2_hodll64_harness.o target/native-arm64/w5_2_hodll64_trampoline.o; llvm-objdump -dr target/native-arm64/libaotx_hodll64.so target/native-arm64/w52b/probe-code.o target/native-arm64/w52b/rt_memfd.o target/native-arm64/w52b/w3_1_fault_recon.o target/native-arm64/w52b/w3_2_seh.o target/native-arm64/w52b/w4_1_interp.o target/native-arm64/w52b/w4_1_jit.o target/native-arm64/w52b/w4_2_mt.o target/native-arm64/w52b/w4_2_vmem.o target/native-arm64/w5_2_hodll64.o target/native-arm64/w5_2_hodll64_harness target/native-arm64/w5_2_hodll64_harness.o target/native-arm64/w5_2_hodll64_trampoline.o",
+      "exit_code": 0,
+      "note": "Neither output contains __emutls_get_address. The build also checks transitive static calls from signal/trampoline roots."
+    },
+    {
+      "cmd": "LC_ALL=C readelf -lWd target/native-arm64/{libaotx_hodll64.so,w5_2_hodll64_harness}; llvm-nm -D --defined-only target/native-arm64/libaotx_hodll64.so",
+      "exit_code": 0
+    },
+    {
+      "cmd": "bash scripts/gates/g3_determinism.sh --command '\"$REPO_ROOT/target/debug/recomp-cli\" compile \"$REPO_ROOT/target/w52b/hodll64_probe.exe\" --preserve-flags --compact-map -o \"$ARTIFACT\"' --artifact hodll64_probe.aot",
+      "exit_code": 0,
+      "note": "PASS hodll64_probe.aot: SHA-256 8b5b1bf3eb29073049033c69cf2afa5b87b37a76cd576681f13b22b2fc65b950 (2 runs)"
+    },
+    {
+      "cmd": "cargo test --workspace --offline --locked",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cargo metadata --offline --locked --format-version 1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli --version",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli --abi-check",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli inspect tests/fixtures/pe/synthetic_minimal_x64.exe --all --format json",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w5_2a_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w5_1_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w5_1_runner.sh --pe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "target/debug/recomp-cli compile target/w51/d3d11_probe.exe --compact-map -o target/w51/d3d11_probe.aot",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w5_1_runner.sh --live target/w51/d3d11_probe.aot target/w51/d3d11_probe.exe",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w4_2_runner.sh",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w4_2_runner.sh --live",
+      "exit_code": 0
+    },
+    {
+      "cmd": "adb shell pm path org.aotx.w52a; adb shell ls /data/local/tmp",
+      "exit_code": 0,
+      "note": "No test APK or residual directories for aotx42, aotx51, aotx52 or aotx-hodll64. No unrelated data removed."
+    },
+    {
+      "cmd": "bash scripts/gates/run_all.sh tasks/active/W5-2b.json --report tasks/reports/W5-2b.gates.json",
+      "exit_code": 0,
+      "note": "Run with the active manifest. G9 pending_independent_audit (exit 0 with --allow-pending is not a PASS)."
+    },
+    {
+      "cmd": "git status --short; git diff --check; git remote -v",
+      "exit_code": 0,
+      "note": "Pre-handoff; git diff --cached --check is repeated on all nine paths after the explicit move."
+    }
+  ],
+  "development_notes": [
+    "The initial host build while the harness was still incomplete stopped at missing w5_2_hodll64_harness.c (clang exit 1). Both complete sanitizer builds later passed.",
+    "Optional import of Python jsonschema returned ModuleNotFoundError (exit 1). No package was installed; local schema validation passed."
+  ]
+}

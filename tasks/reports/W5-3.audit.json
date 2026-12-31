@@ -1,0 +1,164 @@
+{
+  "mode": "read_only_audit",
+  "task_id": "W5-3",
+  "verdict": "PASS_WITH_NOTES",
+  "head": "ec5021cd6e77e31ef797554f80e91c3f361e2290",
+  "diff_sha256": "391d46248af385c3911423c239e4e4aa2010203824faba1fd35217035c4c831e",
+  "untracked_sha256": "73f7f1c03b36795071864e7b70ebf12d66931442a90cddc045c85ee295970ae6",
+  "untracked_count": 2,
+  "scope_verified": {
+    "repository": "<repo>",
+    "base_commit": "ec5021cd6e77e31ef797554f80e91c3f361e2290",
+    "frozen_contracts_unchanged": true,
+    "cargo_external_packages": 0,
+    "git_remotes": [],
+    "prior_w5_audit_sha256_verified": "005f5b04a25181a20d7de8cefe1b3644cbd3bc51ea09355c43e24ee847922868",
+    "manifests_moved_unmodified": [
+      "tasks/active/W5-1b.json -> tasks/done/W5-1b.json",
+      "tasks/active/W5-2a.json -> tasks/done/W5-2a.json"
+    ]
+  },
+  "severity_counts": {
+    "open": { "critical": 0, "high": 0, "medium": 0, "low": 2, "info": 1 },
+    "closed_in_w5_3": { "critical": 0, "high": 2, "medium": 5, "low": 1, "info": 0 }
+  },
+  "findings": [
+    {
+      "id": "W5-F1",
+      "severity": "high",
+      "invariant": "INV-3 / INV-7 / Stage 1A-1B data bounds parity",
+      "status": "resolved",
+      "resolved": true,
+      "location": "crates/runtime-core/native/w4_1_stage1.h:106-111; crates/runtime-core/native/w4_1_jit.c:162-181,370-375,432,504,533,706-709,721-722; crates/runtime-core/native/w5_2_hodll64.c:592-598; crates/runtime-core/native/w5_2_hodll64_harness.c:90-143",
+      "summary": "Закрыто: opt-in jit_enforce_data_bounds проверяет [addr, addr+width) в emit_check_data_bounds до всех JIT load/store/CALL/RET без переполнения 64-бит и без мутации x4 (RSP) при отказе; PUSH/POP и mem-RMW остаются в Stage 1A; по умолчанию выключено для W4-1/W4-2. Регрессия data_bounds покрывает холодный вход (1), первую компиляцию (4) и cache hits (5..8) + straddle верхней границы."
+    },
+    {
+      "id": "W5-F2",
+      "severity": "high",
+      "invariant": "Vulkan VUID-vkDestroyBuffer-buffer-00922 / VUID-vkDestroyDevice-device-00378",
+      "status": "resolved",
+      "resolved": true,
+      "location": "crates/runtime-core/native/w5_1_vulkan.h:47-52,191-197; crates/runtime-core/native/w5_1_vulkan.c:525-624,751-776,822-839,1054-1071; crates/runtime-core/native/w5_1_dxgi_d3d11.c:221-227,314-331; crates/runtime-core/native/w5_1_runner.c:704-774",
+      "summary": "Закрыто: при нетерминальной ошибке WaitForFences/vkDeviceWaitIdle флаги gpu_quiesce_unconfirmed/device_lost блокируют vkDestroyBuffer/vkFreeMemory/vkDestroyShaderModule/vkDestroyDevice на Release и teardown, складывая хэндлы в deferred_bufs/deferred_shaders с обнулением исходной структуры; после VK_SUCCESS или терминального VK_ERROR_DEVICE_LOST drain_deferred_resources освобождает каждый ресурс ровно один раз. Подтверждено запуском w5_1_host_asan (f2=1)."
+    },
+    {
+      "id": "W5-F3",
+      "severity": "medium",
+      "invariant": "INV-7 / one-shot GUARD on 4 KiB boundary",
+      "status": "resolved",
+      "resolved": true,
+      "location": "crates/runtime-core/native/w5_2_hodll64.c:547-558,708; crates/runtime-core/native/w5_2_hodll64_harness.c:148-205",
+      "summary": "Закрыто: step() сбрасывает eng->fetch_fault_rip=0 и вызывает aotx_vmem_check_exec_span(...,1,&nt) ровно при фактическом пересечении границы внутри модуля (rc==AOTX_S1_ERR_BOUNDS && fetch_fault_rip==start+span && offset+span<m->size), публикуя STATUS_GUARD_PAGE_VIOLATION. Непересекающий RET сохраняет W4-2-F9; прогретый JIT отклоняется через smc_hit_executable и отрабатывает через step()."
+    },
+    {
+      "id": "W5-F4",
+      "severity": "medium",
+      "invariant": "D3D11 COM context slot ownership",
+      "status": "resolved",
+      "resolved": true,
+      "location": "crates/runtime-core/native/w5_1_dxgi_d3d11.h:191-194; crates/runtime-core/native/w5_1_dxgi_d3d11.c:184-220,317,482-505,547-590; crates/runtime-core/native/w5_1_runner.c:778-829",
+      "summary": "Закрыто: bind_com_slot делает AddRef до Release (безопасный self-rebind и защита от переполнения), обрабатывает NULL/невалидные хэндлы без порчи слота, а unbind_all_context_slots очищает bound_vb_obj/bound_vs_obj/bound_ps_obj/bound_rtv_obj при уничтожении контекста и teardown с 0 утечек. Подтверждено запуском w5_1_host_asan (f4=1)."
+    },
+    {
+      "id": "W5-F5",
+      "severity": "medium",
+      "invariant": "Vulkan VUID-VkViewport-width-01770 / bounds / depth",
+      "status": "resolved",
+      "resolved": true,
+      "location": "crates/runtime-core/native/w5_1_vulkan.c:339-342,842-866,998; crates/runtime-core/native/w5_1_dxgi_d3d11.c:591-609; crates/runtime-core/native/w5_1_runner.c:832-879",
+      "summary": "Закрыто: aotx_w5_1_vk_valid_viewport проверяет isfinite (NaN/Inf), width>0, height>0, maxViewportDimensions, viewportBoundsRange (в double) и minDepth/maxDepth в [0,1] на обоих уровнях (COM RSSetViewports и Vulkan present до пайплайна и команд). 15 негативных кейсов на новом и кэшированном пайплайне подтверждены в w5_1_host_asan (f5=1)."
+    },
+    {
+      "id": "W5-F6",
+      "severity": "medium",
+      "invariant": "INV-5 / fail-closed maps telemetry (W5-1)",
+      "status": "resolved",
+      "resolved": true,
+      "location": "crates/runtime-core/native/w5_maps.h:40-98; crates/runtime-core/native/w5_1_runner.c:329-429,1097-1102,1272-1273",
+      "summary": "Закрыто: общий fail-closed парсер w5_maps.h отвергает отказ fopen/fclose, ferror, пустой файл, обрыв или строку >4095 байт без '\\n' (без разрезания строки надвое) и битые поля; w5_1_runner выставляет maps_read_ok=0 и счётчики -1 при ошибке и требует maps_scan_ok && aotx_wx==0 && total_wx==0. Подтверждено в w5_1_host_asan (f6=1)."
+    },
+    {
+      "id": "W5-F7",
+      "severity": "medium",
+      "invariant": "INV-5 / own & shared W+X enforcement (W5-2c/ICD)",
+      "status": "resolved",
+      "resolved": true,
+      "location": "crates/runtime-core/native/w5_maps.h:60-69; crates/runtime-core/native/w5_2_icd.h:89; crates/runtime-core/native/w5_2_icd.c:35-45; crates/runtime-core/native/w5_2_wine_bridge.c:440-508,728-760,848; crates/runtime-core/native/build_w5_2c_runner.sh:332-335",
+      "summary": "Закрыто: однопроходный fail-closed скан учитывает все W+X (rwxp, rwxs, -wxp, -wxs) для собственных и общих отображений; aotx_wine_sample, w5_2c_runner и build_w5_2c_runner.sh требуют maps_scan_ok==true && aotx_wx_count==0 && total_wx_count==0. Подтверждено в w5_2c_runner --host-asan."
+    },
+    {
+      "id": "W5-F8",
+      "severity": "low",
+      "invariant": "Task lifecycle consistency",
+      "status": "resolved",
+      "resolved": true,
+      "location": "tasks/done/W5-1b.json; tasks/done/W5-2a.json; tasks/active/W5-3.json",
+      "summary": "Закрыто: W5-1b.json и W5-2a.json побайтно без изменений перенесены из tasks/active/ в tasks/done/; в tasks/active/ остаётся только W5-3.json; независимый G9 выполнен."
+    },
+    {
+      "id": "W5-3-N1",
+      "severity": "low",
+      "invariant": "Stage 1B JIT buffer bounds safety (C UB)",
+      "status": "open",
+      "resolved": false,
+      "location": "crates/runtime-core/native/w4_1_jit.c:176-180,455,462,668,675",
+      "summary": "Если jb.len достигает JIT_MAX_BLOCK_WORDS (512) непосредственно до патча перехода в emit_check_data_bounds (или Jcc), br_ok==512, emit() ставит jb.err=1, после чего b->words[512] |= 0 выполняет обращение за границу массива words[512] (C UB под UBSan bounds). Состояние и код не портятся (fwd==0, блок отбрасывается по jb.err), но в W6 следует добавить проверку if (!b->err && br_ok < JIT_MAX_BLOCK_WORDS)."
+    },
+    {
+      "id": "W5-3-N2",
+      "severity": "low",
+      "invariant": "Vulkan VUID-vkDestroyDevice-device-00378 under extreme deferred queue pressure",
+      "status": "open",
+      "resolved": false,
+      "location": "crates/runtime-core/native/w5_1_vulkan.h:47; crates/runtime-core/native/w5_1_vulkan.c:759-765,829-833",
+      "summary": "Ёмкость отложенных очередей AOTX_W5_1_MAX_DEFERRED_RESOURCES=32 меньше W5_1_MAX_LIVE=128. При одновременном Release >32 буферов или >32 шейдеров в состоянии gpu_quiesce_unconfirmed хэндлы сверх 32 не попадут в очередь drain_deferred_resources (in-flight VUID-00922 соблюдён, но при последующем vkDestroyDevice останутся неуничтоженные дочерние объекты). Рекомендуется поднять лимит до W5_1_MAX_LIVE или фиксировать флаг overflow в W6."
+    },
+    {
+      "id": "W5-1b-A5",
+      "severity": "info",
+      "invariant": "COM hot path / W6 tech debt",
+      "status": "open",
+      "resolved": false,
+      "location": "crates/runtime-core/native/w5_1_dxgi_d3d11.c:162-179; tasks/reports/W5-3.result.json:63-65,83",
+      "summary": "Стоимость AddRef/Release ~100 нс/вызов (99.75 нс в W5-3 live) намеренно оставлена в техдолге W6."
+    }
+  ],
+  "independent_checks": {
+    "git_diff_check_exit": 0,
+    "cargo_test_offline_locked": { "exit_code": 0, "passed": 89, "failed": 0, "external_packages": 0 },
+    "abi_v1_sizes": { "AotHeaderV1": "0x100", "FnDirEntryV1": "0x20", "ThreadContext": "0x340" },
+    "g2_abi_audit": {
+      "default_require_scan_exit": 0,
+      "extra_w4_w5_elf_scan_exit": 0,
+      "x18_w18_hits": 0,
+      "wx_source_files": 112,
+      "linked_elfs_checked": 9,
+      "all_load_0x4000": true,
+      "all_gnu_stack_rw": true,
+      "rwe_load_segments": 0,
+      "emutls_refs": 0
+    },
+    "g3_determinism": {
+      "exit_code": 0,
+      "cli_abi_check_sha256": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+      "cli_version_sha256": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+      "cli_inspect_sha256": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1",
+      "aot_recompiled_exact_match": {
+        "d3d11_probe.aot": "23566b1b38e9f9017a8cfd1f997a5184206bae01ceb61ec306f2943337540719",
+        "hodll64_probe.aot": "8b5b1bf3eb29073049033c69cf2afa5b87b37a76cd576681f13b22b2fc65b950",
+        "dx11_window_probe.aot": "3eb85503c8ca8ef4cc7fe81b7dcc84b9a7f697e77c95b2e5cf50c2dd6c489021"
+      }
+    },
+    "prebuilt_host_asan_rerun": {
+      "w5_1_host_asan": "PASS (surface=1 f2=1 f4=1 f5=1 f6=1 maps_ok=1 wx=0/0)",
+      "w5_2b_host_asan": "PASS (lifecycle=64 Stage1A=34 mt_patch=41->99 concurrent_unmaps=64 rwxp=0)",
+      "w5_2c_host_asan": "PASS (DXBC SM4.0, PE/CHPE, ELF, HODLL64, ICD, HWND, shared W+X parser)"
+    },
+    "not_rerun_in_read_only_audit": [
+      { "item": "RMX5051 live device execution (W5-1/W5-2a/W5-2b/W5-2c/W4-1/W4-2)", "status": "SKIP", "reason": "read_only_audit relied on W5-3.result.json live logs plus direct static code audit, G2/G3/cargo and host ASan reruns" },
+      { "item": "External Wine ARM64EC/Hangover + DXVK + Android Present A/B", "status": "SKIP", "reason": "wine_missing (no local ~/aotx64_staging/w52); deferred to W6" },
+      { "item": "Vulkan validation layers on RMX5051", "status": "SKIP", "reason": "validation_layer_unavailable on device; deferred to W6" },
+      { "item": "ANativeWindow present inside w5_1_runner CLI", "status": "SKIP", "reason": "no_android_surface_in_cli (on-screen ANativeWindow verified via W5-2a NativeActivity)" }
+    ]
+  }
+}

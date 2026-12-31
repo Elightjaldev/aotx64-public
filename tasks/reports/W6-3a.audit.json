@@ -1,0 +1,53 @@
+{
+  "mode": "read_only_audit",
+  "verdict": "PASS_WITH_NOTES",
+  "head": "14ca4a53f18f123eb3954e6c1a9d6ab85b8730bc",
+  "diff_sha256": "9c2e979899e5ba5b354c0be8a0804602b6a155f4a56a818917990975f1d0ee11",
+  "untracked_sha256": "3bfef7ea3476c36afe7daa11f359e0fbe8254fb06f9537436dfff6bd25fda4e6",
+  "untracked_count": 1,
+  "checked_at": "2026-12-30T01:21:31+03:00",
+  "snapshot_scope": "G9: текущее дерево W6-4 относительно HEAD, не патч отдельно взятого коммита. Аудит ограничен перечисленными проверками.",
+  "sources": [
+    "tasks/reports/W6-3a.result.json",
+    "tasks/reports/W6-3b.result.json",
+    "tasks/reports/W6-4.result.json"
+  ],
+  "workspace_tests": {
+    "command": "cargo test --workspace --offline --locked",
+    "status": "PASS",
+    "exit_code": 0,
+    "passed": 104,
+    "failed": 0,
+    "ignored": 0,
+    "evidence": "Свежий результат W6-4, не повторный запуск. Код возврата из commands, суммы из /tmp/w64df/rust (2026-12-30 01:14:14 +03:00); в дереве нет более новых *.rs, *.inc и Cargo.*. Позднее изменён C harness HODLL64, не проверяемый cargo test.",
+    "log_sha256": "cb3b429ac17cfd40d7f7c3e3062f1fc2e7308970b21852ebb4603379a8f55388"
+  },
+  "gates": {
+    "G0-G8": "SKIP в локальном аудите: по запросу без повторных сборок и прогонов; PASS согласно исходным result.json, не независимый повтор.",
+    "G9": "Локальная проверка структуры и привязки через snapshot/validate из scripts/gates/g9_audit_check.py. Не полная приёмка Wave W6.",
+    "other_acceptance_gates": "SKIP кроме проверки свежего результата Rust: без NASM, временных программ, санитайзеров и устройства."
+  },
+  "task_id": "W6-3a",
+  "reviewed_commit": "9e36220a3367c616fbc1aa777ba6eb0a9d699fe7",
+  "facts": {
+    "abi": "crates/abi-defs/src/lib.rs:54,121,149 и w6_3a_ymm.h:12-37: ThreadContext 0x340, align 64. ext +0x340, ymm_hi[16][16] по ext+16. Внутри только существующий spill_ymm_hi +0x240 для обмена. При NULL resume/suspend не обращаются за пределы ctx.",
+    "zeroing": "VEX.128 обнуляет верхнюю половину назначения; legacy SSE её не записывает. crates/aot-compiler/src/vex.rs:235-241,859-876, w4_1_interp.c:vx_put, w4_1_jit.c:1087-1094. Тест vex128_zeros_one_bank_slot_legacy_sse_never_stores_it прошёл.",
+    "fma3": "vex.rs:575-597 и w4_1_jit.c:1058-1071 выбирают аппаратные FMLA/FMLS (векторные и скалярные by-element), с перестановкой 132/213/231. В Stage 1A __builtin_fma[f]. Тест fma_all_orders_fused_exactly_once_per_live_half прошёл.",
+    "masked_memory": "vex.rs:store_pages/masked и w4_1_interp.c:vx_masked: знак маски проверяется до доступа. VMASKMOV: неактивная загрузка даёт ноль, запись пропускается. VGATHER сохраняет неактивные элементы назначения; маска очищается при успехе. Stage 1A проверяет активные адреса до записи, AOT учитывает границы 4 КиБ и откладывает commit. Тест gather_lane_sites_precede_both_commits прошёл.",
+    "W5-F1": "w4_1_jit.c:emit_check_data_bounds: при включённой защите до доступа проверяются 0 < width <= size и unsigned(addr-base) <= size-width, иначе выход с RIP=0. В 9e36220 вызов перед VEX-доступом на строке 946; сейчас 998. Дополнительный фильтр RW-регионов при ymm_ext, region_count > 2 и без alias добавлен в W6-3b.",
+    "reported_only": "W6-3a.result.json: 2505 live-векторов, 32 fault-проверки, 300 JIT bounds faults; bare_ctx_no_oob_ok=true. Не запускались повторно."
+  },
+  "findings": [
+    {
+      "severity": "info",
+      "title": "Границы покрытия",
+      "detail": "Stage 1B использует fallback на Stage 1A, в частности для MaskMov/Gather. Проверка не доказывает все режимы MXCSR и исключения FP."
+    },
+    {
+      "severity": "info",
+      "status": "fixed",
+      "title": "Исторический CPUID",
+      "detail": "В исходном профиле были выставлены F16C/MOVBE. Исправление проверено в текущем дереве, см. W6-3b.audit.json."
+    }
+  ]
+}

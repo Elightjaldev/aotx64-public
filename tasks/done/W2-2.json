@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "task_id": "W2-2",
+  "phase": "W2",
+  "mode": "implement",
+  "title": "ABI-мост thunk-abi, TEB (gs:), GetProcAddress, reverse thunks и CLI PE32+ на RMX5051",
+  "objective": "Довести границу гость x86-64 <-> нативный ARM64 до рабочего состояния: NZCV-safe L1 hot-path (sub/cbnz, 6 слов), поддержка сегмента gs: (TEB/TLS) с INV-3, крейт thunk-abi (Win64 <-> AAPCS64, SplitIat, роутер GetProcAddress), привязка IAT в .aot и нативный WinAPI-мост с forward/reverse thunks для запуска реального консольного PE32+ на RMX5051.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "Cargo.lock",
+      "crates/thunk-abi/Cargo.toml",
+      "crates/thunk-abi/src/**",
+      "crates/thunk-abi/tests/**",
+      "crates/guest-ir/src/**",
+      "crates/guest-ir/tests/**",
+      "crates/aot-compiler/Cargo.toml",
+      "crates/aot-compiler/src/**",
+      "crates/aot-compiler/tests/**",
+      "crates/cli/Cargo.toml",
+      "crates/cli/src/**",
+      "crates/cli/tests/**",
+      "crates/runtime-core/native/w2_2_winapi_host.c",
+      "crates/runtime-core/native/w2_2_winapi_trampoline.S",
+      "crates/runtime-core/native/build_w2_2_runner.sh",
+      "tasks/active/W2-2.json",
+      "tasks/reports/W2-2.gates.json",
+      "tasks/reports/W2-2.result.json"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "Cargo.toml",
+      "AGENTS.md",
+      "docs/**",
+      "scripts/gates/**",
+      "tests/golden/**",
+      "tests/mre/**",
+      "tests/fixtures/pe/synthetic_minimal_x64.exe",
+      "tests/fixtures/pe/truncated_dos.exe",
+      "crates/abi-defs/**",
+      "crates/runtime-core/native/rt_*",
+      "crates/runtime-core/native/build_native.sh",
+      "crates/runtime-core/native/w1_*",
+      "crates/runtime-core/native/build_w1*",
+      "crates/runtime-core/native/w2_1_*",
+      "crates/runtime-core/native/build_w2_1_loader.sh"
+    ],
+    "max_diff_lines": 5500,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "W2-1 (b016909)",
+    "spec/abi_v1.md, spec/invariants.md, spec/aotmap_v1.md",
+    "NDK 26.3.11579264, Clang, lld-link и RMX5051"
+  ],
+  "deliverables": [
+    "NZCV-safe L1 hot-path (sub/cbnz, 6 инструкций) в aot-compiler",
+    "Поддержка gs: (TEB/TLS) с проверкой INV-3 в guest-ir и aot-compiler",
+    "Крейт thunk-abi: Win64 <-> AAPCS64 план, SplitIat, роутер GetProcAddress",
+    "Нативный WinAPI-мост (w2_2_winapi_host.c, w2_2_winapi_trampoline.S, build_w2_2_runner.sh) с forward и вложенными reverse thunks",
+    "Живой запуск CLI PE32+ cli_probe.exe -> cli_probe.aot на RMX5051 и отчёты W2-2"
+  ],
+  "acceptance_gates": [
+    "G0-G8 PASS, G9 SKIP (pending_independent_audit)",
+    "G2 --require-scan для w2_2_winapi_host.o, w2_2_winapi_trampoline.o, w2_2_winapi_runner, w2_2_emitted_check.o",
+    "G3 детерминизм для cli_probe.aot и неизменность SHA-256 --version/--abi-check/inspect",
+    "Живой запуск cli_probe.aot на RMX5051 (stdout, TEB, GetProcAddress, mixed Win64 args, RDI/RSI/XMM6..15, NZCV L1, nested reverse callback, rwxp_count==0)",
+    "Живая регрессия W2-1 на RMX5051 и cargo test --workspace"
+  ],
+  "handoff": "Оставить W2-2 незакоммиченным для ревью.",
+  "rollback_policy": "Отменять только правки W2-2 поверх коммита W2-1 (b016909)."
+}

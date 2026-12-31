@@ -1,0 +1,76 @@
+{
+  "task_id": "W7-2a",
+  "mode": "implement",
+  "base_commit": "734db343097ed1b589e2503dce70e9c05b3e6022",
+  "status": "remediated_pending_independent_reaudit",
+  "prior_failures": ["Pre-fix --host-asan W6-2 (1): arena opened twice; W7-2a (1): no first frame, (142): held writer timeout, (1): symlink cache root. Fixed and rerun.", "Intermediate --live (143, stopped after Java path rejection), (1, HOME returned to menu). Canonical Android roots and named preset return fixed; final --live exit 0."],
+  "skips": ["Physical 16 KiB kernel: SKIP, RMX5051 has 4096-byte pages. Alignment/ELF and host page-size checks passed.", "Interactive SAF picker: SKIP, no user document supplied. Host tests exercise native commit/rollback; Java reviewed and built."],
+  "hypotheses_and_limitations": ["G9 checks the existing pre-fix BLOCK report; --allow-pending skips only a missing report. Audit unchanged; independent reassessment required. No full acceptance claimed.", "Device evidence in target/w72a/live_* and run4.log applies to the bundled DX11 probe, not arbitrary games."],
+  "commands": [
+    {"cmd": "git diff --check && git remote -v && git status --short", "exit_code": 0},
+    {"cmd": "python3 -B inline validation of tasks/active/W7-2a.json against all used keywords in spec/json_task.schema.json", "exit_code": 0},
+    {"cmd": "cargo fmt --all -- --check && cargo test --workspace --offline --locked && cargo metadata --offline --locked --format-version 1", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w7_2a_apk.sh --host-asan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w7_2a_apk.sh --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-asan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w5_2b_runner.sh --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w7_1_runner.sh --host-asan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w7_1_runner.sh --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w7_2a_apk.sh --apk", "exit_code": 0},
+    {"cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w7_2a_apk.sh --live", "exit_code": 0},
+    {"cmd": "zipalign -c -P 16 4 target/w72a/aotx64-launcher-debug.apk && apksigner verify --verbose target/w72a/aotx64-launcher-debug.apk (inside --live)", "exit_code": 0},
+    {"cmd": "aapt2 dump permissions target/w72a/aotx64-launcher-debug.apk; Python ZIP/ELF program headers + llvm-readelf -dW on AOTX libs", "exit_code": 0},
+    {"cmd": "bash scripts/gates/g2_abi_audit.sh --self-test --require-scan --scan <21 objects listed in target/w72a/g2.log> (inside --live)", "exit_code": 0},
+    {"cmd": "Python hashlib: compare CLI --version/--abi-check, both W72a presets and five W71 artifacts with pre-fix hashes", "exit_code": 0},
+    {"cmd": "adb -s <device-serial> shell: pm path dev.aotx64.launcher; ps -A; find /data/local/tmp -maxdepth 1 -name aotx_*", "exit_code": 0},
+    {"cmd": "python3 -B scripts/gates/g0_scope_guard.py tasks/active/W7-2a.json", "exit_code": 0},
+    {"cmd": "bash scripts/gates/run_all.sh tasks/active/W7-2a.json --report tasks/reports/W7-2a.gates.json", "exit_code": 1}
+  ],
+  "facts": {
+    "repo_hygiene": {"git_remote_empty": true, "git_diff_check_ok": true, "forbidden_paths_touched": 0, "uncommitted": true, "binary_or_staging_files_in_git_changes": 0},
+    "rust": {"fmt_check": "PASS", "workspace_tests_passed": 110, "failed": 0, "ignored": 0, "local_packages": 8, "external_packages": 0},
+    "w7_1_n3_closed": "Both branches use the verified snapshot; inotify observes exactly one open/close of the arena AOT. HODLL validates a private copy, keeps the old path API, exports exactly 16 named functions.",
+    "host_sanitizers": {
+      "w7_2a_asan": {"status": "PASS", "w7_2a_cache_ok": true, "w7_2a_hwcap_sha256_mismatch_ok": true, "w7_2a_surface_lifecycle_ok": true, "relaunch_ok": true, "private_paths_ok": true, "ipc_rollback_ok": true, "short_hello_ok": true, "stop_with_writer_ok": true, "import_commit_ok": true, "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "w7_2a_tsan": {"status": "PASS", "w7_2a_cache_ok": true, "w7_2a_hwcap_sha256_mismatch_ok": true, "w7_2a_surface_lifecycle_ok": true, "relaunch_ok": true, "private_paths_ok": true, "ipc_rollback_ok": true, "short_hello_ok": true, "stop_with_writer_ok": true, "import_commit_ok": true, "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "w6_2_asan": {"status": "PASS", "w7_1_pgo_teardown_tsan_ok": true, "w7_1_hwcap_gate_ok": true, "w7_2a_hwcap_sha256_mismatch_ok": true, "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "w6_2_tsan": {"status": "PASS", "w7_1_pgo_teardown_tsan_ok": true, "w7_1_hwcap_gate_ok": true, "w7_2a_hwcap_sha256_mismatch_ok": true, "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "w7_1_asan": {"status": "PASS", "w7_1_hwcap_mismatch_fallback_ok": true, "w7_1_page16k_compat_ok": true, "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "w7_1_tsan": {"status": "PASS", "w7_1_hwcap_mismatch_fallback_ok": true, "w7_1_page16k_compat_ok": true, "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "w5_2b_asan": {"status": "PASS", "lifecycle": 64},
+      "w5_2b_tsan": {"status": "PASS", "lifecycle": 64}
+    },
+    "apk_and_elf": {"apk_path": "target/w72a/aotx64-launcher-debug.apk", "apk_bytes": 41910103, "apk_sha256": "00389e3acd409a95226abe25aefa5c0e398820eeaffc2ab562396177252ef268", "min_sdk": 29, "target_sdk": 35, "permissions_count": 0, "zipalign_16k_ok": true, "apksigner_v3_ok": true, "packaged_arm64_so_count": 37, "all_arm64_so_zip_stored": true, "all_37_so_load_align_0x4000": true, "all_37_so_we_segments": 0, "aotx_elf_audited": ["libaotx_launcher_jni.so", "libaotx_surface_bridge.so", "aotx64ec.so", "libaotx64ec.so", "libaotx_hodll64.so"], "all_gnu_stack_rw": true, "dt_needed_subset_libc_libdl": true, "emutls_get_address_refs": 0},
+    "g2_abi_audit": {"self_test": "PASS (x18=13, W^X=10)", "abi_v1_sizes": ["AotHeaderV1=0x100", "FnDirEntryV1=0x20", "ThreadContext=0x340"], "wx_sources_scanned": 134, "arm64_objects_scanned": 21, "arm64_insns_scanned": 119865, "x18_w18_violations": 0},
+    "g3_historical_sha256_preserved": {
+      "cli_version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+      "cli_abi_check": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+      "dx11_window_probe_aot": "3eb85503c8ca8ef4cc7fe81b7dcc84b9a7f697e77c95b2e5cf50c2dd6c489021",
+      "dx11_window_probe_pgo_aot": "758a20234470f274de6dac8cfd51b49bb165bc83248f8ece453288bc5db9a0e8",
+      "w7_1_tso_off": "474f635dec03d85713fec2c4f673f86f6d847790c739c1f47dc0b3b566684f73",
+      "w7_1_tso_barrier": "0150a360bf73fa00b26ce060f0795b948cd2147355b2caed05c2140990d705ff",
+      "w7_1_tso_lrcpc2": "03cbc120ea0d0fa0d6548287894bf83175e6510b65366fd2124325145dd8020e",
+      "w7_1_fp_strict": "c75520c2c5160b95676c8408dd1ee43685804d459785521e7ee4640a4b0eca4e",
+      "w7_1_fp_fast": "721713ac2fbae16587ae9477e8dbf02638fef0001f307bb3c6b3f58835f4f805"
+    },
+    "device_live_rmx5051": {
+      "device": "RMX5051 (serial <device-serial>, Android 15 / API 35, SELinux Enforcing, kernel 6.1.118-android14-11-o-g3733f46329b2, host_page_size=4096, Adreno 810)",
+      "selinux": {"untrusted_app_ok": true, "ctx": "u:r:untrusted_app:s0:c197,c257,c512,c768", "processes": ["dev.aotx64.launcher", "dx11_window_probe.exe", "wineserver"], "avc_denial_count": 0, "fatal_crash": false},
+      "rendering": {"screencap_ok": true, "screencap_size": [2800, 1272], "screencap_stats": {"total": 28560, "nonblack": 28560, "navy": 11309, "red": 3830, "green": 5119, "blue": 6589}, "frames_presented": 44, "fps": 64.09, "p50_ms": 16.535, "p99_ms": 54.557, "avg_ms": 15.603, "probe_p50_ms": 0.63, "probe_p99_ms": 5.638, "probe_avg_ms": 1.376},
+      "lifecycle": {"resize_buffers_ok": true, "resize_count": 2, "surface_resize_count": 1, "frame_resizes_observed": 1, "surface_final": [1280, 720], "frame_final": [792, 513], "pause_count": 1, "resume_count": 1, "pid": 9483, "child_pid": 9634, "relaunch_same_pid_ok": true, "relaunch": {"session": 2, "pid": 9483, "child_pid": 10199, "frames_presented": 7, "pause_count": 0, "resume_count": 0, "paused": false, "maps_scan_ok": true, "total_wx_count": 0, "aotx_wx_count": 0, "cache_hit": true, "wine_maps_scan_ok": true, "wine_total_wx_count": 0}},
+      "aot_and_platform": {"aot_hits": 4620, "stage1_steps": 9498, "btcpu_simulate_calls": 4672, "adpf_active": true, "adpf_reports_sent": 4713, "pin_topology_active": true, "wine_pinned_threads": 5, "hwcap": "0x00000000efbfffff", "hwcap2": "0x00000000001ae181", "rss_mb": 266.71, "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0, "wine_telemetry_valid": true, "wine_maps_scan_ok": true, "wine_total_wx_count": 0, "cache_hit": false, "cache_key": "6008ac2324af362c194f575b0e174a29b7c66b0597c18c90bef040f5f6d6b6fd"},
+      "cleanup_verified": {"pm_path_empty": true, "wineserver_running": 0, "remaining_aotx_tmp_dirs": 0, "normal_stops_before_force_stop": 2}
+    },
+    "gates_summary": {"G0": "PASS", "G1": "PASS", "G2": "PASS", "G3": "PASS", "G4": "PASS", "G5": "PASS", "G6": "PASS", "G7": "PASS", "G8": "PASS", "G9": "FAIL"},
+    "audit_remediation": [
+      {"id": "HIGH-1", "status": "fixed_pending_independent_review", "evidence": "w5_2_hodll64.c register_module_bytes + w6_2_unixlib.c: no path in verified arena registration. W6-2 rebased PE/AOT, HODLL_AOT, inotify, FD balance."},
+      {"id": "HIGH-2", "status": "fixed_pending_independent_review", "evidence": "Process FIFO, fresh session pause counters, host pause/destroy/restart/first frame. Live same PID, two child PIDs; second session rendered before any pause."},
+      {"id": "HIGH-3", "status": "fixed_pending_independent_review", "evidence": "Non-exported game; MainActivity forwards only a named preset. Canonical Java/JNI private paths; host rejects traversal, external EXE/AOT and symlinks."},
+      {"id": "MEDIUM-1", "status": "fixed_pending_independent_review", "evidence": "IPC rollback after pipe2 and SCM_RIGHTS disposal on partial hello. Host RLIMIT_NOFILE and short socketpair message, FD counts unchanged."},
+      {"id": "MEDIUM-2", "status": "fixed_pending_independent_review", "evidence": "Monitor owns signals and wait4, polls stop independent of EOF; serialized shutdown, timed TERM/KILL and wineserver -k. Host held writer + stubborn child/helper, two live normal stops."},
+      {"id": "MEDIUM-3", "status": "fixed_pending_independent_review", "evidence": "SAF unique temporary, close/sync and length validation before renameat; unconditional cleanup and non-null errors. Init/start failure aborts. Host partial/invalid and successful commit."}
+    ]
+  }
+}

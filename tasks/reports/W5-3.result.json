@@ -1,0 +1,160 @@
+{
+  "task_id": "W5-3",
+  "mode": "implement",
+  "base_commit": "ec5021cd6e77e31ef797554f80e91c3f361e2290",
+  "status": "completed_pending_independent_audit",
+  "facts": {
+    "w5_audit_json_unchanged": {
+      "path": "tasks/reports/W5.audit.json",
+      "sha256_before": "005f5b04a25181a20d7de8cefe1b3644cbd3bc51ea09355c43e24ee847922868",
+      "sha256_after": "005f5b04a25181a20d7de8cefe1b3644cbd3bc51ea09355c43e24ee847922868"
+    },
+    "findings_closed": {
+      "W5-F1": {
+        "severity": "high",
+        "status": "fixed_verified",
+        "mre_before_fix": "RMX5051 build_w5_2b_runner.sh --live exited 1: case=0/1 (mov load/store) returned rc=0 on visits 4-5 and overwrote canary[1]=77; case=4 (call) overwrote canary[0]=1073791051; case=5 (ret) popped canary[1] outside stack.",
+        "fix": "Added opt-in jit_enforce_data_bounds + [jit_data_base, jit_data_size) + logical_bias to aotx_s1_engine (w4_1_stage1.h, off by default so W4-1/W4-2 are unchanged), inline emit_check_data_bounds before all Stage 1B memory/stack accesses (MOVZX, MOV mem, ALU mem, CALL, RET) exiting with unmapped sentinel 0ULL on OOB (w4_1_jit.c), enabled in aotx_hodll64_thread_attach (w5_2_hodll64.c).",
+        "regression": "w5_2_hodll64_harness.c::data_bounds (cold visit 1, first compile visit 4, cache hits visits 5-8 across MOV load/store, PUSH, POP, CALL, RET, direct-entry MOV, ALU load, MOVZX, stack-top straddle) -> w5_f1_jit_data_bounds_ok=true on RMX5051 and host ASan/TSan."
+      },
+      "W5-F2": {
+        "severity": "high",
+        "status": "fixed_verified",
+        "mre_before_fix": "Host ASan MRE (submit OK -> WaitForFences VK_TIMEOUT -> DeviceWaitIdle VK_ERROR_OUT_OF_HOST_MEMORY -> COM Release VB + dxgi_destroy) exited 1: after_release_destroy_buf=1 after_release_free_mem=1 after_teardown_destroy_dev=1 while GPU quiescence unconfirmed.",
+        "fix": "Added gpu_quiesce_unconfirmed, device_lost, deferred_in_flight_destroys, deferred_bufs/deferred_shaders, and aotx_w5_1_vk_confirm_idle in w5_1_vulkan.{h,c} and int return for aotx_w5_1_vk_destroy/destroy_buffer/destroy_shader/dxgi_destroy. Blocks vkDestroyBuffer/vkFreeMemory/vkDestroyShaderModule/device teardown until VK_SUCCESS or terminal VK_ERROR_DEVICE_LOST; drains deferred handles upon confirmation.",
+        "regression": "w5_1_runner.c::f2_compound_wait_fail_safe_probe (non-terminal -> VK_SUCCESS drain, non-terminal -> VK_ERROR_DEVICE_LOST drain, immediate VK_ERROR_DEVICE_LOST) -> w5_f2_compound_wait_fail_safe_ok=true on RMX5051 and host ASan."
+      },
+      "W5-F3": {
+        "severity": "medium",
+        "status": "fixed_verified",
+        "fix": "In w5_2_hodll64.c::step(), reset eng->fetch_fault_rip=0 before aotx_s1_step_interp; when rc==AOTX_S1_ERR_BOUNDS && eng->fetch_fault_rip==start+span && offset+span<m->size, call aotx_vmem_check_exec_span(...,1,&nt) to fire one-shot GUARD once and publish eng->last_ntstatus to t->stats.last_status in run_stage1. Preserves W4-2-F9 non-speculative peek for non-crossing RET.",
+        "regression": "w5_2_hodll64_harness.c::cross_guard_oneshot (non-crossing RET preserves GUARD; crossing MOV fires STATUS_GUARD_PAGE_VIOLATION once and succeeds on re-entry both cold and with warmed JIT) -> w5_f3_cross_guard_oneshot_ok=true; W4-2 f9_no_speculative_guard_clear_ok=true."
+      },
+      "W5-F4": {
+        "severity": "medium",
+        "status": "fixed_verified",
+        "fix": "Added context-held COM references (bound_vb_obj, bound_vs_obj, bound_ps_obj, bound_rtv_obj) with AddRef-before-Release bind_com_slot in IASetVertexBuffers, VSSetShader, PSSetShader, OMSetRenderTargets, slot unbinding on NULL, and unbind_all_context_slots on immediate context release/teardown (w5_1_dxgi_d3d11.{h,c}).",
+        "regression": "w5_1_runner.c::f4_context_bind_refcount_probe (bind + self-rebind -> client Release VB/VS/PS/RTV -> Draw+Present succeed -> Release ctx/dev/sc -> 0 leaks, 0 forced cleanups) -> w5_f4_context_bind_refcount_ok=true on RMX5051 (real GPU) and host ASan."
+      },
+      "W5-F5": {
+        "severity": "medium",
+        "status": "fixed_verified",
+        "fix": "Saved maxViewportDimensions and viewportBoundsRange from VkPhysicalDeviceLimits; added aotx_w5_1_vk_valid_viewport enforcing finite x/y/width/height/depth, width>0, height>0, device limits, bounds range, and depth in [0,1]; enforced at both RSSetViewports (w5_1_dxgi_d3d11.c) and aotx_w5_1_vk_present_frame before pipeline build/command recording (w5_1_vulkan.c).",
+        "regression": "w5_1_runner.c::f5_viewport_vuid_checks (15 invalid viewport cases on new and cached pipeline, 0 calls to vkCmdSetViewport/vkCreateGraphicsPipelines) -> w5_f5_viewport_vuid_ok=true on RMX5051 and host ASan."
+      },
+      "W5-F6": {
+        "severity": "medium",
+        "status": "fixed_verified",
+        "fix": "Added shared fail-closed maps parser w5_maps.h and wired w5_1_runner.c to reject missing/empty/truncated/malformed maps with maps_read_ok=false and negative counts (-1), reporting pre/post maps_scan_ok, aotx_rwxp_count, aotx_wx_count, total_rwxp_count, total_rwxs_count, total_wx_count.",
+        "regression": "w5_1_runner.c::f6_maps_fail_closed_probe (nonexistent, /dev/null, empty, truncated, malformed, synthetic rwxp/rwxs/-wxp/-wxs) -> w5_f6_maps_fail_closed_ok=true on RMX5051 and host ASan."
+      },
+      "W5-F7": {
+        "severity": "medium",
+        "status": "fixed_verified",
+        "fix": "Added aotx_wx_count to aotx_maps_t (w5_2_icd.h), switched w5_2_icd.c and w5_2_wine_bridge.c to single-pass fail-closed w5_maps.h tracking all W+X perms (rwxp, rwxs, -wxp, -wxs) for both own and total counts, updated aotx_wine_sample, w5_2c_runner JSON, and build_w5_2c_runner.sh acceptance criteria to require maps_scan_ok==true && aotx_wx_count==0 && total_wx_count==0.",
+        "regression": "w5_2_wine_bridge.c::test_shared_wx_parser -> w5_f7_shared_wx_detected_ok=true on RMX5051 and host ASan."
+      },
+      "W5-F8": {
+        "severity": "low",
+        "status": "fixed_verified",
+        "fix": "Moved tasks/active/W5-1b.json -> tasks/done/W5-1b.json and tasks/active/W5-2a.json -> tasks/done/W5-2a.json unmodified; only W5-3.json remains in tasks/active/."
+      }
+    },
+    "untouched_for_w6": {
+      "W5-1b-A5": "info (COM hot-path ~100 ns/call; observed 99.75 ns/call in W5-1 live run, left for W6)"
+    },
+    "host_sanitizers": {
+      "w4_2_host_asan": "PASS (adds=801 removes=800 dispatches=800 rwxp=0)",
+      "w4_2_host_tsan": "PASS (adds=801 removes=800 dispatches=800 rwxp=0)",
+      "w5_1_host_asan": "PASS (surface=1 f2=1 f4=1 f5=1 f6=1 maps_ok=1 wx=0/0)",
+      "w5_2a_host_asan": "PASS (mock_live_handles=0, all checks true)",
+      "w5_2b_host_asan": "PASS (lifecycle=64 Stage1A=34 mt_patch=41->99 concurrent_unmaps=64 rwxp=0)",
+      "w5_2b_host_tsan": "PASS (lifecycle=64 Stage1A=34 mt_patch=41->99 concurrent_unmaps=64 rwxp=0)",
+      "w5_2c_host_asan": "PASS (DXBC, PE/CHPE, ELF, HODLL64, ICD, HWND, shared W+X parser)"
+    },
+    "rmx5051_live": {
+      "w5_1_runner": {
+        "gpu_name": "Adreno (TM) 810",
+        "corner_rgba": [13, 26, 89, 255],
+        "center_rgba": [249, 64, 29, 255],
+        "gpu_render_pixel_check_ok": true,
+        "com_refcount_leaks": 0,
+        "avg_frame_ms": 0.7383,
+        "com_thunk_ns_per_call": 99.75,
+        "w5_f2_compound_wait_fail_safe_ok": true,
+        "w5_f4_context_bind_refcount_ok": true,
+        "w5_f5_viewport_vuid_ok": true,
+        "w5_f6_maps_fail_closed_ok": true,
+        "maps_scan_ok": true,
+        "aotx_rwxp_count": 0,
+        "aotx_wx_count": 0,
+        "total_rwxp_count": 0,
+        "total_rwxs_count": 0,
+        "total_wx_count": 0
+      },
+      "w5_2_hodll64_harness": {
+        "w5_f1_jit_data_bounds_ok": true,
+        "w5_f3_cross_guard_oneshot_ok": true,
+        "all_7_prior_checks_ok": true,
+        "rwxp_count": 0
+      },
+      "w5_2c_runner": {
+        "w5_f7_shared_wx_detected_ok": true,
+        "maps_scan_ok": true,
+        "aotx_rwxp_count": 0,
+        "aotx_wx_count": 0,
+        "total_rwxp_count": 0,
+        "total_rwxs_count": 0,
+        "total_wx_count": 0,
+        "teardown_maps_scan_ok": true,
+        "teardown_aotx_wx_count": 0,
+        "teardown_total_wx_count": 0
+      },
+      "regressions": {
+        "w4_1_runner": "PASS (all_ok=true, rwxp_count=0, jit_dump.bin SHA-256 unchanged d0463b6d5677fd1133de03f0241b6a1e8dc0c89add67a97ddd4590efeaabd186)",
+        "w4_2_runner": "PASS (all 24 checks true including f9_no_speculative_guard_clear_ok=true, jit_sha256=94852a3331d2efa7553d5c01ee852ce2f56c9b916baa95d70fff5e49abf8c83e, rwxp_count=0)",
+        "w5_2_runner_and_native_activity": "PASS (system + Turnip caps PASS, NativeActivity screen_check=PASS 1272x2800 30+180 frames, recreate_count=1, maps_read_ok=true, aotx_rwxp=0, total_wx=0, teardown_ok=true)",
+        "device_cleanup": "NO_AOTX_TMP_LEFTOVERS, NO_AOTX_APK_LEFTOVERS"
+      }
+    },
+    "g2_elf_and_emutls": {
+      "g2_scanned_artifacts": 31,
+      "x18_w18_violations": 0,
+      "wx_source_files": 112,
+      "linked_elfs_load_0x4000_gnu_stack_rw": 9,
+      "emutls_refs_in_trampolines_and_sig_handlers": 0
+    },
+    "g3_and_cargo": {
+      "cli_version_sha256": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+      "cli_abi_check_sha256": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+      "cli_inspect_sha256": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1",
+      "d3d11_probe_aot_sha256": "23566b1b38e9f9017a8cfd1f997a5184206bae01ceb61ec306f2943337540719",
+      "hodll64_probe_aot_sha256": "8b5b1bf3eb29073049033c69cf2afa5b87b37a76cd576681f13b22b2fc65b950",
+      "dx11_window_probe_aot_sha256": "3eb85503c8ca8ef4cc7fe81b7dcc84b9a7f697e77c95b2e5cf50c2dd6c489021",
+      "cargo_tests_passed": 89,
+      "workspace_packages": 8,
+      "external_packages": 0
+    }
+  },
+  "commands": [
+    {"cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w5_2b_runner.sh --live (pre-fix F1 MRE)", "exit_code": 1},
+    {"cmd": "scratch/mre_w5_f2 (pre-fix F2 ASan MRE)", "exit_code": 1},
+    {"cmd": "bash crates/runtime-core/native/build_w4_2_runner.sh --host-asan && --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w5_1_runner.sh --host-asan && build_w5_2a_runner.sh --host-asan && build_w5_2b_runner.sh --host-asan && --host-tsan && build_w5_2c_runner.sh --host-asan", "exit_code": 0},
+    {"cmd": "ANDROID_SERIAL=<device-serial> build_w5_1_runner.sh --live + build_w5_2b_runner.sh --live + build_w5_2c_runner.sh --live", "exit_code": 0},
+    {"cmd": "ANDROID_SERIAL=<device-serial> build_w4_1_runner.sh --live + build_w4_2_runner.sh --live + build_w5_2a_runner.sh --live", "exit_code": 0},
+    {"cmd": "bash scripts/gates/g2_abi_audit.sh --require-scan (31 artifacts) + readelf/llvm-objdump ELF/emutls audit", "exit_code": 0},
+    {"cmd": "bash scripts/gates/g3_determinism.sh + 3 AOT compiles + 3 CLI SHA-256 + cargo test --workspace --offline --locked", "exit_code": 0},
+    {"cmd": "bash scripts/gates/run_all.sh tasks/active/W5-3.json --report tasks/reports/W5-3.gates.json", "exit_code": 0, "note": "G0-G8 PASS, G9 SKIP (pending_independent_audit)"}
+  ],
+  "skips": [
+    {"gate": "G9", "status": "SKIP", "reason": "pending_independent_audit (tasks/reports/W5-3.audit.json not yet authored by an independent read_only_audit)"},
+    {"gate": "external_wine_dxvk_ab", "status": "SKIP", "reason": "wine_missing (no local ~/aotx64_staging/w52)"},
+    {"gate": "vulkan_validation_layers", "status": "SKIP", "reason": "validation_layer_unavailable on RMX5051"},
+    {"gate": "anativewindow_present_in_w5_1_cli", "status": "SKIP", "reason": "no_android_surface_in_cli (live on-screen ANativeWindow verified via W5-2a NativeActivity)"}
+  ],
+  "hypotheses_and_limitations": [
+    "W5-1b-A5 (~100 ns COM hot-path) intentionally untouched per scope rules and scheduled for W6.",
+    "W5-3 cannot be moved to tasks/done/W5-3.json or committed under G0-G9=PASS until an independent read_only_audit creates tasks/reports/W5-3.audit.json with a passing verdict; full acceptance is therefore NOT claimed yet."
+  ]
+}

@@ -1,0 +1,163 @@
+{
+  "mode": "read_only_audit",
+  "task_id": "W6-1",
+  "verdict": "PASS_WITH_NOTES",
+  "head": "258eb6d8f2059968d938f3886244066833e607b5",
+  "diff_sha256": "bde642d3ffa5c52dac7e064a4107903f7312dde17b1e0d47438d393f56952e25",
+  "untracked_sha256": "039890321153759fb5b9cb328cb0ca9e237fbe7adf39835263297ac87f148c5e",
+  "untracked_count": 1,
+  "scope_verified": {
+    "repository": "<repo>",
+    "base_commit": "258eb6d8f2059968d938f3886244066833e607b5",
+    "frozen_contracts_unchanged": true,
+    "forbidden_paths_untouched": true,
+    "cargo_external_packages": 0,
+    "git_remotes": [],
+    "abi_v1_sizes": {
+      "AotHeaderV1": "0x100",
+      "FnDirEntryV1": "0x20",
+      "ThreadContext": "0x340"
+    }
+  },
+  "block_status": {
+    "W5-3-N1": "PASS",
+    "W5-3-N2": "PASS",
+    "W5-1b-A5": "PASS",
+    "HODLL64_L1": "PASS",
+    "SMC_CONTENTION_BENCH": "PASS"
+  },
+  "severity_counts": {
+    "open": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 2,
+      "info": 0
+    },
+    "closed_in_w6_1": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 2,
+      "info": 1
+    }
+  },
+  "findings": [
+    {
+      "id": "W5-3-N1",
+      "severity": "low",
+      "invariant": "Stage 1B JIT buffer bounds safety (C UB) / INV-8",
+      "status": "resolved",
+      "resolved": true,
+      "location": "crates/runtime-core/native/w4_1_jit.c:44-49,187,462,469,675,682; crates/runtime-core/native/build_w4_2_runner.sh:80-131; crates/runtime-core/native/w4_2_runner.c:1555-1613",
+      "summary": "Закрыто: patch_branch_word проверяет (!b->err && idx < JIT_MAX_BLOCK_WORDS) и при нарушении выставляет b->err=1; все 5 точек патча ветвлений переведены на этот хелпер, других незащищённых индексаций b->words[...] в w4_1_jit.c нет. Тесты в build_w4_2_runner.sh и w4_2_runner.c математически доводят br_ok до 512 (pad=6/7/8 для mov/call/ret) и br_not_taken до 512 (pad=15 для всех 4 вариантов Jcc), плюс проверяют точный блок 512 слов и отказ на 513 словах под ASan+UBSan (-fno-sanitize-recover=all) и TSan. Детерминизм W4-1 (target/w41/jit_dump.bin SHA-256 d0463b6d5677fd1133de03f0241b6a1e8dc0c89add67a97ddd4590efeaabd186) сохранён."
+    },
+    {
+      "id": "W5-3-N2",
+      "severity": "low",
+      "invariant": "Vulkan VUID-vkDestroyDevice-device-00378 / VUID-vkDestroyBuffer-buffer-00922",
+      "status": "resolved",
+      "resolved": true,
+      "location": "crates/runtime-core/native/w5_1_vulkan.h:47,194; crates/runtime-core/native/w5_1_dxgi_d3d11.h:29-30; crates/runtime-core/native/w5_1_vulkan.c:525-543,582-595,765-791,853-870; crates/runtime-core/native/w5_1_runner.c:796-926",
+      "summary": "Закрыто: AOTX_W5_1_MAX_DEFERRED_RESOURCES поднят до 128 (_Static_assert >= W5_1_MAX_LIVE). Дедупликация в deferred_bufs независимо сопоставляет VkBuffer и VkDeviceMemory (сохраняя is_mapped=1 при дубле памяти), исключая потерю VkDeviceMemory и double-destroy; deferred_shaders дедуплицирует VkShaderModule. Счётчик deferred_overflow_count не сбрасывается при drain и блокирует vkDestroyDevice и teardown инстанса (VUID-vkDestroyDevice-device-00378). Тест w6_1_deferred_capacity_probe (48 буферов на VK_SUCCESS/VK_ERROR_DEVICE_LOST, дедупликация и 128+1 overflow для буферов и шейдеров) подтверждён на host ASan."
+    },
+    {
+      "id": "W5-1b-A5",
+      "severity": "info",
+      "invariant": "Win64 COM ABI / INV-1 / INV-2 / W5-F2 / W5-F4",
+      "status": "resolved",
+      "resolved": true,
+      "location": "crates/runtime-core/native/w5_1_dxgi_d3d11.h:8-21,179-256; crates/runtime-core/native/w5_1_dxgi_d3d11.c:143-191,823-859; crates/runtime-core/native/w5_1_trampoline.S:174-335; crates/runtime-core/native/w5_1_runner.c:152-163,930-978",
+      "summary": "Закрыто: вручную и по дизассемблеру w5_1_trampoline.o сверены все смещения 32-байтного слота (+0/+8/+16/+20/+24), 16-байтного identity (+8/+12), таблиц rt->slots (+0x0000), rt->identities (+0x1000), rt->com_total_calls (+0x11000) и W51_RT_SLOT (+0x348) с _Static_assert. Leaf-трамплины AddRef/Release (по 36 инструкций, 0 x18/w18, 0 обращений к sp и fpcr/fpsr) не трогают Win64 callee-saved GPR, все 128 бит XMM0..XMM15, w19/x20/x23/x26..x30; медленный путь корректно восстанавливает fpcr/fpsr через условный msr на обычном и аварийном выходах. Все проверки (выравнивание и границы пула tst #0xffffffffffff000f, slot<128, active!=NULL, guest==x1, generation, iface_id с IUnknown, переполнение UINT32_MAX, refcount<=1 -> slow destroy) идентичны C-пути. d3d11_probe.exe и d3d11_probe.aot (SHA-256 23566b1b...) не изменялись."
+    },
+    {
+      "id": "W6-1-N1",
+      "severity": "low",
+      "invariant": "Test symmetry for ARM64 leaf COM trampolines",
+      "status": "open",
+      "resolved": false,
+      "location": "crates/runtime-core/native/w5_1_runner.c:930-978; crates/runtime-core/native/w5_1_trampoline.S:174-256",
+      "summary": "Негативный тест w6_1_com_fastpath_safety_probe проверяет невалидные/невыровненные/устаревшие указатели, несовпадение generation/iface и переполнение UINT32_MAX через C-функцию aotx_w5_1_thunk_dispatch, тогда как ARM64 leaf-трамплины aotx_w5_1_call_thunk_{addref,release} проверяются вживую валидным циклом d3d11_probe.exe (включая финальный Release->slow path) и статическим аудитом дизассемблера. Ошибок в ASM-коде нет; для симметрии покрытия в последующей волне полезно добавить прямой AArch64-тест негативных веток leaf-трамплина."
+    },
+    {
+      "id": "W6-1-N2",
+      "severity": "low",
+      "invariant": "Benchmark harness partial thread-creation error handling",
+      "status": "open",
+      "resolved": false,
+      "location": "crates/runtime-core/native/w4_2_runner.c:1765-1781",
+      "summary": "В run_smc_bench_point при гипотетическом отказе pthread_create на одном из потоков после успешного запуска предыдущих цикл пропускает barrier_wait(&bar_ready) и переходит к pthread_join уже созданных потоков, ожидающих на bar_ready. В штатных запусках (N<=4, calloc проверен заранее) не воспроизводится; не затрагивает прод-код и инварианты."
+    }
+  ],
+  "independent_checks": {
+    "git_diff_check_exit": 0,
+    "git_remote_empty": true,
+    "cargo_test_offline_locked": {
+      "exit_code": 0,
+      "passed": 89,
+      "failed": 0,
+      "workspace_packages": 8,
+      "external_packages": 0
+    },
+    "g2_abi_audit": {
+      "default_require_scan_exit": 0,
+      "w4_w5_require_scan_exit": 0,
+      "w4_w5_scanned_artifacts": 33,
+      "x18_w18_hits": 0,
+      "wx_source_files": 112,
+      "linked_elfs_checked": 9,
+      "all_load_0x4000": true,
+      "all_gnu_stack_rw": true,
+      "rwe_load_segments": 0,
+      "emutls_get_address_refs": 0
+    },
+    "g3_and_g5_determinism": {
+      "g3_exit_code": 0,
+      "g5_exit_code": 0,
+      "cli_version_sha256": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+      "cli_abi_check_sha256": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+      "cli_inspect_sha256": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1",
+      "aot_sha256_verified": {
+        "d3d11_probe.aot": "23566b1b38e9f9017a8cfd1f997a5184206bae01ceb61ec306f2943337540719",
+        "hodll64_probe.aot": "8b5b1bf3eb29073049033c69cf2afa5b87b37a76cd576681f13b22b2fc65b950",
+        "dx11_window_probe.aot": "3eb85503c8ca8ef4cc7fe81b7dcc84b9a7f697e77c95b2e5cf50c2dd6c489021"
+      },
+      "w4_1_jit_dump_sha256": "d0463b6d5677fd1133de03f0241b6a1e8dc0c89add67a97ddd4590efeaabd186"
+    },
+    "host_sanitizers_rerun": {
+      "w4_2_host_asan_ubsan": "PASS (adds=801 removes=800 dispatches=800 rwxp=0 w6_1_jit_patch_bounds_ok=1 smc_bench_ok=1)",
+      "w4_2_host_tsan": "PASS (adds=801 removes=800 dispatches=800 rwxp=0 w6_1_jit_patch_bounds_ok=1 smc_bench_ok=1)",
+      "w5_1_host_asan": "PASS (surface=1 f2=1 f4=1 f5=1 f6=1 w6_1_deferred=1 com_safety=1 dispatch_ns=12.50(8000) maps_ok=1 wx=0/0)",
+      "w5_2b_host_asan": "PASS (lifecycle=64 bad/missing=6 Stage1A=34 mt_patch=41->99 concurrent_unmaps=64 l1_invalidation=ok l1_hits=647 l1_misses=169 l1_hit_rate=0.7929 rwxp=0)",
+      "w5_2b_host_tsan": "PASS (lifecycle=64 bad/missing=6 Stage1A=34 mt_patch=41->99 concurrent_unmaps=64 l1_invalidation=ok l1_hits=647 l1_misses=169 l1_hit_rate=0.7929 rwxp=0)"
+    },
+    "hodll64_l1_dekker_verified": {
+      "dekker_seq_cst_order_ok": true,
+      "reentrancy_depth_16_no_deadlock_no_early_unpin": true,
+      "zero_hashmap": true,
+      "zero_emutls_get_address": true
+    },
+    "smc_vmem_lock_model_verified": {
+      "locking_model_unchanged": true,
+      "lock_prof_tsan_clean": true,
+      "prior_24_checks_preserved": true
+    },
+    "not_rerun_in_read_only_audit": [
+      {
+        "item": "RMX5051 live device execution (w5_1_runner, w5_2_hodll64_harness, w4_2_runner, W4-1/W5-2a/W5-2c)",
+        "status": "SKIP",
+        "reason": "read_only_audit relied on W6-1.result.json / W6-1.gates.json live telemetry plus direct code/disassembly audit, G0/G2/G3/G5, cargo test, and host ASan/UBSan/TSan reruns"
+      },
+      {
+        "item": "External Wine ARM64EC/Hangover + DXVK A/B",
+        "status": "SKIP",
+        "reason": "wine_missing (no local ~/aotx64_staging/w52)"
+      },
+      {
+        "item": "Vulkan validation layers on RMX5051",
+        "status": "SKIP",
+        "reason": "validation_layer_unavailable on device"
+      }
+    ]
+  }
+}

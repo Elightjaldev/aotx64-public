@@ -1,0 +1,77 @@
+{
+  "task_id": "W7-2c",
+  "mode": "implement",
+  "base_commit": "4423b112199afd51bddbedf746b59b8ed3c3d90a",
+  "status": "ready_for_independent_g9_audit",
+  "prior_failures": [
+    "Pre-fix Phase 2 verification found 4 issues (reported in board #17): missing 1-arg optBoolean/optLong/optDouble in --jvm-tests org.json shim; run-as failing on non-debuggable APK in --live; pre-fix --live assertions picking post-stop/post-HOME telemetry; and menu button Z-order above InGameDrawerView close button in live_drawer_open.png. All 4 fixed by authors (#18-#21) and re-verified green."
+  ],
+  "skips": [
+    "G9 independent audit: SKIP (pending_independent_audit); no tasks/reports/W7-2c.audit.json created by implementer. Full acceptance is not claimed until G9 passes.",
+    "Physical 16 KiB kernel: SKIP (RMX5051 runs 4096-byte pages); ELF LOAD 0x4000, zipalign -c -P 16 4, and host page-size compatibility checks passed.",
+    "Interactive SAF file picker, physical USB/BT gamepad, and live custom Turnip ICD rendering: SKIP in automated ADB suite (RMX5051 Adreno 810 uses System Vulkan under AUTO; host ASan/TSan and pure-JVM tests cover SAF import/canonicalization, PE icon extraction, layout editor serialization, and XInput/SHM input)."
+  ],
+  "hypotheses_and_limitations": [
+    "Staging Wine build ($HOME/aotx64_staging/w62/out/wine/lib/wine/aarch64-unix/) ships only win32u.so (nulldrv) with no wineandroid/winex11/winewayland display driver. Pure-GDI processes (explorer.exe /desktop=aotx,WxH, winecfg.exe, taskmgr.exe) run cleanly in untrusted_app under headless GDI nulldrv with 0 Vulkan AImageReader frames (reported honestly as frames_presented=0; zero fake frames).",
+    "Live RMX5051 Scenario A DX11 measurements apply to bundled dx11_window_probe.exe (792x513 -> 2800x1272); arbitrary commercial Win64 games remain untested.",
+    "Bundled dx11_window_probe.exe emits no audio; cross-process SHM PCM delivery into AAudio LOW_LATENCY was verified via libaotx_surface_bridge.so diagnostic producer (bridge_pid=19379, pcm_frames_received=480, pcm_energy_q30=47196160)."
+  ],
+  "commands": [
+    {"cmd": "bash crates/runtime-core/native/build_w7_2c_apk.sh --host-asan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w7_2c_apk.sh --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w7_2c_apk.sh --jvm-tests", "exit_code": 0},
+    {"cmd": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w7_2c_apk.sh --live", "exit_code": 0},
+    {"cmd": "adb -s <device-serial> shell cleanup check (pm path, ps -A wineserver, /data/local/tmp/aotx_*)", "exit_code": 0},
+    {"cmd": "cargo fmt --all -- --check && cargo test --workspace --offline --locked && cargo metadata --offline --locked --format-version 1", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan && bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan", "exit_code": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w7_1_runner.sh --host-asan && bash crates/runtime-core/native/build_w7_1_runner.sh --host-tsan", "exit_code": 0},
+    {"cmd": "bash scripts/gates/g3_determinism.sh + 9 historical SHA-256 verification", "exit_code": 0},
+    {"cmd": "bash scripts/gates/run_all.sh tasks/active/W7-2c.json --report tasks/reports/W7-2c.gates.json", "exit_code": 0},
+    {"cmd": "git diff --check && git remote -v && git status --short", "exit_code": 0}
+  ],
+  "facts": {
+    "repo_hygiene": {"git_remote_empty": true, "git_diff_check_ok": true, "binary_files_in_git": 0, "uncommitted": true},
+    "rust": {"fmt_check": "PASS", "workspace_tests_passed": 110, "failed": 0, "ignored": 0, "local_packages": 8, "external_packages": 0, "abi_v1_sizes": ["AotHeaderV1=0x100", "FnDirEntryV1=0x20", "ThreadContext=0x340"]},
+    "host_and_jvm_tests": {
+      "w7_2c_asan": {"status": "PASS", "aspect_6_modes_ok": true, "env_filter_ok": true, "audio_safe_mult_ok": true, "drive_d_canonical_ok": true, "launch_modes_ok": true, "bridge_input_ctx_ok": true, "metrics_ex_ok": true, "aot_cache_list_ok": true, "w7_2b_input_drain_ok": true, "w7_2b_audio_shm_pcm_ok": true, "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "w7_2c_tsan": {"status": "PASS", "aspect_6_modes_ok": true, "env_filter_ok": true, "audio_safe_mult_ok": true, "drive_d_canonical_ok": true, "launch_modes_ok": true, "bridge_input_ctx_ok": true, "metrics_ex_ok": true, "aot_cache_list_ok": true, "w7_2b_input_drain_ok": true, "w7_2b_audio_shm_pcm_ok": true, "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "w7_2c_jvm": {"status": "PASS", "suite": "dev.aotx64.launcher.W72cJvmTest", "checks_passed": 36, "failures": 0},
+      "w6_2_asan": {"status": "PASS", "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "w6_2_tsan": {"status": "PASS", "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "w7_1_asan": {"status": "PASS", "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0},
+      "w7_1_tsan": {"status": "PASS", "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0}
+    },
+    "apk_elf_g2_g3": {
+      "apk_path": "target/w72c/aotx64-launcher-debug.apk",
+      "apk_bytes": 43908951,
+      "apk_sha256": "288a2ae32d863e7b3fe5f35f43ec56a28a608c05d3ce00cf40a5d97b33513e64",
+      "permissions_count": 0,
+      "game_surface_exported": false,
+      "zipalign_16k_ok": true,
+      "apksigner_v3_ok": true,
+      "packaged_arm64_so_count": 37,
+      "elf_audit": {"sos": 4, "objs": 22, "load_align": "0x4000", "gnu_stack": "RW", "dt_needed_subset_libc_libdl": true, "emutls_refs": 0},
+      "g2_abi_audit": {"self_test": "PASS", "wx_sources_scanned": 146, "arm64_objects_scanned": 26, "arm64_insns_scanned": 146767, "x18_w18_violations": 0},
+      "g3_historical_sha256_preserved_count": 9
+    },
+    "device_live_rmx5051": {
+      "device": "RMX5051 (serial <device-serial>, Android 15 / API 35, Adreno (TM) 810, host_page_size=4096)",
+      "telemetry_artifact": "target/w72c/live_telemetry.json",
+      "selinux": {"untrusted_app_ok": true, "ctx": "u:r:untrusted_app:s0:c204,c257,c512,c768", "avc_denial_count": 0, "fatal_crash": false},
+      "scenario_a_dx11_probe": {
+        "pid": 19241, "child_pid": 19379, "bridge_pid": 19379, "frames_presented": 52, "fps": 63.46, "p50_ms": 16.436, "p99_ms": 45.929, "avg_ms": 15.758, "low_1pct_fps": 21.77, "low_01pct_fps": 21.77,
+        "hud_5_modes_screencap_ok": true, "drawer_z_order_visual_ok": true, "drawer_aspect_swapchain_recreates_delta": 0, "upscaler_mode": 2, "upscaler_vulkan_active": true, "upscaler_pass_p50_ms": 6.809,
+        "csv_export": {"ok": true, "bytes": 727, "lines": 8, "header_ok": true},
+        "aaudio_and_pcm": {"w7_2b_aaudio_live_ok": true, "aaudio_low_latency": true, "sample_rate": 48000, "callbacks": 4702, "w7_2b_audio_shm_pcm_ok": true, "pcm_frames_received": 480, "pcm_energy_q30": 47196160},
+        "input_ipc": {"input_enqueued": 1536, "input_received": 1536, "input_dropped": 0, "w7_2b_input_drain_ok": true},
+        "aot_and_wx": {"aot_hits": 4620, "stage1_steps": 9498, "adpf_active": true, "pin_topology_active": true, "relaunch_same_pid_ok": true, "maps_scan_ok": true, "aotx_wx_count": 0, "total_wx_count": 0, "wine_maps_scan_ok": true, "wine_total_wx_count": 0}
+      },
+      "scenario_b_wine_explorer": {
+        "launch_mode": 1, "running": true, "bridge_pid": 20524, "drive_d_mounted": true, "drive_d_symlink": "/data/data/dev.aotx64.launcher/files/games",
+        "frames_presented": 0, "maps_scan_ok": true, "total_wx_count": 0, "explorer_and_wineserver_untrusted_app": true
+      },
+      "cleanup_verified": {"pm_path_empty": true, "wineserver_running": 0, "remaining_aotx_tmp_dirs": 0}
+    },
+    "gates_summary": {"G0": "PASS", "G1": "PASS", "G2": "PASS", "G3": "PASS", "G4": "PASS", "G5": "PASS", "G6": "PASS", "G7": "PASS", "G8": "PASS", "G9": "SKIP (pending_independent_audit)"}
+  }
+}

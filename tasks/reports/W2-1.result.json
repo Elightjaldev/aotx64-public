@@ -1,0 +1,387 @@
+{
+  "task_id": "W2-1",
+  "mode": "implement",
+  "base_commit": "ce434396b249e33b5acf910a857154e6fe45a50d",
+  "status": "completed_with_skips",
+  "facts": {
+    "head": "ce434396b249e33b5acf910a857154e6fe45a50d",
+    "diff_sha256": "0287809eae16df38e969041f709538a86f92653ea747e7b3a6091c630a3b34e8",
+    "untracked_sha256": "8c1eed03cb86b5e777dfb108444ece8ac11233e2793134c384d42ba98719a5bf",
+    "untracked_count": 10,
+    "scope": "implement. Task validated with stdlib checks for schema keywords (no external jsonschema). No gate or frozen contract changes. W2-1 uncommitted.",
+    "abi": "Embedded map in .aot. LE layout, CRC32C over zeroed CRC slot, PAGE16K_SAFE. W2-1 private stream tags and reason codes: spec/aotmap_v1.md does not freeze these. Dense zero-based IDs; both deltas relative to function starts; materialized EFLAGS, no raw NZCV spill.",
+    "device": "RMX5051, Android API 35, page size 4096. Both trusted images executed from file-backed RX, 0 RWX. Orchestrated G7 is the existing runtime smoke; W2-1 runs are separate.",
+    "l1": "1024 per-thread slots. x26 hoisted from ctx+0x20, x16 holds pre-evaluated target. Six words: AND, ADD, LDP, CMP, B.NE, BLR/BR. Does not count guest operand/stack semantics. Two cold lookups, no extra warm lookups; a separate unresolved VA probe brings total to 3.",
+    "cli_sha256": {
+      "version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+      "abi": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+      "golden": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1"
+    },
+    "fixtures": {
+      "minimal": {
+        "input": "tests/fixtures/pe/synthetic_minimal_x64.exe",
+        "input_sha256": "7dd84bb137a56655d51934125e9b2ad67acb62e0ed68b798eefd32f713948b3f",
+        "input_bytes": 3584,
+        "text_raw": 512,
+        "text_virtual": 768,
+        "aot_sha256": "759872dea5a34a6fecd566a395ff0b8948fb60d042ceba715df00e9437775a36",
+        "compile": {
+          "lifted": 2,
+          "deopt": 0,
+          "l1_sites": 0,
+          "l1_hit_words": 6,
+          "bytes": 32768
+        },
+        "verify_map": {
+          "status": "PASS",
+          "functions": 2,
+          "code_bytes": 16384,
+          "safepoints": 2,
+          "states": 1,
+          "flags": 1,
+          "unwind": 1
+        },
+        "code_off": 16384,
+        "code_bytes_before_padding": 96,
+        "metadata_pool_bytes": {
+          "safepoints": 10,
+          "locations": 66,
+          "flags": 1,
+          "unwind": 7
+        }
+      },
+      "probe": {
+        "input": "target/w21/probe.exe",
+        "input_sha256": "d5ce0f4d3c24be0e20b40b34a1f8eb54935fe67c3246a6b3e07ecf16473acb67",
+        "input_bytes": 3584,
+        "text_raw": 512,
+        "text_virtual": 357,
+        "aot_sha256": "d83ed3d3daef009cbb28bfcdd00370dc3e37cab1a58e39de8d31c1e73989b9ff",
+        "compile": {
+          "lifted": 10,
+          "deopt": 2,
+          "l1_sites": 4,
+          "l1_hit_words": 6,
+          "bytes": 32768
+        },
+        "verify_map": {
+          "status": "PASS",
+          "functions": 12,
+          "code_bytes": 16384,
+          "safepoints": 22,
+          "states": 1,
+          "flags": 1,
+          "unwind": 1
+        },
+        "code_off": 16384,
+        "code_bytes_before_padding": 2208,
+        "metadata_pool_bytes": {
+          "safepoints": 110,
+          "locations": 66,
+          "flags": 1,
+          "unwind": 7
+        },
+        "explicit_G2": [
+          "PASS x18: target/native-arm64/w2_1_aot_loader (2189 instructions)",
+          "PASS x18: target/native-arm64/w2_1_aot_loader.o (1371 instructions)",
+          "PASS x18: target/native-arm64/w2_1_emitted_check.o (4096 instructions)",
+          "PASS x18: target/native-arm64/w2_1_trampoline.o (156 instructions)"
+        ],
+        "RMX5051": {
+          "direct_call": true,
+          "rax": 42,
+          "xmm0": 3.75,
+          "indirect_l1_hit": true,
+          "dispatch_slow_calls": 2,
+          "warm_extra_calls": 0,
+          "including_unresolved": 3,
+          "deopt_rip": "0x1400010b1",
+          "reason": "UNSUPPORTED_OPCODE",
+          "deopt_regs_ok": true,
+          "div_zero": true,
+          "div_overflow": true,
+          "align_fault": true,
+          "indirect_miss": true,
+          "iat_and_nested_checked": false,
+          "rwxp_count": 0
+        }
+      },
+      "synthetic": {
+        "input": "target/w21/synthetic.exe",
+        "input_sha256": "bf69672c9ed4d7e6a6009b9fe0b98c56c85efd0a3a7e7c54a5b1b808bbb6f1dc",
+        "input_bytes": 3584,
+        "text_raw": 512,
+        "text_virtual": 768,
+        "aot_sha256": "05fc9d625899383e4326f610121da098fcad335ed68530f12e4e08e2f984f66d",
+        "compile": {
+          "lifted": 11,
+          "deopt": 3,
+          "l1_sites": 4,
+          "l1_hit_words": 6,
+          "bytes": 32768
+        },
+        "verify_map": {
+          "status": "PASS",
+          "functions": 14,
+          "code_bytes": 16384,
+          "safepoints": 26,
+          "states": 1,
+          "flags": 1,
+          "unwind": 1
+        },
+        "code_off": 16384,
+        "code_bytes_before_padding": 2348,
+        "metadata_pool_bytes": {
+          "safepoints": 130,
+          "locations": 66,
+          "flags": 1,
+          "unwind": 7
+        },
+        "explicit_G2": [
+          "PASS x18: target/native-arm64/w2_1_aot_loader (2189 instructions)",
+          "PASS x18: target/native-arm64/w2_1_aot_loader.o (1371 instructions)",
+          "PASS x18: target/native-arm64/w2_1_emitted_check.o (4096 instructions)",
+          "PASS x18: target/native-arm64/w2_1_trampoline.o (156 instructions)"
+        ],
+        "RMX5051": {
+          "direct_call": true,
+          "rax": 42,
+          "xmm0": 3.75,
+          "indirect_l1_hit": true,
+          "dispatch_slow_calls": 2,
+          "warm_extra_calls": 0,
+          "including_unresolved": 3,
+          "deopt_rip": "0x1400010b1",
+          "reason": "UNSUPPORTED_OPCODE",
+          "deopt_regs_ok": true,
+          "div_zero": true,
+          "div_overflow": true,
+          "align_fault": true,
+          "indirect_miss": true,
+          "iat_and_nested_checked": true,
+          "rwxp_count": 0
+        }
+      }
+    },
+    "gate_results": [
+      {
+        "gate": "G0",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G1",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G2",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G3",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G4",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G5",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G6",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G7",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G8",
+        "status": "PASS",
+        "exit_code": 0,
+        "skips": []
+      },
+      {
+        "gate": "G9",
+        "status": "SKIP",
+        "exit_code": 0,
+        "skips": [
+          "SKIP G9 pending_independent_audit"
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "bash scripts/gates/run_all.sh tasks/active/W2-1.json --report tasks/reports/W2-1.gates.json",
+        "exit_code": 0,
+        "result": "G0–G8 PASS; G9 SKIP pending_independent_audit"
+      },
+      {
+        "command": "cargo test --workspace",
+        "exit_code": 0,
+        "result": "64 passed, 0 failed, 0 ignored (53 prior + 11 new)"
+      },
+      {
+        "command": "cargo test --offline --locked --test aot_format five_thousand_deterministic_map_mutations -- --nocapture",
+        "exit_code": 0,
+        "result": "5000 deterministic mutations: 4428 rejected, 572 structurally valid, 0 panics"
+      },
+      {
+        "command": "cargo metadata --offline --locked --format-version 1",
+        "exit_code": 0,
+        "result": "8 local members, 0 external packages"
+      },
+      {
+        "command": "grep -rn '#\\[path' crates/",
+        "exit_code": 1,
+        "result": "0 matches"
+      },
+      {
+        "command": "grep -En '\\.(unwrap|expect)\\(' crates/aot-compiler/src/{aot_format,verify_map}.rs",
+        "exit_code": 1,
+        "result": "0 matches"
+      },
+      {
+        "command": "cargo build --offline --locked -q -p cli",
+        "exit_code": 0,
+        "result": "PASS"
+      },
+      {
+        "command": "crates/runtime-core/native/build_w2_1_loader.sh --pe",
+        "exit_code": 0,
+        "result": "Clang integrated assembler (x86_64-pc-windows-msvc) plus lld-link /nodefaultlib, 12 .pdata entries, no CRT"
+      },
+      {
+        "command": "crates/runtime-core/native/build_w2_1_loader.sh",
+        "exit_code": 0,
+        "result": "NDK 26.3.11579264 API 21, -ffixed-x18 and -z max-page-size=16384"
+      },
+      {
+        "command": "target/debug/recomp-cli compile tests/fixtures/pe/synthetic_minimal_x64.exe -o target/w21/minimal.aot --preserve-flags --stats-json",
+        "exit_code": 0,
+        "result": "minimal PASS"
+      },
+      {
+        "command": "target/debug/recomp-cli verify-map target/w21/minimal.aot --format json",
+        "exit_code": 0,
+        "result": "minimal PASS"
+      },
+      {
+        "command": "bash scripts/gates/g3_determinism.sh --command '\"$REPO_ROOT/target/debug/recomp-cli\" compile \"$REPO_ROOT/tests/fixtures/pe/synthetic_minimal_x64.exe\" -o \"$ARTIFACT\" --preserve-flags >/dev/null' --artifact out.aot",
+        "exit_code": 0,
+        "result": "minimal PASS, SHA-256 759872dea5a34a6fecd566a395ff0b8948fb60d042ceba715df00e9437775a36 twice"
+      },
+      {
+        "command": "target/debug/recomp-cli compile target/w21/probe.exe -o target/w21/probe.aot --preserve-flags --stats-json",
+        "exit_code": 0,
+        "result": "probe PASS"
+      },
+      {
+        "command": "target/debug/recomp-cli verify-map target/w21/probe.aot --format json",
+        "exit_code": 0,
+        "result": "probe PASS"
+      },
+      {
+        "command": "bash scripts/gates/g3_determinism.sh --command '\"$REPO_ROOT/target/debug/recomp-cli\" compile \"$REPO_ROOT/target/w21/probe.exe\" -o \"$ARTIFACT\" --preserve-flags >/dev/null' --artifact out.aot",
+        "exit_code": 0,
+        "result": "probe PASS, SHA-256 d83ed3d3daef009cbb28bfcdd00370dc3e37cab1a58e39de8d31c1e73989b9ff twice"
+      },
+      {
+        "command": "crates/runtime-core/native/build_w2_1_loader.sh --emitted target/w21/probe.aot",
+        "exit_code": 0,
+        "result": "probe ELF .inst wrapper, 16384 code bytes"
+      },
+      {
+        "command": "bash scripts/gates/g2_abi_audit.sh --require-scan --scan target/native-arm64/w2_1_aot_loader.o --scan target/native-arm64/w2_1_trampoline.o --scan target/native-arm64/w2_1_aot_loader --scan target/native-arm64/w2_1_emitted_check.o",
+        "exit_code": 0,
+        "result": "probe PASS W^X, ABI and x18/w18"
+      },
+      {
+        "command": "ANDROID_SERIAL=<device-serial> crates/runtime-core/native/build_w2_1_loader.sh --live target/w21/probe.aot target/w21/probe.exe",
+        "exit_code": 0,
+        "result": "probe PASS; checked guest SHA-256 on host; device temp dir removed"
+      },
+      {
+        "command": "target/debug/recomp-cli compile target/w21/synthetic.exe -o target/w21/synthetic.aot --preserve-flags --flagm --flagm2 --stats-json",
+        "exit_code": 0,
+        "result": "synthetic PASS"
+      },
+      {
+        "command": "target/debug/recomp-cli verify-map target/w21/synthetic.aot --format json",
+        "exit_code": 0,
+        "result": "synthetic PASS"
+      },
+      {
+        "command": "bash scripts/gates/g3_determinism.sh --command '\"$REPO_ROOT/target/debug/recomp-cli\" compile \"$REPO_ROOT/target/w21/synthetic.exe\" -o \"$ARTIFACT\" --preserve-flags --flagm --flagm2 >/dev/null' --artifact out.aot",
+        "exit_code": 0,
+        "result": "synthetic PASS, SHA-256 05fc9d625899383e4326f610121da098fcad335ed68530f12e4e08e2f984f66d twice"
+      },
+      {
+        "command": "crates/runtime-core/native/build_w2_1_loader.sh --emitted target/w21/synthetic.aot",
+        "exit_code": 0,
+        "result": "synthetic ELF .inst wrapper, 16384 code bytes"
+      },
+      {
+        "command": "bash scripts/gates/g2_abi_audit.sh --require-scan --scan target/native-arm64/w2_1_aot_loader.o --scan target/native-arm64/w2_1_trampoline.o --scan target/native-arm64/w2_1_aot_loader --scan target/native-arm64/w2_1_emitted_check.o",
+        "exit_code": 0,
+        "result": "synthetic PASS W^X, ABI and x18/w18"
+      },
+      {
+        "command": "ANDROID_SERIAL=<device-serial> crates/runtime-core/native/build_w2_1_loader.sh --live target/w21/synthetic.aot target/w21/synthetic.exe",
+        "exit_code": 0,
+        "result": "synthetic PASS; checked guest SHA-256 on host; device temp dir removed"
+      },
+      {
+        "command": "target/debug/recomp-cli --version; target/debug/recomp-cli --abi-check; target/debug/recomp-cli inspect tests/fixtures/pe/synthetic_minimal_x64.exe --all --format json",
+        "exit_code": 0,
+        "result": "Each exit 0; byte-for-byte unchanged and hashes match W2-0"
+      },
+      {
+        "command": "git diff --check",
+        "exit_code": 0,
+        "result": "PASS"
+      },
+      {
+        "command": "git diff --cached --quiet",
+        "exit_code": 0,
+        "result": "empty index"
+      },
+      {
+        "command": "git remote -v",
+        "exit_code": 0,
+        "result": "empty"
+      }
+    ],
+    "iteration_notes": [
+      "First clippy found precedence/chunk idiom; corrected before G1.",
+      "First invalid flag tag regression failed on diagnostic (test exit 101). Reject unknown descriptor tag before consuming cf_style. Regression retained and passed."
+    ]
+  },
+  "skips": {
+    "G9": "pending_independent_audit; no independent report"
+  },
+  "hypotheses": [],
+  "limitations": [
+    "No frozen numeric codec for the streams in v1; standardizing the local encoding would require spec_amendment. No separate sidecar. FlagM2 is a codegen option without a distinct v1 feature bit.",
+    "verify-map is structural, not a proof of native instruction safety or authenticity. The probe expects trusted fixtures and a matching EXE at preferred base, reads section data only. It is not a general Windows loader or a sandbox.",
+    "Stage 1 records the guest state then returns to the host. No Windows exception delivery, native Wine integration, host signal reconstruction, GetProcAddress or thunk execution yet. IAT detection covers static RIP-relative slots. Unsupported code exits, not an x86 interpreter.",
+    "Bounded at 4096 reachable instructions per function before deopt. ARM branch ranges apply; 16 KiB alignment verified, actual device has 4 KiB pages. G5 --verify-map hook in frozen gates was not changed; CLI verification run directly."
+  ]
+}

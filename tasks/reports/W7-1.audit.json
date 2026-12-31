@@ -1,0 +1,173 @@
+{
+  "mode": "read_only_audit",
+  "task_id": "W7-1",
+  "verdict": "PASS_WITH_NOTES",
+  "head": "0a7158a2946650dbb8fdec4e640e5ae9b72da73f",
+  "diff_sha256": "0eb567a7e4e9f9c497e81d06aed728ab6cf8e23092c29e3c7f73f0000b8d1930",
+  "untracked_sha256": "2478b6c8d6cbd0e44d26f3d1607f6ee5aa27693874021846a1584ac5fd91f4a6",
+  "untracked_count": 8,
+  "full_acceptance": false,
+  "scope": {
+    "manifest": "tasks/active/W7-1.json",
+    "tracked_modified_files": 21,
+    "untracked_source_and_task_files": 8,
+    "snapshot_matches_gates_json": true,
+    "note": "Read-only independent code/report audit plus local Rust test and prebuilt host ASan/TSan re-verification; no source edits, no external stack rebuilds, no commits, no live device re-run."
+  },
+  "findings": [
+    {
+      "id": "W6-4-N1",
+      "severity": "medium",
+      "status": "resolved",
+      "resolved": true,
+      "location": "crates/runtime-core/native/w6_2_unixlib.c:166-177,861-953,1938,2266-2282",
+      "summary": "pgo_bind, pgo_hit (with rip < p->base underflow guard), and pgo_flush are each enclosed in w62_op_enter/w62_op_leave; shared w62_quiesce_and_teardown_pgo_locked sets ready=0 (seq_cst), waits for active_ops==0 (seq_cst), flushes via pgo_flush_impl, atomically exchanges and frees g_pgo, and clears pgo_out under g_life_lock in both uc_process_term and w62_on_unload. Verified under 4-worker TSan/ASan stress test (w7_1_pgo_teardown_tsan_ok=true)."
+    },
+    {
+      "id": "W6-4-N2",
+      "severity": "low",
+      "status": "resolved",
+      "resolved": true,
+      "location": "crates/aot-compiler/src/pe_compile.rs:899-969,1001-1028,1357-1391; crates/guest-ir/src/decode.rs:635-732",
+      "summary": "Reverse 2..15B follows_call heuristic removed and replaced with exact forward CFG decoding (forward_call_continuations using file_instruction + unlifted_x64_len). Rejects fake FF D0 and FF 15 bytes embedded inside mov rax, imm64 while accepting genuine direct and indirect CALL continuations."
+    },
+    {
+      "id": "W7-1-N1",
+      "severity": "low",
+      "status": "open",
+      "resolved": false,
+      "location": "crates/aot-compiler/src/lower.rs:271-274,392-397; crates/aot-compiler/src/memory.rs:57-60,254-263",
+      "summary": "In PE AOT mode (pe_compile.rs), all function exits (normal ret, return-VA mismatch, direct/indirect calls and tail jumps, L1 cold miss, PGO continuation, fallthrough, and rewritten software traps) restore FPCR from [sp,#16]. In snippet mode (emit_full with fast_fp=true), normal Ret/dispatch exits restore FPCR, but raw BRK #0 software trap() sites do not restore FPCR or pop STP_FPCR_SNIPPET before trapping; snippet harnesses must restore FPCR in their trap handler."
+    },
+    {
+      "id": "W7-1-N2",
+      "severity": "low",
+      "status": "open",
+      "resolved": false,
+      "location": "crates/runtime-core/native/w7_1_runner.c:650-659; crates/aot-compiler/src/sse.rs:253-264",
+      "summary": "Live RMX5051 FPCR preservation checked normal-return invariance from FPCR=0x0 (0x0 -> 0x0), not a non-zero initial FPCR or live injected deopt/SIGSEGV (acknowledged in W7-1.result.json). Also, if a fast_fp function runs a non-fast SSE op calling fp_begin(), FPCR is rebuilt from guest MXCSR rounding bits | FZ until exit/call/deopt restores the entry FPCR saved in [sp,#16] (caller/Wine/DXVK FPCR remains preserved on exit)."
+    },
+    {
+      "id": "W7-1-N3",
+      "severity": "low",
+      "status": "open",
+      "resolved": false,
+      "location": "crates/runtime-core/native/w6_2_unixlib.c:960-984",
+      "summary": "w62_check_aot_hwcap validates sidecar syntax and host compatibility for required_hwcap/required_hwcap2 before mapping (clean Stage 1 rejection with zero leaked mappings), but does not cross-check meta.aot_sha256 against the .aot file bytes; header FEAT_LRCPC/FEAT_FLAGM bits are still independently enforced in w62_validate_aot_v11 and w5_2_hodll64.c:validate."
+    },
+    {
+      "id": "W7-1-S1",
+      "severity": "info",
+      "status": "open",
+      "resolved": false,
+      "location": "tasks/active/W7-1.json:15-47",
+      "summary": "Pre-audit g0_scope_guard.py returned PASS (exit 0, diff_lines=4606 <= 5000). Because tasks/reports/W7-1.audit.json is not listed in allowed_paths of tasks/active/W7-1.json, post-audit g0_scope_guard.py flags only outside allowed_paths: tasks/reports/W7-1.audit.json (same manifest pattern as W6-4-S1); g9_audit_check.py excludes tasks/reports/ from untracked_sha256."
+    }
+  ],
+  "facts": {
+    "boundaries_and_contracts": "spec/**, Cargo.toml, Cargo.lock, and crates/abi-defs/** have zero edits; git remote -v is empty; git diff --check exits 0; cargo metadata reports 8 workspace packages and 0 external crates; abi-defs enforces AotHeaderV1=0x100, FnDirEntryV1=0x20, ThreadContext=0x340 (4/4 unit tests PASS); pre-audit G0 PASS with 4606 <= 5000 diff_lines.",
+    "w6_4_closure": "W6-4-N1 closed via w62_op_enter/leave around pgo_bind/pgo_hit/pgo_flush and shared w62_quiesce_and_teardown_pgo_locked in uc_process_term and w62_on_unload. W6-4-N2 closed via exact forward CFG decoder forward_call_continuations + unlifted_x64_len without reverse follows_call heuristic.",
+    "tso_and_lrcpc2": "EmitOpts::default().tso_mode is TsoMode::Off (historical G3 digests preserved). llvm-objdump --mattr=+rcpc,+rcpc-immo confirms exact ARM64 machine words for DMB ISHLD/ISHST/ISH, CLREX, LDAPR{B,H,,}, STLR{B,H,,}, LDAPUR{B,H,,}, STLUR{B,H,,}, LDAXR, STLXR; 0 x18/w18 across sources and emitted objects (w7_1_tso_lrcpc2_emitted_check.o: ldapur=32, stlur=22, unknown=0, x18=0). w7_1_tso_probe_src.c defines all litmus and bench kernels as top-level freestanding x86-64 __asm__ routines, preventing compiler loop elision.",
+    "platform_adpf_hwcap_16k": "w7_1_platform.{h,c} discovers CPU topology dynamically from /sys/devices/system/cpu with sched_getaffinity/sysconf fallbacks (zero hardcoded SoC/core IDs). libandroid.so is loaded strictly via dlopen/dlsym (readelf -lWd confirms NEEDED=['libc.so','libdl.so'] on w7_1_runner, aotx64ec.so, w6_2_runner; 0 new DT_NEEDED), with aotx_adpf_close in uc_process_term and destructor-safe aotx_adpf_close_session_only in w62_on_unload. hwcap_meta.rs bitmasks match Linux AArch64 ABI; w62_check_aot_hwcap rejects incompatible sidecars before mapping (clean Stage 1 fallback, 0 FD/map leaks). w4_2_vmem.c, w6_2_unixlib.c, and w5_2_hodll64.c align mappings and mprotect lengths to host_page_size; all checked ARM64 ELFs have LOAD align 0x4000, GNU_STACK RW, 0 WE segments; physical 16-KiB kernel execution is honestly SKIP in W7-1.result.json.",
+    "fast_fp": "EmitOpts::default().fast_fp is false. PE AOT prologue (unwind_id=2: 5 words, 32B frame) saves entry FPCR to [sp,#16] and enables FPCR.FZ; all explicit PE function exits (ret, return-VA mismatch, direct/indirect calls and tail jumps, L1 cold miss, PGO continuation, fallthrough, and software trap exits) restore FPCR from [sp,#16], with w62_enter_aot/w7_1_enter_aot_raw also saving/restoring host FPCR/FPSR. Leaf::analyze rejects all SSE/VEX ops so leaf functions never alter FPCR. Disassembly of w7_1_fp_fast_emitted_check.o confirms unknown=0, x18=0, fpcr=9, fmin_fmax=10, rcp_rsqrt=6."
+  },
+  "checks": {
+    "git_remote_v": {
+      "command": "git remote -v",
+      "exit_code": 0,
+      "output_empty": true
+    },
+    "git_diff_check": {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    "G0_pre_audit": {
+      "command": "python3 -B scripts/gates/g0_scope_guard.py tasks/active/W7-1.json",
+      "exit_code": 0,
+      "status": "PASS",
+      "diff_lines": 4606,
+      "max_diff_lines": 5000
+    },
+    "cargo_fmt_and_test": {
+      "command": "CARGO_NET_OFFLINE=true cargo fmt --all -- --check && CARGO_NET_OFFLINE=true cargo test --workspace --offline --locked",
+      "exit_code": 0,
+      "status": "PASS",
+      "failed": 0,
+      "ignored": 0
+    },
+    "cargo_metadata": {
+      "command": "cargo metadata --offline --locked --format-version 1",
+      "exit_code": 0,
+      "workspace_members": 8,
+      "external_packages": 0
+    },
+    "host_asan_w7_1": {
+      "command": "target/w71/address,undefined/w7_1_runner --host target/w71/address,undefined/aotx64ec.so target/w71/address,undefined/libaotx_hodll64.so target/w71/w7_1_tso_probe.exe target/w71/w7_1_tso_barrier.aot",
+      "exit_code": 0,
+      "status": "PASS",
+      "w7_1_hwcap_mismatch_fallback_ok": true,
+      "w7_1_page16k_compat_ok": true,
+      "aotx_wx_count": 0,
+      "total_wx_count": 0
+    },
+    "host_tsan_w7_1": {
+      "command": "target/w71/thread/w7_1_runner --host target/w71/thread/aotx64ec.so target/w71/thread/libaotx_hodll64.so target/w71/w7_1_tso_probe.exe target/w71/w7_1_tso_barrier.aot",
+      "exit_code": 0,
+      "status": "PASS",
+      "w7_1_hwcap_mismatch_fallback_ok": true,
+      "w7_1_page16k_compat_ok": true,
+      "aotx_wx_count": 0,
+      "total_wx_count": 0
+    },
+    "host_asan_w6_2": {
+      "command": "target/w62/address,undefined/w6_2_runner --host target/w62/address,undefined/aotx64ec.so target/w62/address,undefined/libaotx_hodll64.so target/w52c/dx11_window_probe.exe target/w52c/dx11_window_probe.aot",
+      "exit_code": 0,
+      "status": "PASS",
+      "w7_1_pgo_teardown_tsan_ok": true,
+      "w7_1_hwcap_gate_ok": true,
+      "aotx_wx_count": 0,
+      "total_wx_count": 0
+    },
+    "host_tsan_w6_2": {
+      "command": "target/w62/thread/w6_2_runner --host target/w62/thread/aotx64ec.so target/w62/thread/libaotx_hodll64.so target/w52c/dx11_window_probe.exe target/w52c/dx11_window_probe.aot",
+      "exit_code": 0,
+      "status": "PASS",
+      "w7_1_pgo_teardown_tsan_ok": true,
+      "w7_1_hwcap_gate_ok": true,
+      "aotx_wx_count": 0,
+      "total_wx_count": 0
+    },
+    "arm64_encodings_and_elf": {
+      "status": "PASS",
+      "exit_code": 0,
+      "method": "NDK 26.3.11579264 llvm-objdump -d --mattr=+rcpc,+rcpc-immo on all new ARM64 machine words and prebuilt emitted check objects + readelf -lWd on w7_1_runner, aotx64ec.so, w6_2_runner"
+    },
+    "G1_G8_rerun": {
+      "status": "SKIP",
+      "reason": "Independent read-only audit scope; historical G0-G8 PASS results recorded in tasks/reports/W7-1.gates.json and tasks/reports/W7-1.result.json."
+    }
+  },
+  "historical": {
+    "sources": [
+      "tasks/reports/W7-1.gates.json",
+      "tasks/reports/W7-1.result.json"
+    ],
+    "gates": {
+      "G0": "PASS",
+      "G1": "PASS",
+      "G2": "PASS",
+      "G3": "PASS",
+      "G4": "PASS",
+      "G5": "PASS",
+      "G6": "PASS",
+      "G7": "PASS",
+      "G8": "PASS",
+      "G9": "SKIP"
+    }
+  },
+  "limitations": [
+    "RMX5051 live litmus/bench/Wine/DXVK runs, W4-2/W5-1/W5-2b/W6-3a/W6-3b sanitizer reruns, and fresh G1-G8 runs were not re-executed in this read-only audit (verified against existing reports and prebuilt artifacts).",
+    "Physical 16-KiB host kernel execution remains SKIP because RMX5051 runs a 4-KiB page kernel."
+  ]
+}

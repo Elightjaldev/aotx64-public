@@ -1,0 +1,288 @@
+{
+  "task_id": "W2-2",
+  "mode": "implement",
+  "base_commit": "b016909394f64a441aee7efa999dec7377e4ad7f",
+  "status": "completed_with_skips",
+  "facts": {
+    "head": "b016909394f64a441aee7efa999dec7377e4ad7f",
+    "w2_1_commit": {
+      "hash": "b016909394f64a441aee7efa999dec7377e4ad7f",
+      "subject": "W2-1: add .aot/.aotmap container, CRC32C, verify-map, L1 dispatcher and RX loader",
+      "files_committed": 21,
+      "git_remote_v": ""
+    },
+    "environment_recon": {
+      "host_wine": "/usr/bin/wine and /opt/wine-cachyos/bin/wine are x86-64 Linux ELF (wine-11.23) with i386-windows/x86_64-unix/x86_64-windows only; no ARM64EC/WoW64 build installed",
+      "host_wine64": "NOT_FOUND",
+      "host_wine_arm64ec": "NOT_FOUND",
+      "host_mingw": "NOT_FOUND (x86_64-w64-mingw32-gcc, i686-w64-mingw32-gcc, llvm-mingw absent)",
+      "host_clang": "/usr/bin/clang (23.1.7) + /usr/bin/lld-link + /usr/bin/llvm-objdump",
+      "android_ndk": "$HOME/Android/Sdk/ndk/26.3.11579264",
+      "device_rmx5051": "<device-serial>, RMX5051, Linux 6.1.118-android14-11 aarch64; no wine/wine64/arm64ec/wow64/mingw installed"
+    },
+    "abi_offsets_verified": {
+      "sources": [
+        "spec/abi_v1.md",
+        "crates/abi-defs/src/lib.rs",
+        "crates/runtime-core/native/rt_abi.h",
+        "crates/thunk-abi/src/lib.rs"
+      ],
+      "gs_base": "0x10",
+      "l1_icache_ptr": "0x20",
+      "dispatch_slow_fn": "0x28",
+      "deopt_stage1_fn": "0x30",
+      "rev_thunk_frames_ptr": "0x50",
+      "spill_gpr": "0xC0",
+      "spill_xmm": "0x140"
+    },
+    "l1_nzcv_fix": {
+      "words": 6,
+      "replaced": "cmp x16, x21 (0xeb15021f); b.ne cold (0x54000001)",
+      "with": "sub x17, x16, x21 (0xcb150211); cbnz x17, cold (0xb5000011)",
+      "ret_check_also_nzcv_safe": "sub x17, x16, x23 (0xcb170211); cbnz x17, +8 (0xb5000051)",
+      "hardware_proof": "warm L1 indirect jmp (0 extra dispatch_slow calls) preserved both guest EFLAGS and ARM64 hardware NZCV (0x90000000 for ADD overflow, 0x80000000 for SUB borrow)"
+    },
+    "cli_sha256_unchanged": {
+      "version": "da8fbe45cf2f1bead48f54ae4167b9a6ccba19b445b9fe153bd9ad0b61e93124",
+      "abi": "78e121ad537ff30f9813faa6fee75fd9f5eca93bdba9ea519b5a4638af26fd02",
+      "golden": "e952e73a8b8725a42aff70bf19b6324a4767d919686505576b6b1dd8b407bdc1"
+    },
+    "aot_determinism_sha256": {
+      "cli_probe_exe": {
+        "path": "target/w22/cli_probe.exe",
+        "bytes": 6656,
+        "sha256": "1e34498b262cad712cfb934b5553331a8092581da67e5b3175b926eef0c39eb1",
+        "imports": {
+          "KERNEL32.dll": 19,
+          "ucrtbase.dll": 2
+        },
+        "exports": [
+          "gs_null_probe",
+          "guest_exported_mul",
+          "nzcv_l1_probe"
+        ]
+      },
+      "cli_probe_aot": {
+        "path": "target/w22/cli_probe.aot",
+        "bytes": 49152,
+        "code_off": 16384,
+        "code_bytes": 32768,
+        "sha256": "ea8c8d42dd9e2707589fe09b5c19d895c746153a2f4672f51d7bb71017d2e950",
+        "compile": {
+          "lifted": 12,
+          "deopt": 0,
+          "l1_sites": 51,
+          "l1_hit_words": 6,
+          "bytes": 49152,
+          "bound_iat_sites": 39
+        },
+        "verify_map": {
+          "status": "PASS",
+          "functions": 12,
+          "code_bytes": 32768,
+          "safepoints": 334,
+          "states": 1,
+          "flags": 1,
+          "unwind": 1
+        }
+      },
+      "w2_1_updated_after_nzcv_fix": {
+        "minimal_aot_sha256": "fd8629048b924536378aa21260489edf8d6b8de03611b282387e677921a2209e",
+        "probe_aot_sha256": "578100dfdb66753e1a2a81f592187b2604370af382cb07fe4dd93efc66fa023b",
+        "synthetic_no_thunk_aot_sha256": "fe3c5868fa3fef60a8e5085d6149edc9497e242b96b37e25a5aa70827e227e89"
+      }
+    },
+    "rmx5051_cli_probe": {
+      "stdout_lines": [
+        "[cli_probe.exe] Hello from Windows x86-64 PE32+ on RMX5051!",
+        "[OK] teb_self",
+        "[OK] peb",
+        "[OK] last_error",
+        "[OK] tls",
+        "[OK] heap",
+        "[OK] virtual_alloc",
+        "[OK] time",
+        "[OK] gpa_native",
+        "[OK] gpa_guest",
+        "[OK] gpa_missing",
+        "[OK] win64_mixed_args",
+        "[OK] callee_saved_rdi_rsi_xmm6_15",
+        "[cli_probe.exe] reverse callback depth=1 OK",
+        "[cli_probe.exe] reverse callback depth=2 OK",
+        "[OK] nested_reverse_cb"
+      ],
+      "json": {
+        "exit_code": 0,
+        "stdout_ok": true,
+        "teb_self_ok": true,
+        "peb_ok": true,
+        "last_error_ok": true,
+        "tls_ok": true,
+        "heap_ok": true,
+        "virtual_alloc_ok": true,
+        "valloc_rwx_rejected": 1,
+        "time_ok": true,
+        "gpa_native_ok": true,
+        "gpa_guest_ok": true,
+        "gpa_missing_ok": true,
+        "win64_mixed_args_ok": true,
+        "callee_saved_rdi_rsi_xmm6_15_ok": true,
+        "indirect_jmp_nzcv_preserved": true,
+        "nzcv_hw_add": "0x90000000",
+        "nzcv_hw_sub": "0x80000000",
+        "nzcv_warm_slow_delta": 0,
+        "gs_null_inv3_ok": true,
+        "nested_reverse_cb_ok": true,
+        "rev_peak_depth": 2,
+        "rev_total_calls": 2,
+        "thunk_calls": 48,
+        "bound_iat": 21,
+        "rwxp_count": 0
+      },
+      "device_temp_dirs_remaining": 0
+    },
+    "rmx5051_w2_1_regression": {
+      "probe_aot": {
+        "direct_call": true,
+        "rax": 42,
+        "xmm0": 3.75,
+        "indirect_l1_hit": true,
+        "dispatch_slow_calls": 2,
+        "warm_extra_calls": 0,
+        "including_unresolved": 3,
+        "deopt_rip": "0x1400010b1",
+        "reason": "UNSUPPORTED_OPCODE",
+        "deopt_regs_ok": true,
+        "div_zero": true,
+        "div_overflow": true,
+        "align_fault": true,
+        "indirect_miss": true,
+        "iat_and_nested_checked": false,
+        "rwxp_count": 0
+      },
+      "synthetic_no_thunk_aot": {
+        "direct_call": true,
+        "rax": 42,
+        "xmm0": 3.75,
+        "indirect_l1_hit": true,
+        "dispatch_slow_calls": 2,
+        "warm_extra_calls": 0,
+        "including_unresolved": 3,
+        "deopt_rip": "0x1400010b1",
+        "reason": "UNSUPPORTED_OPCODE",
+        "deopt_regs_ok": true,
+        "div_zero": true,
+        "div_overflow": true,
+        "align_fault": true,
+        "indirect_miss": true,
+        "iat_and_nested_checked": true,
+        "rwxp_count": 0
+      },
+      "synthetic_bound_default_aot": {
+        "direct_call": true,
+        "rax": 42,
+        "xmm0": 3.75,
+        "indirect_l1_hit": true,
+        "dispatch_slow_calls": 2,
+        "warm_extra_calls": 0,
+        "including_unresolved": 3,
+        "deopt_rip": "0x1400010b1",
+        "reason": "UNSUPPORTED_OPCODE",
+        "deopt_regs_ok": true,
+        "div_zero": true,
+        "div_overflow": true,
+        "align_fault": true,
+        "indirect_miss": true,
+        "iat_and_nested_checked": true,
+        "rwxp_count": 0
+      }
+    },
+    "explicit_g2_w2_2": [
+      "PASS ABI v1: 4 exact lines",
+      "PASS W^X: 70 source files",
+      "PASS x18: target/native-arm64/w2_2_emitted_check.o (8192 instructions)",
+      "PASS x18: target/native-arm64/w2_2_winapi_host.o (2767 instructions)",
+      "PASS x18: target/native-arm64/w2_2_winapi_runner (3868 instructions)",
+      "PASS x18: target/native-arm64/w2_2_winapi_trampoline.o (427 instructions)"
+    ],
+    "gate_results": [
+      { "gate": "G0", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G1", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G2", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G3", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G4", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G5", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G6", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G7", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G8", "status": "PASS", "exit_code": 0, "skips": [] },
+      { "gate": "G9", "status": "SKIP", "exit_code": 0, "skips": ["SKIP G9 pending_independent_audit"] }
+    ],
+    "commands": [
+      {
+        "command": "bash scripts/gates/run_all.sh tasks/active/W2-2.json --report tasks/reports/W2-2.gates.json",
+        "exit_code": 0,
+        "result": "G0-G8 PASS; G9 SKIP pending_independent_audit"
+      },
+      {
+        "command": "bash scripts/gates/g2_abi_audit.sh --require-scan --scan target/native-arm64/w2_2_winapi_host.o --scan target/native-arm64/w2_2_winapi_trampoline.o --scan target/native-arm64/w2_2_winapi_runner --scan target/native-arm64/w2_2_emitted_check.o",
+        "exit_code": 0,
+        "result": "PASS ABI v1, W^X (70 files) and x18/w18 across all 4 W2-2 ARM64 binaries/objects"
+      },
+      {
+        "command": "bash scripts/gates/g3_determinism.sh --command '\"$REPO_ROOT/target/debug/recomp-cli\" compile \"$REPO_ROOT/target/w22/cli_probe.exe\" -o \"$ARTIFACT\" --preserve-flags --flagm --flagm2 >/dev/null' --artifact cli_probe.aot",
+        "exit_code": 0,
+        "result": "PASS cli_probe.aot SHA-256 ea8c8d42dd9e2707589fe09b5c19d895c746153a2f4672f51d7bb71017d2e950 (2 runs)"
+      },
+      {
+        "command": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w2_2_runner.sh --live target/w22/cli_probe.aot target/w22/cli_probe.exe",
+        "exit_code": 0,
+        "result": "PASS on RMX5051: exit_code=0, real stdout, all TEB/TLS/Heap/VirtualAlloc/GetProcAddress/mixed-args/callee-saved/NZCV/nested-reverse-cb checks true, rwxp_count=0, temp dir removed"
+      },
+      {
+        "command": "ANDROID_SERIAL=<device-serial> bash crates/runtime-core/native/build_w2_1_loader.sh --live target/w21/{probe,synthetic,synthetic_bound}.aot ...",
+        "exit_code": 0,
+        "result": "PASS on RMX5051 for probe.aot, synthetic.aot (--no-thunk) and synthetic_bound.aot (default thunk mode with runtime unbound guard)"
+      },
+      {
+        "command": "cargo test --workspace --offline --locked",
+        "exit_code": 0,
+        "result": "77 passed, 0 failed, 0 ignored (64 prior + 13 new)"
+      },
+      {
+        "command": "cargo metadata --offline --locked --format-version 1",
+        "exit_code": 0,
+        "result": "8 workspace packages, 0 external packages"
+      },
+      {
+        "command": "grep -rn '#\\[path' crates/",
+        "exit_code": 1,
+        "result": "0 matches"
+      },
+      {
+        "command": "grep -En '\\.(unwrap|expect)\\(' crates/guest-ir/src/*.rs crates/thunk-abi/src/*.rs",
+        "exit_code": 1,
+        "result": "0 matches"
+      },
+      {
+        "command": "git diff --check && git diff --cached --quiet && git remote -v",
+        "exit_code": 0,
+        "result": "no whitespace errors, empty index (uncommitted for review), empty git remote"
+      }
+    ],
+    "iteration_notes": [
+      "Added int _fltused = 0 in cli_probe.c for /nodefaultlib MSVC floating-point linking with lld-link.",
+      "First live RMX5051 run passed all functional checks but nzcv_l1_target used shl/or (flag-clobbering x86 ops) before returning, masking hardware NZCV. Switched result packing in nzcv_l1_target to non-flag-setting lea instructions; hardware NZCV then read back 0x90000000 (ADD overflow) and 0x80000000 (SUB borrow) with 0 warm dispatch_slow calls."
+    ]
+  },
+  "skips": {
+    "G9": "pending_independent_audit",
+    "wine_arm64ec_runtime": "wine_arm64ec_not_installed (only host x86-64 Linux wine-11.23 present; no ARM64EC/WoW64 build on host or RMX5051)",
+    "mingw_crt_hello": "mingw_not_installed (x86_64-w64-mingw32-gcc and llvm-mingw absent on host)"
+  },
+  "hypotheses": [],
+  "limitations": [
+    "WinAPI coverage is a minimal native POSIX/Android host shim (21 thunks) validating the guest x86-64 <-> ARM64 ABI boundary, not a full Wine ARM64EC runtime or Windows subsystem.",
+    "No full Windows SEH/VEH unwinding over SIGSEGV, dynamic DLL loading (LoadLibraryA), or 4 KiB software page-permission table enforcement inside VirtualProtect yet (planned for W3).",
+    "Numeric tags for .aotmap streams remain W2-1/W2-2 private encodings; freezing them requires a dedicated spec_amendment in W3."
+  ]
+}

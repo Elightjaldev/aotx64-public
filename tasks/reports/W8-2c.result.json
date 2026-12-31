@@ -1,0 +1,1349 @@
+{
+  "task_id": "W8-2c",
+  "status": "PARTIAL",
+  "base": "existing uncommitted W8-2b working tree",
+  "device": "RMX5051 <device-serial>",
+  "apk_sha256": "00c392b2b2a95bd3ebff0da6da86eed02bfd42b1fb6f04f544d65457f5936dac",
+  "commands": [
+    {"cmd": "python target/w82c/schema.py", "exit": 0},
+    {"cmd": "bash tests/mre/w8-2c.sh", "exit": 1, "note": "RED missing RGB probe header before implementation"},
+    {"cmd": "sed -n '/^# First RGB/,$p' tests/mre/w8-2c.sh | n=crates/runtime-core/native out=target/w8pixels bash", "exit": 1, "note": "RED no valid post-color sample"},
+    {"cmd": "bash tests/mre/w8-2c.sh", "exit": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-asan", "exit": 0},
+    {"cmd": "bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk", "exit": 0},
+    {"cmd": "zipalign -c -P 16 4 target/w82b/aotx64-launcher-debug.apk", "exit": 0},
+    {"cmd": "LC_ALL=C apksigner verify --verbose target/w82b/aotx64-launcher-debug.apk", "exit": 1, "note": "External check failed on non-ASCII cwd in C locale"},
+    {"cmd": "LC_ALL=C.UTF-8 apksigner verify --verbose target/w82b/aotx64-launcher-debug.apk", "exit": 0},
+    {"cmd": "bash target/w8pixels/run rgb1 \"lushfoil tld\" 240", "exit": 2, "note": "Pre-Present timeout extended on host. Edited live script while running: parse error during aggregation after per-game summaries. Cleanup and integrity checks completed."},
+    {"cmd": "bash target/w8pixels/run rgb2 lushfoil 480 300", "exit": 0},
+    {"cmd": "bash target/w8pixels/replay", "exit": 0, "note": "Replayed original RGB1 combined checks from saved summaries and RGB2 first valid post-color telemetry from original log."},
+    {"cmd": "git diff --check", "exit": 0},
+    {"cmd": "python target/w8pixels/report.py", "exit": 0},
+    {"cmd": "cmp target/w82b/rgb1_{before,after}.stat", "exit": 0},
+    {"cmd": "cmp target/w82b/rgb2_{before,after}.stat", "exit": 0},
+    {"cmd": "bash scripts/gates/g1_build_lint.sh", "exit": 0},
+    {"cmd": "bash scripts/gates/g3_determinism.sh", "exit": 0},
+    {"cmd": "bash scripts/gates/g4_safety_tests.sh", "exit": 0},
+    {"cmd": "bash scripts/gates/g5_pe_smoke.sh", "exit": 0},
+    {"cmd": "bash scripts/gates/g6_oracle_selftest.sh", "exit": 0},
+    {"cmd": "bash scripts/gates/g8_budget_baseline.sh", "exit": 0}
+  ],
+  "facts": [
+    "Host ASan w7_2c and w8_1 passed; partial ACK delayed 3s, 1300 callbacks, zero dropped, second client gets SHM/ACK and first gets EOF.",
+    "APK signer v3 verified. Direct game: unset AOTX_HODLL64, HODLL64=aotx64ec.dll required as Wine PE selector.",
+    "Stat snapshots identical (names, sizes, mtimes and modes). No full content hashes requested or taken.",
+    "Wine W^X: do not grant PROT_EXEC to writable guest pages; VPROT metadata preserved.",
+    "Synchronous NDK acquireNextImage/acquireLatestImage; not Async. No missing caller-owned fence. RGB checked before SHM and after staging memcpy before texture upload. No pixel workaround applied.",
+    "RGB1 and RGB2 stat snapshots match, 13932 entries each. Wine servers=0 after cleanup."
+  ],
+  "prior_runs": {
+    "ipc2": "rc=1: removing PE selector failed c0000135 (missing libarm64ecfex.dll).",
+    "ipc3": "rc=1: Wine W+X mappings in TLD, not JIT. Lushfoil reached vkQueuePresentKHR without a published image.",
+    "ipc4": "rc=0: zero measured WX, no confirmed screen frame. Subsequent build restricts Android reader WSI formats to RGBA8 and connects at listener registration.",
+    "ipc7": {"apk_sha256": "6c2edadada65952dae477277f25cc6b61f3eea4f1e42282938bc6bf4b8afe084", "frames_presented": 4, "fps": 0, "note": "Only first successful Present was logged. Android counts redraws too. No per-image RGB evidence in IPC7; see target/w82b/ipc7_w82b_*."}
+  },
+  "games": {
+    "lushfoil_rgb1": {"observed_ms": 416763.1, "wine_pid": 28168, "stop_trigger": "post_present_timeout", "frames_presented": 1, "fps": 0.0, "jit_hits": 414731102, "stage1_steps": 28032437, "total_wx_count": 0, "wine_total_wx_count": 0, "selinux_untrusted_app_ok": true, "fatal_crash": false, "summary": "target/w82b/rgb1_w82b_lushfoil_summary.json", "jit_has_prev_segv": 1, "apk_sha256": "7c4e9bcaf262651acb5377d0a0352137fac1894eea0c1ce9a4479346a5b40b1d", "matching_idx_to_seq_nonzero_max": {"1": [1, 0, 0]}},
+    "tld": {"observed_ms": 242954.2, "wine_pid": 10288, "stop_trigger": "timeout", "frames_presented": 0, "fps": 0.0, "jit_hits": 4144138511, "stage1_steps": 28435207, "total_wx_count": 0, "wine_total_wx_count": 0, "selinux_untrusted_app_ok": true, "fatal_crash": false, "summary": "target/w82b/rgb1_w82b_tld_summary.json", "jit_has_prev_segv": 1, "apk_sha256": "7c4e9bcaf262651acb5377d0a0352137fac1894eea0c1ce9a4479346a5b40b1d", "timer_samples": 8, "delta_qpc": 70022639, "delta_mono_ns": 7002263851, "timer_callers_rva": ["0x7b0fb8", "0x7b0fb8", "0x7b111c", "0x7b111c", "0x585d1a", "0x7b0fb8", "0x7b0fb8", "0x7b0fb8"], "diagnosis": "UnityPlayer+35c28d is QPC return. Callers process time-budgeted queues and check deadlines; main thread alternates sleeping and running. Worker 11555 active with changing boundaries. +165 compiled blocks over 22:28:45–22:29:10. No frozen QPC or isolated QPC spin. No clock or wait patch.", "player": "UnloadTime 8.131400ms, then Gfx command not handled (0,2,4,1 twice); DXVK device but no Vulkan swapchain/present."},
+    "lushfoil": {"observed_ms": 240923.1, "wine_pid": 15747, "stop_trigger": "stable_rendering", "frames_presented": 68, "fps": 21.63, "jit_hits": 481108510, "stage1_steps": 33648545, "total_wx_count": 0, "wine_total_wx_count": 0, "selinux_untrusted_app_ok": true, "fatal_crash": false, "summary": "target/w82b/rgb2_w82b_lushfoil_summary.json", "jit_has_prev_segv": 1, "apk_sha256": "00c392b2b2a95bd3ebff0da6da86eed02bfd42b1fb6f04f544d65457f5936dac", "matching_idx_to_seq_nonzero_max": {"1": [1, 0, 0], "2": [2, 626, 235], "3": [3, 350, 194], "4": [4, 341, 200], "5": [5, 355, 199], "6": [6, 349, 193], "7": [7, 340, 199], "8": [8, 356, 199], "9": [9, 350, 193], "10": [10, 341, 199], "30": [30, 349, 193], "60": [60, 355, 199]}, "width": 960, "height": 540, "rowStride": 3840, "pixelStride": 4, "aspect_mode": 0, "upscaler_mode": 2, "first_present": "22:32:32.895", "first_color_AImage": "22:33:47.248", "first_rgb_png": "target/w82b/rgb2_w82b_lushfoil_first_rgb.png", "visible": "Animated loading ring at bottom left, difference bbox vs +60s (316,1113)-(432,1225)", "first_fps_sample": "19.28 at 30 presented; not instantaneous FPS of frame 2", "peak_fps": 22.16}
+  },
+  "hypotheses": [
+    "UE/DXVK init likely explains the initial black image. Exact producer or fade stage not identified.",
+    "Unity work fits loading with polling, not proof of completed scene progress. Cause of Gfx command errors undetermined."
+  ],
+  "limitations": [
+    "UI verified, not gameplay or a 3D scene. Aggregate RGB equality is not byte identity.",
+    "TLD control used RGB1 APK: timer records from stderr tail. RGB2 adds live forwarding of these records and Present numbering; TLD not rerun with it. WCHAN masked; cannot exclude a later stall.",
+    "First RGB FPS sidecar correction validated by MRE and replay, not a third live run. No full gate acceptance."
+  ],
+  "gates": {
+    "G0": "SKIP: no audits or G9 per request",
+    "G1": "PASS (local, before last device-only diagnostic changes)",
+    "G2": "SKIP: no audits or G9 per request",
+    "G3": "PASS (local, before last device-only diagnostic changes)",
+    "G4": "PASS (local, before last device-only diagnostic changes)",
+    "G5": "PASS (local, before last device-only diagnostic changes)",
+    "G6": "PASS (local, before last device-only diagnostic changes)",
+    "G7": "SKIP: no audits or G9 per request (G7 invokes G2)",
+    "G8": "PASS (local, before last device-only diagnostic changes)",
+    "G9": "SKIP: no audits or G9 per request"
+  },
+  "tso4_final": {
+    "status": "PARTIAL",
+    "apk_sha256": "2a45ebbb98bf288d9d057bc2b8a817acab00220f4ae962d9e1ebaa51c2e073fc",
+    "device": "RMX5051 <device-serial>",
+    "games": {
+      "lushfoil": {
+        "baseline": "tso3_fast_w82b_lushfoil",
+        "tso3": {
+          "secs": 624.071,
+          "rgb": 149.687,
+          "frames_presented": 26363,
+          "fps": 57.56,
+          "p50_ms": 16.632,
+          "p99_ms": 43.759,
+          "rss_mb": 1811.88,
+          "stage1_steps": 85873207,
+          "max_wx": [
+            0,
+            0
+          ]
+        },
+        "tso4_final": {
+          "secs": 623.835,
+          "rgb": 148.208,
+          "frames_presented": 12883,
+          "fps": 52.94,
+          "p50_ms": 16.543,
+          "p99_ms": 30.807,
+          "rss_mb": 2168.04,
+          "stage1_steps": 24664849,
+          "max_wx": [
+            0,
+            0
+          ]
+        },
+        "cache_entries_read": [
+          1
+        ],
+        "summary": "target/w82b/tso4_final_w82b_lushfoil_summary.json",
+        "screenshot": "target/tso4_final/lushfoil_615.png",
+        "fatal_crash": false,
+        "s1a_top20": [
+          [
+            "0F3A_21",
+            7066914
+          ],
+          [
+            "66_0F_C2",
+            3196855
+          ],
+          [
+            "66_C1",
+            3193133
+          ],
+          [
+            "66_0F_50",
+            1893317
+          ],
+          [
+            "F7/5",
+            1465865
+          ],
+          [
+            "66_0F_D7",
+            1404263
+          ],
+          [
+            "0F38_17",
+            1260258
+          ],
+          [
+            "86",
+            893543
+          ],
+          [
+            "66_0F_16",
+            543195
+          ],
+          [
+            "F2_0F_12",
+            538164
+          ],
+          [
+            "87",
+            529001
+          ],
+          [
+            "66_0F_E5",
+            446976
+          ],
+          [
+            "0F3A_08",
+            419856
+          ],
+          [
+            "FE",
+            327557
+          ],
+          [
+            "66_0F_E4",
+            232124
+          ],
+          [
+            "F7/4",
+            225154
+          ],
+          [
+            "33",
+            189341
+          ],
+          [
+            "REP_AB",
+            135977
+          ],
+          [
+            "0F3A_09",
+            123603
+          ],
+          [
+            "66_0F_DC",
+            116062
+          ]
+        ]
+      },
+      "tld": {
+        "baseline": "tso3_fast_tld_w82b_tld",
+        "tso3": {
+          "secs": 622.416,
+          "rgb": null,
+          "frames_presented": 0,
+          "fps": 0.0,
+          "p50_ms": 0.0,
+          "p99_ms": 0.0,
+          "rss_mb": 991.16,
+          "stage1_steps": 14420393,
+          "max_wx": [
+            0,
+            0
+          ]
+        },
+        "tso4_final": {
+          "secs": 623.372,
+          "rgb": 302.713,
+          "frames_presented": 2856,
+          "fps": 13.45,
+          "p50_ms": 71.601,
+          "p99_ms": 88.895,
+          "rss_mb": 1569.5,
+          "stage1_steps": 22739828,
+          "max_wx": [
+            0,
+            0
+          ]
+        },
+        "cache_entries_read": [
+          207
+        ],
+        "summary": "target/w82b/tso4_final_w82b_tld_summary.json",
+        "screenshot": "target/tso4_final/tld_615.png",
+        "fatal_crash": false
+      }
+    },
+    "commands": [
+      {
+        "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan (new tests before JIT implementation; expected hot S1A +8)",
+        "exit": 1
+      },
+      {
+        "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan",
+        "exit": 0
+      },
+      {
+        "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan",
+        "exit": 0
+      },
+      {
+        "cmd": "bash crates/runtime-core/native/build_w7_1_runner.sh --host-asan",
+        "exit": 0
+      },
+      {
+        "cmd": "bash crates/runtime-core/native/build_w7_1_runner.sh --host-tsan",
+        "exit": 0
+      },
+      {
+        "cmd": "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-asan",
+        "exit": 0
+      },
+      {
+        "cmd": "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-tsan",
+        "exit": 0
+      },
+      {
+        "cmd": "bash crates/runtime-core/native/build_w8_2b_apk.sh --jvm-tests",
+        "exit": 0
+      },
+      {
+        "cmd": "CARGO_NET_OFFLINE=true bash tests/mre/w8-2c.sh",
+        "exit": 0
+      },
+      {
+        "cmd": "CARGO_NET_OFFLINE=true bash scripts/gates/g1_build_lint.sh",
+        "exit": 0
+      },
+      {
+        "cmd": "CARGO_NET_OFFLINE=true bash scripts/gates/g3_determinism.sh",
+        "exit": 0
+      },
+      {
+        "cmd": "CARGO_NET_OFFLINE=true bash scripts/gates/g4_safety_tests.sh",
+        "exit": 0
+      },
+      {
+        "cmd": "CARGO_NET_OFFLINE=true bash scripts/gates/g5_pe_smoke.sh",
+        "exit": 0
+      },
+      {
+        "cmd": "CARGO_NET_OFFLINE=true bash scripts/gates/g6_oracle_selftest.sh",
+        "exit": 0
+      },
+      {
+        "cmd": "CARGO_NET_OFFLINE=true bash scripts/gates/g8_budget_baseline.sh",
+        "exit": 0
+      },
+      {
+        "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --live",
+        "exit": 0
+      },
+      {
+        "cmd": "bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+        "exit": 0
+      },
+      {
+        "cmd": "zipalign -c -P 16 4 target/w82b/aotx64-launcher-debug.apk",
+        "exit": 0
+      },
+      {
+        "cmd": "apksigner verify --verbose target/w82b/aotx64-launcher-debug.apk",
+        "exit": 0
+      },
+      {
+        "cmd": "python3 target/tso4/verify.py",
+        "exit": 0
+      },
+      {
+        "cmd": "python3 target/tso4_final/elf.py",
+        "exit": 0
+      },
+      {
+        "cmd": "python3 target/tso4_final/apk_regs.py",
+        "exit": 0
+      },
+      {
+        "cmd": "W82B_TIMEOUT_S=620 W82B_STABLE_FRAMES=1000000 W82B_POST_PRESENT_S=0 W82B_PRESETS=\"lushfoil tld\" bash crates/runtime-core/native/w8_2b_live.sh tso4_final --update-existing --full-sha256",
+        "exit": 0
+      }
+    ],
+    "gates": {
+      "G0": "SKIP: mixed prior W8-2b/2c tree; no scope audit requested",
+      "G1": "PASS",
+      "G2": "SKIP: no audits / G9 requested; G7 invokes G2",
+      "G3": "PASS",
+      "G4": "PASS",
+      "G5": "PASS",
+      "G6": "PASS",
+      "G7": "SKIP: no audits / G9 requested; G7 invokes G2",
+      "G8": "PASS",
+      "G9": "SKIP: no audits / G9 requested; G7 invokes G2"
+    },
+    "facts": [
+      "Matched 620 s configured runs; final HUD sample, not average FPS. rgb = seconds from start_session to first submitted staged frame with max_rgb > 0.",
+      "Final APK SHA-256 verified on device. 37/37 packaged arm64 ELF LOAD >=16 KiB, zipalign 16K, v3 verified, no __emutls_get_address. JIT/runtime x18/w18=0. No W+X mappings observed.",
+      "DXVK DLLs byte-identical to staging. In-place update, no uninstall or pm clear. Game stat and SHA-256 snapshots matched (13731 files).",
+      "Hot block tests cover CMPPS predicates 0..7, NaN, signed zero, all MOVMSKPS masks, MOVSHDUP/SLDUP, CMOV16 fused/non-fused, guard-page faults.",
+      "Lushfoil: CMPPS, MOVMSKPS, MOVSHDUP absent from final S1A top 20; 66-prefixed CMPPD and MOVMSKPD remain. At 360s: tso3 30674584 steps / 11189 frames vs final 11540666 / 11422.",
+      "Lushfoil: no menu. 12881 frames at 386.66 s; pipeline compilation failed (-13) at 455.729 s, last two frames at 463.894 s, VK_ERROR_DEVICE_LOST at 464.090 s; loading indicator on 615s capture.",
+      "TLD: prior 247.842s crash not observed. Reached DISCLAIMER / LOADING after Hinterland; no menu at 615s. No new frames after 583.018s; both runs timed out. FPS and frame percentiles are last samples, not sustained during stalls."
+    ],
+    "limitations": [
+      "Package-wide x18-free check FAIL: unchanged Wine preloader (1) and Unix ntdll (16) match existing Wine instructions. No changes to Wine.",
+      "run-as denied on nondebuggable app; private cache contents not directly enumerated.",
+      "No full acceptance: no audits, G9 or release APK; existing W8-2b worktree and reports preserved."
+    ],
+    "hypotheses": [],
+    "source_files": [
+      "crates/runtime-core/native/w6_2_jit.c",
+      "crates/runtime-core/native/w6_2_jit.h",
+      "crates/runtime-core/native/w6_2_unixlib.c",
+      "crates/runtime-core/native/w6_2_runner.c"
+    ],
+    "session_code_edits": [
+      "crates/runtime-core/native/w6_2_jit.c",
+      "crates/runtime-core/native/w6_2_runner.c"
+    ],
+    "source_sha256": {
+      "w6_2_jit.c": "224a7bb58c354b263eb7ef6c53039eeee656c8fed30a2a65d6febf96eebe717e",
+      "w6_2_jit.h": "8b32cd410d04b253cbb7f8641070a47febca06e3ef8bb7648456dc04115aca90",
+      "w6_2_runner.c": "3766b4e6956744277212e8249c1beccb2c33c54894b910409dbe6892f32b1e65",
+      "w6_2_unixlib.c": "dcf2970f6cbc0c8b9acc13b3d7833d79c2ee8c123c3d99732f1237a0099762d8"
+    }
+  },
+  "tso5_tld": {
+    "status": "PARTIAL",
+    "device": "RMX5051 <device-serial>",
+    "apk_sha256": "d66385b25c39190d9bb52e036c52699060243266a25e57167fbf504632fa9688",
+    "apk": "target/w82b/aotx64-launcher-debug.apk",
+    "artifacts": "target/tso5_tld",
+    "gates": {
+      "G0": "FAIL: whole worktree includes pre-existing W8-2b work, forbidden reports and >950 lines. No cleanup of other changes. See target/tso5_tld/g0c.json, not a session-only check.",
+      "G1": "PASS",
+      "G2": "SKIP: audit excluded by request",
+      "G3": "PASS",
+      "G4": "PASS",
+      "G5": "PASS",
+      "G6": "PASS",
+      "G7": "SKIP: invokes G2; native --live and TLD run separately",
+      "G8": "PASS",
+      "G9": "SKIP: expressly excluded"
+    },
+    "commands_rc": {
+      "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan": 0,
+      "bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan": 0,
+      "bash crates/runtime-core/native/build_w7_1_runner.sh --host-asan": 0,
+      "bash crates/runtime-core/native/build_w7_1_runner.sh --host-tsan": 0,
+      "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-asan": 0,
+      "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-tsan": 0,
+      "bash crates/runtime-core/native/build_w8_2b_apk.sh --jvm-tests": 0,
+      "bash scripts/gates/g1_build_lint.sh": 0,
+      "bash scripts/gates/g3_determinism.sh": 0,
+      "bash scripts/gates/g4_safety_tests.sh": 0,
+      "bash scripts/gates/g5_pe_smoke.sh": 0,
+      "bash scripts/gates/g6_oracle_selftest.sh": 0,
+      "bash scripts/gates/g8_budget_baseline.sh": 0,
+      "python3 scripts/gates/g0_scope_guard.py tasks/active/W8-2c.json --json-out target/tso5_tld/g0c.json": 1,
+      "bash tests/mre/w8-2c.sh": 0,
+      "ANDROID_SERIAL=<device-serial> bash tests/mre/w8-2c.sh --jit-live": 0,
+      "bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk": 0,
+      "zipalign -c -P 16 4 target/w82b/aotx64-launcher-debug.apk": 0,
+      "apksigner verify --verbose target/w82b/aotx64-launcher-debug.apk": 0,
+      "python3 target/tso4/verify.py": 0,
+      "python3 target/tso5_tld/align.py": 0,
+      "python3 target/tso5_tld/apk_regs.py": 0,
+      "bash target/tso5_tld/live --live": 0,
+      "W82B_PRESETS=tld ANDROID_SERIAL=<device-serial> W82B_STABLE_FRAMES=1000000 W82B_TIMEOUT_S=1500 W82B_POST_PRESENT_S=0 bash crates/runtime-core/native/w8_2b_live.sh tso5_tld --update-existing": 0,
+      "W82B_PRESETS=tld ANDROID_SERIAL=<device-serial> W82B_STABLE_FRAMES=1000000 W82B_TIMEOUT_S=1500 W82B_POST_PRESENT_S=0 bash crates/runtime-core/native/w8_2b_live.sh tso5_tld_fixed --update-existing": 0,
+      "W82B_PRESETS=tld ANDROID_SERIAL=<device-serial> W82B_STABLE_FRAMES=1000000 W82B_TIMEOUT_S=1200 W82B_POST_PRESENT_S=0 bash crates/runtime-core/native/w8_2b_live.sh tso5_tld_menu --update-existing": 0
+    },
+    "red_before_fixes": {
+      "bash tests/mre/w8-2c.sh (ADPF premature report)": 134,
+      "bash tests/mre/w8-2c.sh --jit-live (one million readv)": 1,
+      "bash tests/mre/w8-2c.sh (no PnP, no raw devices)": 134
+    },
+    "facts": [
+      "W8-2c includes w6_2_jit.c with explicit user approval. Unixlib now reports CPU time across EC transitions for the ADPF owner only; ignores stale intervals. No affinity, nice or lock changes.",
+      "AArch64 JIT validates the same bytes/hash with exact-length fault-guarded LDR/LDRB probes; readv fallback before handler readiness. 1M reads on RMX5051: 644360 us CPU (592532 system) to 15018 us CPU (0 system), calls 1000000 to 0, hash 120000000. See repro.log/fixed.log and page/PROT_NONE/unmapped tests.",
+      "Win32u patch + build scripts enumerate the two server/queue.c Raw Input handles on the surface socket when PnP lacks those devices. Both handles logged at +23.439 s on final run. tests/mre/w8-2c.sh covers ADPF, guarded reads and enumeration.",
+      "W^X counters 0 in --live and TLD telemetry, untrusted_app. 37 APK ARM64 ELF LOAD=0x4000; v3 verified, no __emutls_get_address; x18/w18=0 in project code including win32u. Only external Wine preloader and ntdll use x18. Legacy hash unchanged. Both DXVK DLLs byte-identical; per-run before/after game stat snapshots unchanged and wineserver=0 after cleanup.",
+      "Last tso4_final frame change +583.018 s; through +623.372 s another 185088617 JIT hits. Original APK rerun passed that point; 6768 frames unchanged from 1175.496 until 1437.102 s, then resumed. No slow ACK log (SO_RCVTIMEO 2.5 s).",
+      "Final run: LMB on warnings at +151/+162 and on disclaimer at +201 s. WindowsVideoMedia error for intro_cards.mp4 did not block the menu. No brightness interaction needed on this run. Additional 10 input events at +306 s, origin not attributed.",
+      "DPAD_DOWN and DPAD_UP moved highlight and changed descriptions from SURVIVAL MODE to WINTERMUTE and back. Pointer hover alone did not demonstrate a selection change. No gameplay started.",
+      "The final 4347-frame pause lasted 81.913 s (+296.736 to +378.649); JIT kept advancing. FPS in a pause is stale.",
+      "There was also an 8.149 s gap in frame counter updates at +1009.363 s. Counters recovered; 7823 frames before timeout. No evidence that this was a crash."
+    ],
+    "hypotheses": [
+      "Frequent readv in validation and poor ADPF samples contributed to high system CPU and low frequency. No isolated attribution: warmer DXVK caches, timing, input and scene differences.",
+      "No evidence of a dominant compile mutex, split LOCK rwlock or bridge timeout. No direct per-lock probes or futex timings; short contention remains possible."
+    ],
+    "limitations": [
+      "wchan masked (0), no usable raw syscall attribution. Wakers are not wait reasons. Live streams are sampled, not exhaustive.",
+      "No Lushfoil rerun (TLD-only request); no full acceptance. No G9 or separate audits.",
+      "Earlier top-level fields describe previous work. This section records the new APK and checks.",
+      "Raw Input fallback exercised on device; the persistent prefix, extra inputs and different timings prevent attributing dismissal of brightness to one change. First-run brightness confirmation was not independently retested with a fresh prefix."
+    ],
+    "acceptance": {
+      "host_mre": "PASS",
+      "dev_apk": "PASS",
+      "TLD": "PASS device isolation/integrity and frame criterion",
+      "Lushfoil": "SKIP: outside request"
+    },
+    "timing": "Closest running telemetry to +623.372 s. FPS/p50/p99: last <=128 frame intervals, not startup averages. rss_mb current, peak_rss_mb max through checkpoint. jit_hits_s cumulative / elapsed. Different scenes; see comparison.json for near frame 1600.",
+    "runs": {
+      "tso4_final": {
+        "description": "historical reference",
+        "metrics_file": "target/tso5_tld/tso4_final.metrics.json",
+        "apk_sha256": "2a45ebbb98bf288d9d057bc2b8a817acab00220f4ae962d9e1ebaa51c2e073fc",
+        "first_rgb_s": 302.713,
+        "cache_entries": [
+          207
+        ],
+        "t": 623.372,
+        "frames": 2856,
+        "fps": 13.45,
+        "p50_ms": 71.601,
+        "p99_ms": 88.895,
+        "rss_mb": 1566.89,
+        "peak_rss_mb": 1569.5,
+        "jit_hits_s": 19884132,
+        "jit_blocks": 453272,
+        "wx_max": [
+          0,
+          0
+        ],
+        "slow_ACK": 0,
+        "awake_s": null,
+        "end_s": 623.372,
+        "end_frames": 2856
+      },
+      "tso5_tld": {
+        "description": "original APK extended replay, not the fix",
+        "metrics_file": "target/tso5_tld/tso5_tld.metrics.json",
+        "apk_sha256": "2a45ebbb98bf288d9d057bc2b8a817acab00220f4ae962d9e1ebaa51c2e073fc",
+        "first_rgb_s": 345.002,
+        "cache_entries": [
+          207
+        ],
+        "t": 623.226,
+        "frames": 2259,
+        "fps": 10.86,
+        "p50_ms": 88.234,
+        "p99_ms": 114.853,
+        "rss_mb": 1533.2,
+        "peak_rss_mb": 1533.2,
+        "jit_hits_s": 18999952,
+        "jit_blocks": 439582,
+        "wx_max": [
+          0,
+          0
+        ],
+        "slow_ACK": 0,
+        "awake_s": 1214.593,
+        "end_s": 1502.658,
+        "end_frames": 6777
+      },
+      "tso5_tld_fixed": {
+        "description": "CPU changes, before Raw Input",
+        "metrics_file": "target/tso5_tld/tso5_tld_fixed.metrics.json",
+        "apk_sha256": "4ad88b8da76aaaaf90491dcab417228179734a8ebcd7bb361af520d8433efa3a",
+        "first_rgb_s": 118.825,
+        "cache_entries": [
+          280
+        ],
+        "t": 623.335,
+        "frames": 5090,
+        "fps": 4.32,
+        "p50_ms": 264.244,
+        "p99_ms": 481.742,
+        "rss_mb": 2034.92,
+        "peak_rss_mb": 2056.41,
+        "jit_hits_s": 36941867,
+        "jit_blocks": 1463885,
+        "wx_max": [
+          0,
+          0
+        ],
+        "slow_ACK": 0,
+        "awake_s": 300.49,
+        "end_s": 1087.511,
+        "end_frames": 6821
+      },
+      "tso5_tld_menu": {
+        "description": "final CPU + Raw Input",
+        "metrics_file": "target/tso5_tld/tso5_tld_menu.metrics.json",
+        "apk_sha256": "d66385b25c39190d9bb52e036c52699060243266a25e57167fbf504632fa9688",
+        "first_rgb_s": 121.694,
+        "cache_entries": [
+          289
+        ],
+        "t": 623.437,
+        "frames": 5277,
+        "fps": 4.54,
+        "p50_ms": 222.599,
+        "p99_ms": 528.772,
+        "rss_mb": 2025.23,
+        "peak_rss_mb": 2051.49,
+        "jit_hits_s": 36373332,
+        "jit_blocks": 1456358,
+        "wx_max": [
+          0,
+          0
+        ],
+        "slow_ACK": 0,
+        "awake_s": 305.79,
+        "end_s": 1204.732,
+        "end_frames": 7823
+      }
+    },
+    "menu": {
+      "status": "PASS",
+      "seen_by_approx_s": 428,
+      "screenshots": [
+        "target/tso5_tld/main_menu.png",
+        "target/tso5_tld/menu_down2.png",
+        "target/tso5_tld/menu_up.png",
+        "target/tso5_tld/m623.png"
+      ],
+      "inputs": {
+        "input_received": 67,
+        "input_dropped": 0,
+        "win32_input_delivered": 67,
+        "win32_input_failed": 0
+      },
+      "end": "1200 s timeout; launcher stopped Wine (143), fatal_crash=false, script rc=0",
+      "final_telemetry": {
+        "t": 1204.732,
+        "frames": 7823,
+        "fps": 4.54,
+        "p50_ms": 218.831,
+        "p99_ms": 264.093,
+        "rss_mb": 2030.53,
+        "peak_rss_mb": 2051.49,
+        "jit_hits_s": 36988220,
+        "jit_blocks": 1548364
+      },
+      "last_screen": "target/w82b/tso5_tld_menu_w82b_tld.png"
+    },
+    "profiles": {
+      "data": "target/tso5_tld/phases.csv; {orig,fix,menu}*.csv all sampled TIDs; *.raw / *.before / *.after and *.trace, *.wakes.json. Scripts: collect, res, profile.py, util.py, wakes.py, agg.py. Nominal labels include start-of-sample setup delay, see device clock in raw.",
+      "fields": "Main utime/stime and run % of one logical CPU; RSS MB per launcher; R/S/D sample counts, not time; TLD total = sum schedstat runtime. Policy MHz = scaling_cur_freq median. time_in_state ticks: A520=0-3 vs A720=4-7. /top-app cpu and cpuset; TLD main nice -2, wineserver 0 mask 0-7.",
+      "orig530": {
+        "main_user_system_run": [
+          31.49,
+          61.94,
+          93.39
+        ],
+        "main_RSD": [
+          50,
+          0,
+          0
+        ],
+        "main_uclamp_max_start": 500,
+        "policy_0_4_7_MHz": [
+          1804.8,
+          1612.8,
+          633.6
+        ],
+        "TLD_threads": 61,
+        "TLD_core_equiv": 1.704,
+        "A520_A720_ticks": [
+          0,
+          5829
+        ],
+        "wineserver_run_pct": 7.09
+      },
+      "orig1205": {
+        "main_user_system_run": [
+          35.16,
+          61.67,
+          96.79
+        ],
+        "main_RSD": [
+          49,
+          1,
+          0
+        ],
+        "main_uclamp_max_start": 500,
+        "policy_0_4_7_MHz": [
+          1804.8,
+          1612.8,
+          633.6
+        ],
+        "TLD_threads": 61,
+        "TLD_core_equiv": 1.445,
+        "A520_A720_ticks": [
+          0,
+          5333
+        ],
+        "wineserver_run_pct": 6.37
+      },
+      "menu205": {
+        "main_user_system_run": [
+          67.64,
+          20.53,
+          88.2
+        ],
+        "main_RSD": [
+          48,
+          2,
+          0
+        ],
+        "main_uclamp_max_start": 1024,
+        "policy_0_4_7_MHz": [
+          1804.8,
+          2073.6,
+          1555.2
+        ],
+        "TLD_threads": 61,
+        "TLD_core_equiv": 2.02,
+        "A520_A720_ticks": [
+          0,
+          5653
+        ],
+        "wineserver_run_pct": 9.49
+      },
+      "menu320": {
+        "main_user_system_run": [
+          43.04,
+          19.56,
+          62.65
+        ],
+        "main_RSD": [
+          30,
+          20,
+          0
+        ],
+        "main_uclamp_max_start": 1024,
+        "policy_0_4_7_MHz": [
+          1804.8,
+          2073.6,
+          633.6
+        ],
+        "TLD_threads": 61,
+        "TLD_core_equiv": 1.808,
+        "A520_A720_ticks": [
+          0,
+          5174
+        ],
+        "wineserver_run_pct": 9.15
+      },
+      "menu470": {
+        "main_user_system_run": [
+          64.56,
+          18.45,
+          83.03
+        ],
+        "main_RSD": [
+          48,
+          2,
+          0
+        ],
+        "main_uclamp_max_start": 1024,
+        "policy_0_4_7_MHz": [
+          1804.8,
+          2073.6,
+          1900.8
+        ],
+        "TLD_threads": 64,
+        "TLD_core_equiv": 2.828,
+        "A520_A720_ticks": [
+          0,
+          8996
+        ],
+        "wineserver_run_pct": 3.67
+      },
+      "menu575": {
+        "main_user_system_run": [
+          67.74,
+          18.35,
+          86.06
+        ],
+        "main_RSD": [
+          48,
+          2,
+          0
+        ],
+        "main_uclamp_max_start": 1024,
+        "policy_0_4_7_MHz": [
+          1804.8,
+          2073.6,
+          1900.8
+        ],
+        "TLD_threads": 64,
+        "TLD_core_equiv": 2.842,
+        "A520_A720_ticks": [
+          0,
+          9184
+        ],
+        "wineserver_run_pct": 4.05
+      },
+      "perfetto": "menu320: 2753 ms trace, 1239 ms on CPU and 1272 ms observed sleeping for main. 308 wakes by wineserver, 368 by TLD, 3 launcher, 907 other. No evidence of 2.5 s ACK expirations."
+    },
+    "sources": {
+      "crates/runtime-core/native/w6_2_jit.c": "fd08c9f6b9929e6e70f7d40d18fe38a880b0ba78a15b491d18346a30ceeac139",
+      "crates/runtime-core/native/w6_2_unixlib.c": "1ae63525c6724346cb0cd96949c6576f83cbbdf7cdaa9fbc324606df8bf6a3fd",
+      "crates/runtime-core/native/w8_1_win32u.patch": "380a98aa7f7ce5d0af18681a78efa99d2608babb9ece3d5a6bf8a5121a0c3e2f",
+      "crates/runtime-core/native/w8_1_win32u.sh": "c208280b4b079cc5f6c6c09a59f24c33986912b8479d9ca9c168649175fc62ea",
+      "crates/runtime-core/native/build_w7_2c_apk.sh": "f80af833e01bbb8a0aa808009c0270fa735dcb3979e43f43cef463cf9d982199",
+      "tasks/active/W8-2c.json": "0b6181400ca7fae0570cbc57bd9d8817179ce63b078b6fc6edafc9156098e83a",
+      "tests/mre/w8-2c.sh": "9d243d03f3dc8070c2482546045774e64e296fe0d6ab0bf7ed8e57913f6cd894"
+    }
+  },
+  "tso5_lushfoil": {
+    "status": "MENU_CONFIRMED; PARTIAL acceptance",
+    "phase": "lush_small",
+    "device": "RMX5051 <device-serial>",
+    "apk_sha256": "5f8759522e15cbd7ebc8794d31a2c5bba6cc8477faf091009b32276a0c2e2c8d",
+    "source_files": [
+      "crates/runtime-core/native/w7_2a_launcher_jni.c",
+      "tests/mre/w8-2c.sh",
+      "tasks/reports/W8-2c.result.json"
+    ],
+    "facts": [
+      "RMX5051 <device-serial>, system Adreno (TM) 810 0x5143:0x44010000, E031.47.18.29. DXVK 2.6.2+, numCompilerThreads=3, dxgi.maxSharedMemory/maxDeviceMemory=2048, graphicsPipelineLibrary=0, VK_EXT_descriptor_buffer not enabled.",
+      "tso4_final: DxvkGraphicsPipeline: Failed to compile pipeline: -13 at 455.729s. Triangle list, sample count 1, one VK_FORMAT_R8_UNORM, no depth/blend. VS_9d7d4b88b7563f84f6764190e8805a98c8c957ae FS_8e6f6042645bb1d58df130c1b13a2422a9746a92. DxvkSubmissionQueue: Command submission failed: VK_ERROR_DEVICE_LOST at 464.090s.",
+      "Original logcat limited to launcher. Same shader hashes on tso5_tld at 226.282s: 02:59:01.020 AdrenoVK-0 Failed to link shaders. / Pipeline create failed. Adreno-GSL log_gpu_snapshot at 02:59:11.006 and 02:59:13.083; no snapshot path. Device lost at 238.346s. No corresponding LMK kill in captured tags.",
+      "R8 retry without optimization returned -13; experimental interception removed. AO=0 alone: no -13 but submission still lost at 232.592s. Broader lite trial reached menu. On subsequent launch private ini was empty (bytes=0).",
+      "Final: only direct LushfoilSim-Win64-Shipping.exe on system Adreno 810 seeds missing/empty prefix_lushfoil/drive_c/users/xuser/AppData/Local/LushfoilSim/Saved/Config/Windows/Engine.ini: [SystemSettings] r.AmbientOcclusionLevels=0 r.ShadowQuality=0 r.AntiAliasingMethod=1. Non-empty user settings preserved. 960x540 unchanged. No change to DXVK, compiler count, Vulkan bridge, 2.5s socket or 2s upscaler fence. No slow ACK. Final 653.871s: 5674 frames, input delivered 103, 0 drops. Raw live phase lush_small is the tso5_lushfoil result.",
+      "DXVK read 1/197/198/227 valid cache entries (tso4_final/base/AO/final). No deletion. APK dxvk/{d3d11,dxgi}.dll byte identical to staging. Legacy and tso5_tld source hashes verified. Games before/after stat: 0 differences.",
+      "Final clean Vulkan run through both thresholds. Esc after photo intro: menu captured at ~331.6s. Swipe music -> graphics, Win32 delivered 10 -> 53. Esc closed/reopened 57 -> 59 -> 61; no drops. LMB did not confirm a graphics submenu.",
+      "37 arm64 ELF LOAD=0x4000, zero __emutls_get_address, no x18/w18 in our code; external Wine preloader and Unix ntdll use x18. zipalign -c -P 16 4 and apksigner v3 verified. untrusted_app. Live W^X max [0,0]."
+    ],
+    "hypotheses": [
+      "AO path implicated, not identified from shader source. GPU fault root cause inside driver unknown; no accessible GPU dump. Shadow vs AA contribution not isolated. No evidence of one corrupt DXVK cache entry."
+    ],
+    "limitations": [
+      "No cold-cache or full gameplay test. No TLD rerun on this APK. Timings reflect both JIT changes and warmer cache. Existing pe_sha256 mismatch for separate AOT cache not fixed. 4x4 AHardwareBuffer probe errors still logged. Menu slow; not a playability claim.",
+      "MRE initially failed compilation (missing lushfoil_ini, profilered.log; shell rc not retained). Native --live via existing probe; W8 live directly with --update-existing. Shell success alone is not rendering success."
+    ],
+    "gates": {
+      "G0": "SKIP: scope audit excluded; previous whole-tree G0 failure in tso5_tld not cleared. Session-only diff separately counted.",
+      "G1": "PASS",
+      "G2": "SKIP: audits excluded",
+      "G3": "PASS",
+      "G4": "PASS",
+      "G5": "PASS",
+      "G6": "PASS",
+      "G7": "SKIP: invokes G2; native live run separately",
+      "G8": "PASS",
+      "G9": "SKIP: explicitly excluded"
+    },
+    "commands_rc": {
+      "bash tests/mre/w8-2c.sh": 0,
+      "bash target/tso5_tld/live --live": 0,
+      "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-asan": 0,
+      "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-tsan": 0,
+      "bash crates/runtime-core/native/build_w8_2b_apk.sh --jvm-tests": 0,
+      "bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk": 0,
+      "python3 target/tso5_lushfoil/align.py": 0,
+      "python3 target/tso5_lushfoil/apk_regs.py": 0,
+      "python3 target/tso4/verify.py": 0,
+      "apksigner verify --verbose target/w82b/aotx64-launcher-debug.apk": 0,
+      "zipalign -c -P 16 4 target/w82b/aotx64-launcher-debug.apk": 0,
+      "bash scripts/gates/g1_build_lint.sh": 0,
+      "bash scripts/gates/g3_determinism.sh": 0,
+      "bash scripts/gates/g4_safety_tests.sh": 0,
+      "bash scripts/gates/g5_pe_smoke.sh": 0,
+      "bash scripts/gates/g6_oracle_selftest.sh": 0,
+      "bash scripts/gates/g8_budget_baseline.sh": 0,
+      "ANDROID_SERIAL=<device-serial> W82B_PRESETS=lushfoil W82B_STABLE_FRAMES=1000000 W82B_POST_PRESENT_S=0 bash crates/runtime-core/native/w8_2b_live.sh lush_tso5_base --update-existing": 0,
+      "ANDROID_SERIAL=<device-serial> W82B_PRESETS=lushfoil W82B_STABLE_FRAMES=1000000 W82B_POST_PRESENT_S=0 bash crates/runtime-core/native/w8_2b_live.sh lush_retry --update-existing": 0,
+      "ANDROID_SERIAL=<device-serial> W82B_PRESETS=lushfoil W82B_STABLE_FRAMES=1000000 W82B_POST_PRESENT_S=0 bash crates/runtime-core/native/w8_2b_live.sh lush_ao --update-existing": 0,
+      "ANDROID_SERIAL=<device-serial> W82B_PRESETS=lushfoil W82B_STABLE_FRAMES=1000000 W82B_POST_PRESENT_S=0 bash crates/runtime-core/native/w8_2b_live.sh lush_lite --update-existing": 0,
+      "ANDROID_SERIAL=<device-serial> W82B_PRESETS=lushfoil W82B_STABLE_FRAMES=1000000 W82B_POST_PRESENT_S=0 bash crates/runtime-core/native/w8_2b_live.sh lush_unstage --update-existing": 0,
+      "ANDROID_SERIAL=<device-serial> W82B_PRESETS=lushfoil W82B_STABLE_FRAMES=1000000 W82B_POST_PRESENT_S=0 W82B_TIMEOUT_S=650 bash crates/runtime-core/native/w8_2b_live.sh lush_small --update-existing": 0
+    },
+    "diagnostics": {
+      "lush_tso5_base": {
+        "DXVK: v": 67.078,
+        "vkQueuePresentKHR result=0": 79.962,
+        "Using 3 compiler threads": 96.801,
+        "rgb": 96.864,
+        "Failed to compile pipeline:": 226.282,
+        "Shader stages:": 226.283,
+        "VK_ERROR_DEVICE_LOST": 238.346
+      },
+      "lush_retry": {
+        "DXVK: v": 59.901,
+        "vkQueuePresentKHR result=0": 72.853,
+        "Using 3 compiler threads": 89.193,
+        "rgb": 89.261,
+        "Failed to compile pipeline:": 214.556,
+        "Shader stages:": 214.556,
+        "VK_ERROR_DEVICE_LOST": 229.569
+      },
+      "lush_ao": {
+        "DXVK: v": 65.022,
+        "vkQueuePresentKHR result=0": 77.745,
+        "Using 3 compiler threads": 94.216,
+        "rgb": 94.289,
+        "VK_ERROR_DEVICE_LOST": 232.592
+      },
+      "lush_lite": {
+        "DXVK: v": 64.631,
+        "vkQueuePresentKHR result=0": 77.164,
+        "Using 3 compiler threads": 93.515,
+        "rgb": 93.558
+      }
+    },
+    "measurement": "seconds from start_session. FIRST_RGB = staged=1 max_rgb>0 submit=0. fps,p50_ms,p99_ms = JNI last 1024 intervals <5 s (includes spinner or stale). fps_30s is actual delta frames / delta t. jit_s = cumulative jit_hits / t.",
+    "runs": {
+      "tso4_final": {
+        "events": {
+          "DXVK: v": 88.093,
+          "vkQueuePresentKHR result=0": 114.14,
+          "Using 3 compiler threads": 148.15,
+          "rgb": 148.208,
+          "Failed to compile pipeline:": 455.729,
+          "Shader stages:": 455.73,
+          "VK_ERROR_DEVICE_LOST": 464.09
+        },
+        "wx": [
+          0,
+          0
+        ],
+        "peak_rss": 2168.04,
+        "last_update": 463.894,
+        "end": {
+          "t": 623.835,
+          "frames": 12883,
+          "delta30": 0,
+          "delta_s": 29.919,
+          "fps_30s": 0.0,
+          "jit_s": 16067258,
+          "fps": 52.94,
+          "p50_ms": 16.543,
+          "p99_ms": 30.807,
+          "rss_mb": 2096.86,
+          "stage1_steps": 24664849,
+          "win32_input_delivered": 8,
+          "win32_input_failed": 0,
+          "input_dropped": 0
+        },
+        "samples": {
+          "180": {
+            "t": 179.949,
+            "frames": 1653,
+            "delta30": 1606,
+            "delta_s": 29.708,
+            "fps_30s": 54.06,
+            "jit_s": 7521181,
+            "fps": 54.07,
+            "p50_ms": 16.888,
+            "p99_ms": 50.411,
+            "rss_mb": 907.64,
+            "stage1_steps": 3093097,
+            "win32_input_delivered": 0,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "240": {
+            "t": 240.064,
+            "frames": 4654,
+            "delta30": 1646,
+            "delta_s": 30.058,
+            "fps_30s": 54.761,
+            "jit_s": 13960727,
+            "fps": 58.85,
+            "p50_ms": 16.259,
+            "p99_ms": 33.844,
+            "rss_mb": 1168.96,
+            "stage1_steps": 5844834,
+            "win32_input_delivered": 0,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "300": {
+            "t": 299.953,
+            "frames": 8014,
+            "delta30": 1596,
+            "delta_s": 30.079,
+            "fps_30s": 53.06,
+            "jit_s": 19242381,
+            "fps": 57.15,
+            "p50_ms": 16.654,
+            "p99_ms": 35.644,
+            "rss_mb": 1401.25,
+            "stage1_steps": 8168866,
+            "win32_input_delivered": 0,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "330": {
+            "t": 330.249,
+            "frames": 9808,
+            "delta30": 1794,
+            "delta_s": 30.296,
+            "fps_30s": 59.216,
+            "jit_s": 20318766,
+            "fps": 59.44,
+            "p50_ms": 16.55,
+            "p99_ms": 30.878,
+            "rss_mb": 1464.3,
+            "stage1_steps": 9758925,
+            "win32_input_delivered": 0,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "386": {
+            "t": 385.908,
+            "frames": 12880,
+            "delta30": 1677,
+            "delta_s": 29.891,
+            "fps_30s": 56.104,
+            "jit_s": 23527492,
+            "fps": 59.62,
+            "p50_ms": 16.543,
+            "p99_ms": 30.503,
+            "rss_mb": 1951.95,
+            "stage1_steps": 13787852,
+            "win32_input_delivered": 0,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "455": {
+            "t": 454.741,
+            "frames": 12881,
+            "delta30": 0,
+            "delta_s": 29.607,
+            "fps_30s": 0.0,
+            "jit_s": 21447854,
+            "fps": 52.95,
+            "p50_ms": 16.543,
+            "p99_ms": 30.807,
+            "rss_mb": 2097.0,
+            "stage1_steps": 23331285,
+            "win32_input_delivered": 0,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "464": {
+            "t": 463.995,
+            "frames": 12883,
+            "delta30": 2,
+            "delta_s": 29.792,
+            "fps_30s": 0.067,
+            "jit_s": 21037010,
+            "fps": 52.94,
+            "p50_ms": 16.543,
+            "p99_ms": 30.807,
+            "rss_mb": 2125.26,
+            "stage1_steps": 23337679,
+            "win32_input_delivered": 0,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "480": {
+            "t": 479.941,
+            "frames": 12883,
+            "delta30": 2,
+            "delta_s": 30.182,
+            "fps_30s": 0.066,
+            "jit_s": 20716722,
+            "fps": 52.94,
+            "p50_ms": 16.543,
+            "p99_ms": 30.807,
+            "rss_mb": 2113.47,
+            "stage1_steps": 24218826,
+            "win32_input_delivered": 0,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "500": {
+            "t": 499.694,
+            "frames": 12883,
+            "delta30": 0,
+            "delta_s": 29.656,
+            "fps_30s": 0.0,
+            "jit_s": 20026266,
+            "fps": 52.94,
+            "p50_ms": 16.543,
+            "p99_ms": 30.807,
+            "rss_mb": 2117.3,
+            "stage1_steps": 24591172,
+            "win32_input_delivered": 0,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "550": {
+            "t": 549.772,
+            "frames": 12883,
+            "delta30": 0,
+            "delta_s": 29.912,
+            "fps_30s": 0.0,
+            "jit_s": 18215801,
+            "fps": 52.94,
+            "p50_ms": 16.543,
+            "p99_ms": 30.807,
+            "rss_mb": 2118.59,
+            "stage1_steps": 24625358,
+            "win32_input_delivered": 0,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "600": {
+            "t": 599.849,
+            "frames": 12883,
+            "delta30": 0,
+            "delta_s": 29.876,
+            "fps_30s": 0.0,
+            "jit_s": 16707793,
+            "fps": 52.94,
+            "p50_ms": 16.543,
+            "p99_ms": 30.807,
+            "rss_mb": 2119.03,
+            "stage1_steps": 24659836,
+            "win32_input_delivered": 8,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "623.835": {
+            "t": 623.835,
+            "frames": 12883,
+            "delta30": 0,
+            "delta_s": 29.919,
+            "fps_30s": 0.0,
+            "jit_s": 16067258,
+            "fps": 52.94,
+            "p50_ms": 16.543,
+            "p99_ms": 30.807,
+            "rss_mb": 2096.86,
+            "stage1_steps": 24664849,
+            "win32_input_delivered": 8,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          }
+        },
+        "spinner": {
+          "t": 386.659,
+          "frames": 12881,
+          "delta30": 1634,
+          "delta_s": 29.909,
+          "fps_30s": 54.632,
+          "jit_s": 23493374,
+          "fps": 52.95,
+          "p50_ms": 16.543,
+          "p99_ms": 30.807,
+          "rss_mb": 1810.7,
+          "stage1_steps": 13832719,
+          "win32_input_delivered": 0,
+          "win32_input_failed": 0,
+          "input_dropped": 0
+        }
+      },
+      "tso5_lushfoil": {
+        "events": {
+          "DXVK: v": 65.45,
+          "vkQueuePresentKHR result=0": 77.985,
+          "Using 3 compiler threads": 94.074,
+          "rgb": 94.124
+        },
+        "wx": [
+          0,
+          0
+        ],
+        "peak_rss": 2179.3,
+        "last_update": 653.368,
+        "end": {
+          "t": 653.871,
+          "frames": 5674,
+          "delta30": 24,
+          "delta_s": 29.836,
+          "fps_30s": 0.804,
+          "jit_s": 22239502,
+          "fps": 2.38,
+          "p50_ms": 17.214,
+          "p99_ms": 2655.376,
+          "rss_mb": 2077.56,
+          "stage1_steps": 497398654,
+          "win32_input_delivered": 103,
+          "win32_input_failed": 0,
+          "input_dropped": 0
+        },
+        "samples": {
+          "180": {
+            "t": 180.275,
+            "frames": 4722,
+            "delta30": 1739,
+            "delta_s": 30.116,
+            "fps_30s": 57.743,
+            "jit_s": 26939316,
+            "fps": 56.85,
+            "p50_ms": 16.563,
+            "p99_ms": 32.494,
+            "rss_mb": 1915.93,
+            "stage1_steps": 10573750,
+            "win32_input_delivered": 0,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "240": {
+            "t": 240.022,
+            "frames": 5375,
+            "delta30": 8,
+            "delta_s": 30.292,
+            "fps_30s": 0.264,
+            "jit_s": 28001164,
+            "fps": 33.82,
+            "p50_ms": 16.642,
+            "p99_ms": 32.494,
+            "rss_mb": 2111.93,
+            "stage1_steps": 26245208,
+            "win32_input_delivered": 6,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "300": {
+            "t": 299.863,
+            "frames": 5415,
+            "delta30": 28,
+            "delta_s": 30.337,
+            "fps_30s": 0.923,
+            "jit_s": 25837978,
+            "fps": 12.31,
+            "p50_ms": 16.674,
+            "p99_ms": 1815.842,
+            "rss_mb": 2045.16,
+            "stage1_steps": 95196440,
+            "win32_input_delivered": 8,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "330": {
+            "t": 329.759,
+            "frames": 5427,
+            "delta30": 12,
+            "delta_s": 29.896,
+            "fps_30s": 0.401,
+            "jit_s": 24899433,
+            "fps": 9.53,
+            "p50_ms": 16.687,
+            "p99_ms": 2400.179,
+            "rss_mb": 2038.91,
+            "stage1_steps": 127386153,
+            "win32_input_delivered": 10,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "386": {
+            "t": 385.676,
+            "frames": 5463,
+            "delta30": 21,
+            "delta_s": 29.919,
+            "fps_30s": 0.702,
+            "jit_s": 24118546,
+            "fps": 6.28,
+            "p50_ms": 16.739,
+            "p99_ms": 2567.332,
+            "rss_mb": 2065.76,
+            "stage1_steps": 189613626,
+            "win32_input_delivered": 57,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "455": {
+            "t": 454.899,
+            "frames": 5514,
+            "delta30": 24,
+            "delta_s": 29.908,
+            "fps_30s": 0.802,
+            "jit_s": 23346012,
+            "fps": 4.38,
+            "p50_ms": 16.835,
+            "p99_ms": 2655.376,
+            "rss_mb": 2058.81,
+            "stage1_steps": 267763291,
+            "win32_input_delivered": 61,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "464": {
+            "t": 463.887,
+            "frames": 5520,
+            "delta30": 22,
+            "delta_s": 29.786,
+            "fps_30s": 0.739,
+            "jit_s": 23258183,
+            "fps": 4.24,
+            "p50_ms": 16.843,
+            "p99_ms": 2655.376,
+            "rss_mb": 2061.21,
+            "stage1_steps": 278251691,
+            "win32_input_delivered": 61,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "480": {
+            "t": 479.946,
+            "frames": 5534,
+            "delta30": 24,
+            "delta_s": 30.241,
+            "fps_30s": 0.794,
+            "jit_s": 23147207,
+            "fps": 3.97,
+            "p50_ms": 16.869,
+            "p99_ms": 2655.376,
+            "rss_mb": 2064.42,
+            "stage1_steps": 296704431,
+            "win32_input_delivered": 61,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "500": {
+            "t": 499.885,
+            "frames": 5551,
+            "delta30": 25,
+            "delta_s": 29.862,
+            "fps_30s": 0.837,
+            "jit_s": 22984916,
+            "fps": 3.68,
+            "p50_ms": 16.896,
+            "p99_ms": 2655.376,
+            "rss_mb": 2067.14,
+            "stage1_steps": 319619088,
+            "win32_input_delivered": 61,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "550": {
+            "t": 550.345,
+            "frames": 5591,
+            "delta30": 25,
+            "delta_s": 29.862,
+            "fps_30s": 0.837,
+            "jit_s": 22725678,
+            "fps": 3.13,
+            "p50_ms": 16.991,
+            "p99_ms": 2655.376,
+            "rss_mb": 2067.29,
+            "stage1_steps": 378454908,
+            "win32_input_delivered": 61,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "600": {
+            "t": 599.936,
+            "frames": 5630,
+            "delta30": 25,
+            "delta_s": 29.825,
+            "fps_30s": 0.838,
+            "jit_s": 22475358,
+            "fps": 2.72,
+            "p50_ms": 17.108,
+            "p99_ms": 2655.376,
+            "rss_mb": 2072.32,
+            "stage1_steps": 434582485,
+            "win32_input_delivered": 79,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          },
+          "623.835": {
+            "t": 624.035,
+            "frames": 5650,
+            "delta30": 25,
+            "delta_s": 29.908,
+            "fps_30s": 0.836,
+            "jit_s": 22360844,
+            "fps": 2.56,
+            "p50_ms": 17.142,
+            "p99_ms": 2655.376,
+            "rss_mb": 2075.16,
+            "stage1_steps": 462764991,
+            "win32_input_delivered": 103,
+            "win32_input_failed": 0,
+            "input_dropped": 0
+          }
+        },
+        "spinner": {
+          "t": 193.208,
+          "frames": 5367,
+          "delta30": 1630,
+          "delta_s": 30.297,
+          "fps_30s": 53.801,
+          "jit_s": 29293888,
+          "fps": 54.33,
+          "p50_ms": 16.634,
+          "p99_ms": 26.296,
+          "rss_mb": 1800.96,
+          "stage1_steps": 12551158,
+          "win32_input_delivered": 6,
+          "win32_input_failed": 0,
+          "input_dropped": 0
+        }
+      }
+    },
+    "stop": "timeout",
+    "screenshots": [
+      "target/tso5_lushfoil/tso5_lushfoil_menu.png",
+      "target/tso5_lushfoil/tso5_lushfoil_move.png",
+      "target/tso5_lushfoil/tso5_lushfoil_close.png",
+      "target/tso5_lushfoil/tso5_lushfoil_reopen.png",
+      "target/tso5_lushfoil/tso5_lushfoil_after464.png",
+      "target/tso5_lushfoil/tso5_lushfoil_end.png"
+    ],
+    "logs": [
+      "target/w82b/lush_small_w82b_lushfoil.log",
+      "target/tso5_lushfoil/lush_small.child",
+      "target/tso5_lushfoil/lush_small.driver",
+      "target/tso5_lushfoil/lush_tso5_base.child"
+    ]
+  }
+}

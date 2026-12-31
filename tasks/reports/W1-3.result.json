@@ -1,0 +1,207 @@
+{
+  "task_id": "W1-3",
+  "status": "completed_with_skips",
+  "base_commit": "087c9c5e1e072bfdcf466f0fce8d042827d49239",
+  "facts": {
+    "commands": [
+      {
+        "command": "bash scripts/gates/run_all.sh tasks/active/W1-3.json --report tasks/reports/W1-3.gates.json",
+        "exit_code": 0,
+        "result": "G0 PASS; G1 PASS (fmt, Clippy -D warnings, workspace, Android check, ABI); automatic G2 SKIP; G3 PASS"
+      },
+      {
+        "command": "bash scripts/gates/g2_abi_audit.sh --scan target/native-arm64/w1_3_runner.o --scan target/native-arm64/w1_3_runner --scan target/native-arm64/w1_3_emitted_check.o",
+        "exit_code": 0,
+        "result": [
+          "PASS ABI v1: 4 exact lines",
+          "PASS W^X: 56 source files",
+          "PASS x18: target/native-arm64/w1_3_emitted_check.o (229047 instructions)",
+          "PASS x18: target/native-arm64/w1_3_runner (1343 instructions)",
+          "PASS x18: target/native-arm64/w1_3_runner.o (899 instructions)"
+        ]
+      },
+      {
+        "command": "cargo test --workspace",
+        "exit_code": 0,
+        "result": "53 passed; 0 failed; 0 ignored"
+      },
+      {
+        "command": "cargo test -p aot-compiler --test diff_w1_3 -- --nocapture",
+        "exit_code": 0,
+        "result": "4 PASS including INV-3, INV-8"
+      },
+      {
+        "command": "cargo test -p oracle-fuzz -p guest-ir --test sse",
+        "exit_code": 0,
+        "result": "6 PASS including 5000 prefix mutations, no unwrap/expect in frontend, bit coverage and MRE seed"
+      },
+      {
+        "command": "cargo run --release -p aot-compiler --bin w1_3_diff -- --smoke",
+        "exit_code": 0,
+        "result": "PASS: 1564 cases per mode"
+      },
+      {
+        "command": "cargo run --release -p aot-compiler --bin w1_3_diff",
+        "exit_code": 0,
+        "result": "PASS: 13064 device/host comparisons; diagnostic raw NaNs in separate packet"
+      },
+      {
+        "command": "cargo run --release -p aot-compiler --bin w1_2_diff",
+        "exit_code": 0,
+        "result": "PASS: 10754 device/host comparisons"
+      },
+      {
+        "command": "cargo run --release -p aot-compiler --bin w1_diff",
+        "exit_code": 0,
+        "result": "PASS: 20788 device/host comparisons"
+      },
+      {
+        "command": "bash scripts/gates/g6_oracle_selftest.sh",
+        "exit_code": 0,
+        "result": "PASS: 2 matching runs"
+      },
+      {
+        "command": "bash scripts/gates/g7_device_smoke.sh",
+        "exit_code": 0,
+        "result": "PASS G7 device run"
+      },
+      {
+        "command": "git diff --check",
+        "exit_code": 0,
+        "result": "PASS"
+      },
+      {
+        "command": "git remote -v",
+        "exit_code": 0,
+        "result": "empty"
+      },
+      {
+        "command": "adb shell ls /data/local/tmp",
+        "exit_code": 0,
+        "result": "No remaining W1, aotx or rt_smoke binaries/directories"
+      }
+    ],
+    "scope": "User approved narrowing native/w1_* to w1_runner.c and w1_host_x64.c; all former native artifacts/sources protected. No dependency or gate changes. Python stdlib checked all constraints in the project task schema.",
+    "environment": "Linux x86_64 vs Android ARM64 RMX5051 via adb. CPU advertises flagm and flagm2. NDK 26.3.11579264 API 21, -ffixed-x18.",
+    "mapping": "MAP_FIXED_NOREPLACE code=0x10000000 data=0x20000000 stack=0x30000000 on both; each arena 65536 B with guards; page size 4096 via sysconf. SHA-256(data || stack); host RW then RX, Android dual memfd RW/RX plus cache flush.",
+    "instructions": [
+      "MOVAPS/UPS/APD/UPD/DQA/DQU/SS/SD/D/Q, LDMXCSR/STMXCSR",
+      "ADD/SUB/MUL/DIV/SQRT/MIN/MAX/CMP[0..7] SS/SD/PS/PD; AND/ANDN/OR/XOR PS/PD; COMI/UCOMI SS/SD",
+      "CVTSI2SS/SD, CVT[T]SS/SD2SI 32/64, CVTSS2SD, CVTSD2SS, CVTDQ2PS, CVT[T]PS2DQ",
+      "PXOR POR PAND PANDN PADD/PSUB B/W/D/Q PCMPEQB/D PCMPGTD SHUFPS/PD PSHUFD PUNPCKL/HDQ PUNPCKL/HQDQ PSLLD/Q PSRLD/Q PSRAD imm8 PMOVMSKB MOVMSKPS/PD"
+    ],
+    "w1_3": {
+      "seed": "0x5e3213df80ad7721",
+      "generator": "xorshift64",
+      "modes": [
+        {
+          "flagm": false,
+          "flagm2": false
+        },
+        {
+          "flagm": true,
+          "flagm2": true
+        }
+      ],
+      "same_per_mode": {
+        "manual": 1521,
+        "inv3": 11,
+        "random": 5000,
+        "total": 6532,
+        "xmm_bits": 13377536,
+        "diffs": {
+          "GPR": 0,
+          "XMM": 0,
+          "EFLAGS": 0,
+          "MXCSR": 0,
+          "mem_digest": 0,
+          "trap_kind": 0,
+          "trap_guest_rip": 0
+        },
+        "traps": {
+          "read": 5,
+          "write": 2,
+          "alignment": 3,
+          "invalid_mxcsr": 1
+        },
+        "sticky_set_in_final_frames": {
+          "IE": 2424,
+          "DE": 251,
+          "ZE": 49,
+          "OE": 1070,
+          "UE": 1114,
+          "PE": 4879
+        },
+        "initial_controls": {
+          "neither": 2664,
+          "daz_only": 1292,
+          "ftz_only": 1288,
+          "both": 1288
+        }
+      },
+      "comparison": "16 GPRs, all 2048 XMM bits per frame, arithmetic EFLAGS and DF, full 32-bit MXCSR, digest, trap kind and RIP. No NaN or status tolerance. Offset-zero faults also checked against inputs and initial memory.",
+      "fp": "Scalar lanes via INS. MIN/MAX compare and select second operand on NaN or equality. Rounding bits reversed in FPCR; DAZ and FTZ independent software lane transforms. FPSR plus explicit per-lane DE and FTZ sticky updates. FPCR/FPSR checked restored on every return. IOC per conversion lane selects INT_MIN; 32-bit writes zero extend.",
+      "nan": "First input NaN priority with quiet bit for arithmetic, no payload masking. Generated invalid results use negative x86 indefinite. Diagnostic packet with correction off is excluded from PASS totals; +13 static words DIV/SUB, +10 SQRT versus same backend native_nan=true.",
+      "flagm2": "160 COMI flow snippets: 15680 vs 15520 ARM words, one fewer per COMI/UCOMI with AXFLAG; structural test isolates FlagM2 from FlagM. Not a timing benchmark.",
+      "deterministic": "Two compilations of every case compare all words and trap-site metadata; hashes of concatenated little-endian words.",
+      "sha256": {
+        "false": "59131623f5dd0e42673d465a6459068ea9702a159a3dd9a565412d250f58d089",
+        "true": "34bdb43eec40fd70e45757733ea80392c3e0e43625efd874e75d1c47128d7f65"
+      },
+      "output": [
+        "NaN zero/zero x86=0xffc00000 ARM_native=0x7fc00000 ARM_fixed=0xffc00000 extra_words=13",
+        "NaN inf-inf x86=0xffc00000 ARM_native=0x7fc00000 ARM_fixed=0xffc00000 extra_words=13",
+        "NaN sqrt-negative x86=0xffc00000 ARM_native=0x7fc00000 ARM_fixed=0xffc00000 extra_words=10",
+        "NaN zero/zero x86=0xfff8000000000000 ARM_native=0x7ff8000000000000 ARM_fixed=0xfff8000000000000 extra_words=13",
+        "NaN inf-inf x86=0xfff8000000000000 ARM_native=0x7ff8000000000000 ARM_fixed=0xfff8000000000000 extra_words=13",
+        "NaN sqrt-negative x86=0xfff8000000000000 ARM_native=0x7ff8000000000000 ARM_fixed=0xfff8000000000000 extra_words=10",
+        "PASS W1-3 flagm=false flagm2=false seed=0x5e3213df80ad7721 manual=1521 INV3=11 random=5000 GPR_diff=0 XMM_diff=0 EFLAGS_diff=0 MXCSR_diff=0 mem_digest_diff=0 trap_kind_diff=0 trap_guest_rip_diff=0",
+        "XMM_bits=13377536 MXCSR[IE,DE,ZE,OE,UE,PE]=[2424, 251, 49, 1070, 1114, 4879] DAZ_FTZ[none,daz,ftz,both]=[2664, 1292, 1288, 1288] traps=[6521, 5, 2, 0, 0, 0, 3, 1] words=2348903 comi_flow=160 comi_words=15680",
+        "PASS W1-3 flagm=true flagm2=true seed=0x5e3213df80ad7721 manual=1521 INV3=11 random=5000 GPR_diff=0 XMM_diff=0 EFLAGS_diff=0 MXCSR_diff=0 mem_digest_diff=0 trap_kind_diff=0 trap_guest_rip_diff=0",
+        "XMM_bits=13377536 MXCSR[IE,DE,ZE,OE,UE,PE]=[2424, 251, 49, 1070, 1114, 4879] DAZ_FTZ[none,daz,ftz,both]=[2664, 1292, 1288, 1288] traps=[6521, 5, 2, 0, 0, 0, 3, 1] words=2333740 comi_flow=160 comi_words=15520"
+      ]
+    },
+    "regressions": [
+      "PASS W1-2 flagm=false seed=0xa0124d554c444956 manual=352 INV3=25 random=5000 GPR_diff=0 EFLAGS_diff=0 mem_digest_diff=0 trap_kind_diff=0 trap_guest_rip_diff=0 mask_diff=0",
+      "PASS W1-2 flagm=true seed=0xa0124d554c444956 manual=352 INV3=25 random=5000 GPR_diff=0 EFLAGS_diff=0 mem_digest_diff=0 trap_kind_diff=0 trap_guest_rip_diff=0 mask_diff=0",
+      "PASS flagm=false seed=0x8d4264a07e11503b manual=394 random=10000 GPR_diff=0 EFLAGS_diff=0 naive=16762 inversions=1658 lazy_saves=0 words=769494 undefined_AF=4764 undefined_OF=1551",
+      "PASS flagm=true seed=0x8d4264a07e11503b manual=394 random=10000 GPR_diff=0 EFLAGS_diff=0 naive=16762 inversions=1658 lazy_saves=0 words=766178 undefined_AF=4764 undefined_OF=1551"
+    ],
+    "corrected_failures": [
+      {
+        "initial_command": "cargo run --release -p aot-compiler --bin w1_3_diff",
+        "exit_code": 1,
+        "mre": "tests/mre/w1-3-4043-false.txt",
+        "detail": "Original random-2554 seed 0xe8d8eed87cc17eb8; MXCSR dfa1 vs dfa3. Original ordinal predates extra edge tests."
+      },
+      {
+        "initial_command": "cargo run --release -p aot-compiler --bin w1_3_diff -- --smoke",
+        "exit_code": 1,
+        "mre": [
+          "tests/mre/w1-3-1478-false.txt",
+          "tests/mre/w1-3-1479-false.txt"
+        ],
+        "detail": "Negative denormal SQRT: 1f81 vs 1f83. Denormal / zero: 1f84 vs 1f86. Fixed IE/ZE priority over DE within the affected lane, retained mixed-lane checks; final full rerun PASS."
+      },
+      {
+        "initial_command": "cargo test -p aot-compiler --test diff_w1_3 -- --nocapture",
+        "exit_code": 101,
+        "detail": "Incorrect single-word test expectation replaced by LLVM-verified MOVZ+MOVK sequence. Retest PASS."
+      }
+    ],
+    "repository": "W1-2 local commit in 25 paths followed by clean status and zero remotes. W1-3 uncommitted."
+  },
+  "skips": {
+    "G2_auto": "No .o/.a/.aot in crates/runtime-core. Explicit scan PASS on all three target/native-arm64 artifacts; 229047 emitted instructions equal .inst count.",
+    "G4": "Gate script absent; no claim of full G0-G9 acceptance.",
+    "G5": "Gate script absent; no claim of full G0-G9 acceptance.",
+    "G8": "Gate script absent; no claim of full G0-G9 acceptance.",
+    "G9": "Gate script absent; no claim of full G0-G9 acceptance."
+  },
+  "limitations": [
+    "Trusted local snippets, not arbitrary binaries or full Windows SEH. FP exception masks remain enabled in tests; sticky flags implemented, unmasked SIMD exception delivery not implemented.",
+    "No physical 16 KiB test. Exact comparisons on this finite corpus and hardware, not exhaustive FP verification. RCP/RSQRT and VEX/AVX excluded.",
+    "Static code counts, not dynamic speed measurements. Cargo integration and G2 discovery unchanged. W2 not started."
+  ],
+  "hypotheses": []
+}

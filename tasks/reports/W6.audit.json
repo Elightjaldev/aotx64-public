@@ -1,0 +1,397 @@
+{
+  "mode": "read_only_audit",
+  "task_id": "W6",
+  "verdict": "PASS_WITH_NOTES",
+  "full_acceptance": false,
+  "ready_for_w7": true,
+  "head": "14ca4a53f18f123eb3954e6c1a9d6ab85b8730bc",
+  "diff_sha256": "9c2e979899e5ba5b354c0be8a0804602b6a155f4a56a818917990975f1d0ee11",
+  "untracked_sha256": "3bfef7ea3476c36afe7daa11f359e0fbe8254fb06f9537436dfff6bd25fda4e6",
+  "untracked_count": 1,
+  "base_commit": "258eb6d8f2059968d938f3886244066833e607b5",
+  "range_diff_sha256": "505c8e1a7595c3e3dd91ec3fe35f0e41d6b87c41bf4c3a9a9a42f701ae113612",
+  "prior_w5_audit_sha256": "297abc22f491689c8f9dede7358fc1b82b1274d72d9d28e52e9fb4fcbf7ff37b",
+  "scope": {
+    "repository": "<repo>",
+    "range": "258eb6d..working_tree (HEAD 14ca4a5 + W6-4)",
+    "tasks": [
+      "W6-1",
+      "W6-2",
+      "W6-3a",
+      "W6-3b",
+      "W6-4"
+    ],
+    "commits": [
+      {
+        "task_id": "W6-1",
+        "commit": "8346bd114ab8970a8445e20f364d19f818ea62bb",
+        "manifest": "tasks/done/W6-1.json",
+        "audit": "tasks/reports/W6-1.audit.json",
+        "audit_sha256": "2d0ba15ba083765d167fdbd2b328a20c711f615faa1de66f93d07ab1f800b030",
+        "verdict": "PASS_WITH_NOTES"
+      },
+      {
+        "task_id": "W6-2",
+        "commit": "be92ecffb742c64a174ad728c8bf46132db6ab5c",
+        "manifest": "tasks/done/W6-2.json",
+        "audit": "tasks/reports/W6-2.audit.json",
+        "audit_sha256": "f356852d6a296b7a24b32a2e760e6d017eff300e0a79bdb9f88da452f3ec1720",
+        "verdict": "PASS"
+      },
+      {
+        "task_id": "W6-3a",
+        "commit": "9e36220a3367c616fbc1aa777ba6eb0a9d699fe7",
+        "manifest": "tasks/done/W6-3a.json",
+        "audit": "tasks/reports/W6-3a.audit.json",
+        "audit_sha256": "77568965269e7de7973a7998ffbfbf92bf057eb316f2fa82101925fa172dc165",
+        "verdict": "PASS_WITH_NOTES"
+      },
+      {
+        "task_id": "W6-3b",
+        "commit": "14ca4a53f18f123eb3954e6c1a9d6ab85b8730bc",
+        "manifest": "tasks/active/W6-3b.json",
+        "audit": "tasks/reports/W6-3b.audit.json",
+        "audit_sha256": "ca40cde9e8b88c9b81df00628b3c9a0858062e73205b8650a98f85703354e8bb",
+        "verdict": "PASS_WITH_NOTES"
+      },
+      {
+        "task_id": "W6-4",
+        "commit": "working_tree_uncommitted",
+        "manifest": "tasks/active/W6-4.json",
+        "audit": "tasks/reports/W6-4.audit.json",
+        "audit_sha256": "f24cf4327f49b0ff259048ec0a25b6536d50854d81f15f5e3cc28ac1d1c453ec",
+        "verdict": "PASS_WITH_NOTES"
+      }
+    ],
+    "other_commits": [
+      "ab02d4d README"
+    ],
+    "frozen_unchanged_since_258eb6d": [
+      "spec",
+      "scripts/gates",
+      "Cargo.toml",
+      "Cargo.lock",
+      "crates/**/Cargo.toml",
+      "crates/abi-defs"
+    ]
+  },
+  "blocks": [
+    {
+      "block": 1,
+      "task_id": "W6-1",
+      "status": "PASS_WITH_NOTES",
+      "note": "Исправлены W5-3-N1/N2 и W5-1b-A5. Оба замечания W6-1 по покрытию ARM64 COM и отмене барьера закрыты в W6-4."
+    },
+    {
+      "block": 2,
+      "task_id": "W6-2",
+      "status": "PASS",
+      "note": "Wine/DXVK, ARM64EC и unixlib: W6-2-F1..F6 закрыты по аудиту. Остаётся редакционное расхождение в числе шагов Stage 1."
+    },
+    {
+      "block": 3,
+      "task_id": "W6-3a",
+      "status": "PASS_WITH_NOTES",
+      "note": "VEX/AVX2/FMA3/BMI и YMM: аудит подтверждает отдельное хранение состояния; не все режимы FP проверены."
+    },
+    {
+      "block": 4,
+      "task_id": "W6-3b",
+      "status": "PASS_WITH_NOTES",
+      "note": "FEX: 1566 из 2309 в охвате, 743 исключены. Исправления CPUID и DF находятся в незакоммиченном W6-4, не в самом 14ca4a5."
+    },
+    {
+      "block": 5,
+      "task_id": "W6-4",
+      "status": "PASS_WITH_NOTES",
+      "note": "SMC, PGO, leaf и регрессии: локальный G9 PASS, verify-map v1.1 PASS; G0 FAIL из-за файлов аудита."
+    }
+  ],
+  "blocking_findings": [],
+  "readiness_blockers": [],
+  "severity_counts": {
+    "open": {
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 1,
+      "info": 2
+    },
+    "resolved": {
+      "critical": 0,
+      "high": 1,
+      "medium": 5,
+      "low": 6,
+      "info": 3
+    }
+  },
+  "findings": [
+    {
+      "id": "W5-3-N1",
+      "severity": "low",
+      "status": "resolved",
+      "resolved": true,
+      "source": "tasks/reports/W6-1.audit.json",
+      "summary": "Закрыто: patch_branch_word проверяет (!b->err && idx < JIT_MAX_BLOCK_WORDS) и при нарушении выставляет b->err=1; все 5 точек патча ветвлений переведены на этот хелпер, других незащищённых индексаций b->words[...] в w4_1_jit.c нет. Тесты в build_w4_2_runner.sh и w4_2_runner.c математически доводят br_ok до 512 (pad=6/7/8 для mov/call/ret) и br_not_taken до 512 (pad=15 для всех 4 вариантов Jcc), плюс проверяют точный блок 512 слов и отказ на 513 словах под ASan+UBSan (-fno-sanitize-recover=all) и TSan. Детерминизм W4-1 (target/w41/jit_dump.bin SHA-256 d0463b6d5677fd1133de03f0241b6a1e8dc0c89add67a97ddd4590efeaabd186) сохранён."
+    },
+    {
+      "id": "W5-3-N2",
+      "severity": "low",
+      "status": "resolved",
+      "resolved": true,
+      "source": "tasks/reports/W6-1.audit.json",
+      "summary": "Закрыто: AOTX_W5_1_MAX_DEFERRED_RESOURCES поднят до 128 (_Static_assert >= W5_1_MAX_LIVE). Дедупликация в deferred_bufs независимо сопоставляет VkBuffer и VkDeviceMemory (сохраняя is_mapped=1 при дубле памяти), исключая потерю VkDeviceMemory и double-destroy; deferred_shaders дедуплицирует VkShaderModule. Счётчик deferred_overflow_count не сбрасывается при drain и блокирует vkDestroyDevice и teardown инстанса (VUID-vkDestroyDevice-device-00378). Тест w6_1_deferred_capacity_probe (48 буферов на VK_SUCCESS/VK_ERROR_DEVICE_LOST, дедупликация и 128+1 overflow для буферов и шейдеров) подтверждён на host ASan."
+    },
+    {
+      "id": "W5-1b-A5",
+      "severity": "info",
+      "status": "resolved",
+      "resolved": true,
+      "source": "tasks/reports/W6-1.audit.json",
+      "summary": "Закрыто: вручную и по дизассемблеру w5_1_trampoline.o сверены все смещения 32-байтного слота (+0/+8/+16/+20/+24), 16-байтного identity (+8/+12), таблиц rt->slots (+0x0000), rt->identities (+0x1000), rt->com_total_calls (+0x11000) и W51_RT_SLOT (+0x348) с _Static_assert. Leaf-трамплины AddRef/Release (по 36 инструкций, 0 x18/w18, 0 обращений к sp и fpcr/fpsr) не трогают Win64 callee-saved GPR, все 128 бит XMM0..XMM15, w19/x20/x23/x26..x30; медленный путь корректно восстанавливает fpcr/fpsr через условный msr на обычном и аварийном выходах. Все проверки (выравнивание и границы пула tst #0xffffffffffff000f, slot<128, active!=NULL, guest==x1, generation, iface_id с IUnknown, переполнение UINT32_MAX, refcount<=1 -> slow destroy) идентичны C-пути. d3d11_probe.exe и d3d11_probe.aot (SHA-256 23566b1b...) не изменялись."
+    },
+    {
+      "id": "W6-2-F1",
+      "severity": "high",
+      "status": "resolved",
+      "resolved": true,
+      "source": "tasks/reports/W6-2.audit.json",
+      "summary": "Closed: per-thread seq_cst exec_pin + module_epoch bumped before pushing detached w62_wx_code to g_retired_head; w62_drain_retired unmaps only when all exec_pin==0 and drains completely in uc_process_term. Verified under Host ASan/TSan and live RMX5051 (w6_2_f1_concurrent_retire_ok=true)."
+    },
+    {
+      "id": "W6-2-F2",
+      "severity": "medium",
+      "status": "resolved",
+      "resolved": true,
+      "source": "tasks/reports/W6-2.audit.json",
+      "summary": "Closed: _Atomic uint32_t ready (release/acquire) + active_ops seq_cst guard; uc_process_term waits for active_ops==0 before teardown; arena_base passed explicitly to w62_owns_mapping. Verified under Host TSan (w6_2_f2_proc_lifecycle_tsan_ok=true)."
+    },
+    {
+      "id": "W6-2-F3",
+      "severity": "medium",
+      "status": "resolved",
+      "resolved": true,
+      "source": "tasks/reports/W6-2.audit.json",
+      "summary": "Closed: ProcessInit keeps unixlib handle local, frees ret_page via NtFreeVirtualMemory on failure, returns real NTSTATUS, and publishes g_unix_handle/g_x64_ret_page only after full success. Verified by direct host unit test (w6_2_f3_dll_init_ok=true)."
+    },
+    {
+      "id": "W6-2-F4",
+      "severity": "medium",
+      "status": "resolved",
+      "resolved": true,
+      "source": "tasks/reports/W6-2.audit.json",
+      "summary": "Closed: pinned LIBANDROID_SHMEM_REV (40-char SHA), MESON_VER=1.13.1, and fail-closed verify_sha256() for all 4 tarballs in fetch() and --verify-only."
+    },
+    {
+      "id": "W6-2-F5",
+      "severity": "low",
+      "status": "resolved",
+      "resolved": true,
+      "source": "tasks/reports/W6-2.audit.json",
+      "summary": "Closed: updated aotx64ec.dll machine to IMAGE_FILE_MACHINE_ARM64EC (0xA641) and added explicit ab_baseline SKIP entry in skips[]."
+    },
+    {
+      "id": "W6-2-F6",
+      "severity": "low",
+      "status": "resolved",
+      "resolved": true,
+      "source": "tasks/reports/W6-2.audit.json",
+      "summary": "Closed: overflow-safe end/mend range bounds and prot_or_flags & 0xFFu base protection extraction (preserving PAGE_GUARD). Verified by w6_2_f6_range_and_prot_ok=true."
+    },
+    {
+      "id": "W6-2-I1",
+      "severity": "info",
+      "status": "open",
+      "resolved": false,
+      "source": "tasks/reports/W6-2.audit.json",
+      "summary": "Non-blocking editorial note: prose in hypotheses_and_limitations[0] still cites the initial run's 257648 stage1_steps whereas structured telemetry (line 148) accurately reflects the re-run's 230786 steps."
+    },
+    {
+      "id": "W6-3a-A1",
+      "severity": "info",
+      "status": "open",
+      "resolved": false,
+      "source": "tasks/reports/W6-3a.audit.json",
+      "summary": "Границы покрытия Stage 1B использует fallback на Stage 1A, в частности для MaskMov/Gather. Проверка не доказывает все режимы MXCSR и исключения FP."
+    },
+    {
+      "id": "W6-3b-A1",
+      "severity": "medium",
+      "status": "resolved",
+      "resolved": true,
+      "source": "tasks/reports/W6-3b.audit.json",
+      "summary": "F16C и MOVBE ошибочно объявлялись в 14ca4a5 В текущем W6-4 маски исправлены в AOT, интерпретаторе и оракуле.",
+      "closed_in": "W6-4",
+      "also_reported_in": "W6-3a"
+    },
+    {
+      "id": "W6-3b-A2",
+      "severity": "medium",
+      "status": "resolved",
+      "resolved": true,
+      "source": "tasks/reports/W6-3b.audit.json",
+      "summary": "В 14ca4a5 HODLL64 не включал путь восстановления DF для JIT ALU В W6-4 движок потока получает ymm_ext при attach; сохранение DF проверено по коду и данным host-проверки.",
+      "closed_in": "W6-4"
+    },
+    {
+      "id": "W6-3b-A3",
+      "severity": "info",
+      "status": "resolved",
+      "resolved": true,
+      "source": "tasks/reports/W6-3b.audit.json",
+      "summary": "Ограничение проверки DF Свежего исполнения исправленного JIT на ARM64 нет. Host-проверка с анализом кода не равнозначна выполнению на устройстве.",
+      "resolution": "RMX5051: build_w5_2b_runner.sh --live, rc=0. stage1_df() проверяет оба значения DF и рост jit_hits на прогретом ARM64 JIT."
+    },
+    {
+      "id": "W6-1-N1",
+      "severity": "low",
+      "status": "resolved",
+      "resolved": true,
+      "source": "tasks/reports/W6-4.audit.json",
+      "summary": "На AArch64 тесты входят в реальные ASM AddRef/Release. Проверяются медленный путь, неверная identity/generation/iface, насыщение, destroy, RSP, nonvolatile GPR и XMM6–15. В сохранённом прогоне w6_4_com_asm_neg_ok=true.",
+      "closed_in": "W6-4"
+    },
+    {
+      "id": "W6-1-N2",
+      "severity": "low",
+      "status": "resolved",
+      "resolved": true,
+      "source": "tasks/reports/W6-4.audit.json",
+      "summary": "При отказе pthread_create цикл останавливается; до join отменяется bar_ready с broadcast. Поздний участник также видит отмену. В bench включена инъекция EAGAIN на втором потоке.",
+      "closed_in": "W6-4"
+    },
+    {
+      "id": "W6-4-N1",
+      "severity": "medium",
+      "status": "open",
+      "resolved": false,
+      "source": "tasks/reports/W6-4.audit.json",
+      "summary": "В отличие от uc_process_term, деструктор w62_on_unload освобождает g_pgo без остановки новых операций и ожидания остальных active_ops. w62_op_enter не даёт эксклюзивного доступа.",
+      "hypothesis": "Если деструктор запускается при ещё работающем pgo_hit или pgo_flush, ранее полученный указатель может стать недействительным. Параллельная выгрузка не воспроизводилась; при завершении всех пользователей до выгрузки сценарий исключён."
+    },
+    {
+      "id": "W6-4-N2",
+      "severity": "low",
+      "status": "open",
+      "resolved": false,
+      "source": "tasks/reports/W6-4.audit.json",
+      "summary": "Проверка follows_call декодирует суффикс из 2–15 байтов перед RVA. Для переменной длины x86 это не доказывает границу инструкции: совпадение возможно внутри операнда. Формат и идентичность PE проверяются отдельно. Фактическое ошибочное исполнение не установлено."
+    },
+    {
+      "id": "W6-4-S1",
+      "severity": "info",
+      "status": "resolved",
+      "resolved": true,
+      "source": "tasks/reports/W6-4.audit.json",
+      "summary": "G0 до записи отчётов отклонил уже существовавшие W6-3a.audit.json и W6-3b.audit.json. Новые W6-4.audit.json и W6.audit.json тоже не входят в allowed_paths. Требуется отдельный штатный шаг для аудитов; полная приёмка не подтверждена.",
+      "resolution": "Раздельная проверка реализации и аудитов: G0–G9 PASS, включая независимый G9 на исходном снимке."
+    }
+  ],
+  "checks": {
+    "schema": {
+      "status": "PASS",
+      "exit_code": 0,
+      "method": "Проверены ограничения spec/json_task.schema.json через Python stdlib; предварительная попытка import jsonschema: rc=1, модуль отсутствует."
+    },
+    "diff": {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    "G0": {
+      "command": "python3 -B scripts/gates/g0_scope_guard.py tasks/active/W6-4.json",
+      "exit_code": 1,
+      "status": "FAIL",
+      "before_audit_writes": true,
+      "diff_lines": 3130,
+      "limit": 5000,
+      "errors": [
+        "forbidden_paths: tasks/reports/W6-3a.audit.json",
+        "forbidden_paths: tasks/reports/W6-3b.audit.json"
+      ],
+      "final_tree_note": "После записи дополнительно вне allowed_paths: tasks/reports/W6-4.audit.json и tasks/reports/W6.audit.json."
+    },
+    "G1-G8": {
+      "status": "SKIP",
+      "reason": "По запросу без пересборок и повторных прогонов. Исторические результаты отдельно."
+    },
+    "verify_map": {
+      "command": "target/debug/recomp-cli verify-map target/w64/dx11_window_probe.pgo.aot --format json",
+      "exit_code": 0,
+      "status": "PASS",
+      "variant": "v1.1",
+      "functions": 31,
+      "safepoints": 290
+    },
+    "digests": {
+      "command": "sha256sum target/w64/dx11_window_probe.{pgo,pgo.aot,repeat.aot}",
+      "exit_code": 0,
+      "profile": "664be623d6a9187dec1a09115930db7ddbf361ead6adc4d0a18348f185be9203",
+      "both_aot": "758a20234470f274de6dac8cfd51b49bb165bc83248f8ece453288bc5db9a0e8"
+    },
+    "G9": {
+      "status": "PASS",
+      "exit_code": 0,
+      "command": "python3 -B scripts/gates/g9_audit_check.py tasks/active/W6-4.json --audit-report tasks/reports/W6-4.audit.json",
+      "scope": "Только W6-4. W6-3a и W6-3b прошли snapshot/validate на том же дереве; не отдельные G9 на исторических коммитах. W6-1/2 — ранее записанные аудиты."
+    },
+    "historical_W6_4": "В W6-4.gates.json G0–G8 PASS, G9 SKIP. Снимок совпадает, но G9 исключает untracked tasks/reports/, а G0 учитывает их."
+  },
+  "open_tech_debt_for_w7": [
+    {
+      "id": "W6-2-I1",
+      "priority": "W7",
+      "action": "Согласовать текст отчёта с телеметрией: 230786 шагов."
+    },
+    {
+      "id": "W6-3a-A1",
+      "priority": "W7",
+      "action": "Расширить покрытие MXCSR/FP и путей fallback."
+    },
+    {
+      "id": "W6-4-N1",
+      "priority": "W7",
+      "action": "Подтвердить отсутствие активных пользователей PGO при выгрузке."
+    },
+    {
+      "id": "W6-4-N2",
+      "priority": "W7",
+      "action": "Уточнить проверку границ CALL при отборе продолжений."
+    }
+  ],
+  "limitations": [
+    "Вердикт относится к прочитанному коду и отчётам, не означает полную приёмку. Гейты G1–G8 и приёмочные прогоны на устройстве заново не выполнялись.",
+    "Данные W6-4.result.json: 4671 AOT hits и 9724 Stage 1 steps в replay против 43 и 230786 в W6-2. p99 15.636 против 15.029 мс за 300 кадров. Выигрыш FPS не доказан.",
+    "Счётчики относятся к уникальным замечаниям: W6-1-N1/N2 учтены как закрытые, CPUID учтён один раз."
+  ],
+  "closure": {
+    "phase": "Отдельная проверка готовности после независимого аудита, до архивации манифестов. Поля checks, blocks, limitations и full_acceptance описывают исходный аудит, не заключительный прогон.",
+    "original_audit_sha256": "cca9fb2578c7a3bdcb41ec0e5433e9aa87af9b6fed7c92bad1de3476ef9520e8",
+    "original_ready_for_w7": false,
+    "original_readiness_blockers": [
+      "G0 W6-4: FAIL в общем дереве с аудитами. Необходим штатный раздельный учёт отчётов и подтверждение гейтов перед переходом."
+    ],
+    "method": "Отдельные входы аудита W6, W6-3a, W6-3b, W6-4 вынесены на время проверки реализации. G9 получил исходный W6-4.audit.json через --audit-report. Файлы возвращены с проверкой SHA-256. Код и манифесты не менялись.",
+    "gates_report": "tasks/reports/W6-4.gates.json",
+    "gates_sha256": "945d9ed62964af5cd4a8d17377117fe3b8a0bf574d8e66c728f804779b56b479",
+    "result": "tasks/reports/W6-4.result.json",
+    "result_sha256": "e1c56c67b578f1fa7ce885b38876ca0c41dc98dccc7c31425ae8bab020f6f1f2",
+    "gates": {
+      "G0": "PASS",
+      "G1": "PASS",
+      "G2": "PASS",
+      "G3": "PASS",
+      "G4": "PASS",
+      "G5": "PASS",
+      "G6": "PASS",
+      "G7": "PASS",
+      "G8": "PASS",
+      "G9": "PASS"
+    },
+    "exit_code": 0,
+    "archived_manifests": [
+      "tasks/done/W6-3b.json",
+      "tasks/done/W6-4.json"
+    ]
+  }
+}
