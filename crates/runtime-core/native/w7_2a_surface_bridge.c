@@ -580,6 +580,105 @@ static void sb_forward_image_locked(const AImage *img) {
     (void)sb_send_frame_locked(dw, dh, 0);
 }
 
+#include <elf.h>
+#include <sys/stat.h>
+#ifdef AOTX_GPU_TEST
+#include <adrenotools/driver.h>
+#define VK_NO_PROTOTYPES
+#include <vulkan/vulkan.h>
+#endif
+
+/* Only a signed APK's extracted native libraries, never a path from game storage. */
+static bool sb_turnip_elf(const char *path) {
+    int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    if (fd < 0) return false;
+    struct stat st; Elf64_Ehdr h; Elf64_Phdr ph[64];
+    bool ok = !fstat(fd, &st) && S_ISREG(st.st_mode) && read(fd, &h, sizeof(h)) == sizeof(h) &&
+        !memcmp(h.e_ident, ELFMAG, SELFMAG) && h.e_ident[EI_CLASS] == ELFCLASS64 &&
+        h.e_ident[EI_DATA] == ELFDATA2LSB && h.e_type == ET_DYN && h.e_machine == EM_AARCH64 &&
+        h.e_phentsize == sizeof(*ph) && h.e_phnum && h.e_phnum <= 64 && h.e_phoff >= sizeof(h) &&
+        h.e_phoff <= (uint64_t)st.st_size && pread(fd, ph, h.e_phnum*sizeof(*ph), h.e_phoff) == (ssize_t)(h.e_phnum*sizeof(*ph));
+    close(fd);
+    bool code = false;
+    if (!ok) return false;
+    for (unsigned i = 0; i < h.e_phnum; ++i) {
+        Elf64_Phdr p = ph[i];
+        if (p.p_type != PT_LOAD) continue;
+        if (p.p_align != 0x4000 || ((p.p_vaddr ^ p.p_offset) & 0x3fff) || p.p_filesz > p.p_memsz ||
+            p.p_offset > (uint64_t)st.st_size || p.p_filesz > (uint64_t)st.st_size - p.p_offset ||
+            (p.p_flags & (PF_X | PF_W)) == (PF_X | PF_W)) return false;
+        if ((p.p_flags & PF_X) && p.p_filesz) code = true;
+    }
+    return code;
+}
+
+#ifdef AOTX_GPU_TEST
+/* A non-null Android loader may still have fallen back to the vendor HAL. */
+static bool sb_probe_turnip(void *lib) {
+    PFN_vkGetInstanceProcAddr get = (PFN_vkGetInstanceProcAddr)dlsym(lib, "vkGetInstanceProcAddr");
+    if (!get) return false;
+    VkInstance inst = NULL;
+#define VK_PROC(name) PFN_vk##name name = (PFN_vk##name)get(inst, "vk" #name)
+    VK_PROC(CreateInstance);
+    VkApplicationInfo ai = {.sType=VK_STRUCTURE_TYPE_APPLICATION_INFO, .apiVersion=VK_API_VERSION_1_2};
+    VkInstanceCreateInfo ci = {.sType=VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo=&ai};
+    if (!CreateInstance || CreateInstance(&ci, NULL, &inst) != VK_SUCCESS) return false;
+    VK_PROC(DestroyInstance); VK_PROC(EnumeratePhysicalDevices); VK_PROC(GetPhysicalDeviceProperties2);
+    VK_PROC(GetPhysicalDeviceQueueFamilyProperties); VK_PROC(CreateDevice); VK_PROC(DestroyDevice);
+#undef VK_PROC
+    VkPhysicalDevice gpu; uint32_t n = 1; bool ok = false;
+    if (!DestroyInstance || !EnumeratePhysicalDevices || !GetPhysicalDeviceProperties2 ||
+        !GetPhysicalDeviceQueueFamilyProperties || !CreateDevice || !DestroyDevice ||
+        EnumeratePhysicalDevices(inst, &n, &gpu) != VK_SUCCESS || !n) goto end;
+    VkPhysicalDeviceDriverProperties drv = {.sType=VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES};
+    VkPhysicalDeviceProperties2 props = {.sType=VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, .pNext=&drv};
+    GetPhysicalDeviceProperties2(gpu, &props);
+    fprintf(stderr,"aotx_sb: ICD %s %s\n", drv.driverName, props.properties.deviceName);
+    if (drv.driverID != VK_DRIVER_ID_MESA_TURNIP) goto end;
+    VkQueueFamilyProperties q[16]; n = 16;
+    GetPhysicalDeviceQueueFamilyProperties(gpu, &n, q);
+    for (uint32_t i = 0; i < n; ++i) if (q[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) {
+        float priority = 1; VkDevice dev;
+        VkDeviceQueueCreateInfo qi = {.sType=VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+            .queueFamilyIndex=i, .queueCount=1, .pQueuePriorities=&priority};
+        VkDeviceCreateInfo di = {.sType=VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+            .queueCreateInfoCount=1, .pQueueCreateInfos=&qi};
+        VkResult r = CreateDevice(gpu, &di, NULL, &dev);
+        fprintf(stderr,"aotx_sb: Turnip vkCreateDevice=%d\n", r);
+        if (r == VK_SUCCESS) { DestroyDevice(dev, NULL); ok = true; }
+        break;
+    }
+end:
+    if (DestroyInstance) DestroyInstance(inst, NULL);
+    return ok;
+}
+#endif
+
+static void *sb_custom_vulkan(const char *policy, const char *dir) {
+    if (!policy || strcmp(policy, "custom_turnip") || !dir) return NULL;
+    char path[PATH_MAX];
+    if (snprintf(path, sizeof(path), "%s/libvulkan_freedreno.so", dir) >= (int)sizeof(path) || !sb_turnip_elf(path)) {
+        fprintf(stderr, "aotx_sb: Turnip absent or invalid ELF/16K; fallback system\n");
+        return NULL;
+    }
+#ifdef AOTX_GPU_TEST
+    char base[PATH_MAX]; snprintf(base, sizeof(base), "%s/", dir);
+    snprintf(path, sizeof(path), "%s/libadrenotools.so", dir);
+    void *at = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+    __typeof__(&adrenotools_open_libvulkan) load = at ? dlsym(at,"adrenotools_open_libvulkan") : NULL;
+    /* Keep hooks resident for the lifetime of the Vulkan loader. */
+    bool (*ready)(void) = at ? dlsym(at, "linkernsbypass_load_status") : NULL;
+    fprintf(stderr,"aotx_sb: adrenotools ready=%d namespaces=%d\n", load != NULL, ready && ready());
+    void *lib = load ? load(RTLD_NOW | RTLD_LOCAL, ADRENOTOOLS_DRIVER_CUSTOM, NULL,
+                            dir, base, "libvulkan_freedreno.so", NULL, NULL) : NULL;
+    fprintf(stderr,"aotx_sb: Turnip open=%d\n", lib != NULL);
+    if (lib && sb_probe_turnip(lib)) return lib;
+    if (lib) dlclose(lib);
+    fprintf(stderr, "aotx_sb: Turnip %s failed; fallback system\n", !load ? "adrenotools" : lib ? "probe" : "open");
+#endif
+    return NULL;
+}
+
 /* 3) dlopen("libmediandk.so") interposition + exported AImageReader/AImage wrappers. */
 static void aotx_sb_anchor(void) {}
 
@@ -589,6 +688,17 @@ void *dlopen(const char *filename, int flags) {
     pfn_loader_dlopen_t ldo = sb_loader_dlopen();
     pfn_dlopen_t ro = ldo ? NULL : sb_real_dlopen();
     if (!ldo && !ro) return NULL;
+    if (filename && !strcmp(filename, "libvulkan.so") && getenv("AOTX_SURFACE_SOCK")) {
+        const char *target = getenv("AOTX_GPU_TURNIP_PID");
+        /* The HAL may itself call dlopen. Never wait on recursive initialization. */
+        static atomic_bool loading;
+        if (target && strtol(target, NULL, 10) == getpid() && !atomic_exchange(&loading, true)) {
+            fprintf(stderr, "aotx_sb: opening Turnip for Wine pid=%ld\n", (long)getpid());
+            void *lib = sb_custom_vulkan("custom_turnip", getenv("AOTX_NATIVE_LIB_DIR"));
+            atomic_store(&loading, false);
+            if (lib) return lib;
+        }
+    }
     if (filename && (!strcmp(filename, "libmediandk.so") || sb_ends(filename, "/libmediandk.so"))) {
         const char *sn = getenv("AOTX_SURFACE_SOCK");
         if (sn && *sn) {

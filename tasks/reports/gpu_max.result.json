@@ -1,0 +1,284 @@
+{
+  "task_id": "gpu_max",
+  "status": "PARTIAL: target missed, tests ended",
+  "device": "RMX5051 <device-serial>",
+  "apk": "121e20bc7876ad3e830475e7d017ea78b3c7cb5ef25b7e7b49071d69188e63ec  target/w82b/aotx64-launcher-debug.apk",
+  "downloads": [
+    {
+      "url": "https://github.com/doitsujin/dxvk/releases/download/v1.10.3/dxvk-1.10.3.tar.gz",
+      "sha256": "8d1a3c912761b450c879f98478ae64f6f6639e40ce6848170a0f6b8596fd53c6",
+      "archive": "dxvk-1.10.3.tar.gz"
+    },
+    {
+      "url": "https://codeload.github.com/bylaws/libadrenotools/tar.gz/8fae8ce254dfc1344527e05301e43f37dea2df80",
+      "sha256": "ceffce971676d4cfdf348a082df06fc92a1dca6d95bea892a480d63f200961cb",
+      "archive": "adrenotools.tar.gz"
+    },
+    {
+      "url": "https://gitlab.com/Ph42oN/dxvk-gplasync/-/raw/main/releases/dxvk-gplasync-v2.3.1-1.tar.gz",
+      "sha256": "763bb5bd22c1f56925afbab3a4590c84b6d4776f2d6bdd2cdda943c3cb66d9b6",
+      "archive": "dxvk-gplasync-v2.3.1-1.tar.gz"
+    },
+    {
+      "url": "https://codeload.github.com/bylaws/liblinkernsbypass/tar.gz/aa3975893d83ef1bc84c321ec60c65fbf1287887",
+      "sha256": "da1128c8aa771c4d24766b53a47822d0717baa5c536ca8491220402942b80638",
+      "archive": "adrenotools-submodule.tar.gz"
+    },
+    {
+      "url": "https://github.com/whitebelyash/AdrenoToolsDrivers/releases/download/stu_v2/stable-turnip-V2.zip",
+      "sha256": "426846964f9b9c3f182b9298a805e85c1f062a590f622cf4ddc9b0b5934a581e",
+      "archive": "stable-turnip-V2.zip"
+    }
+  ],
+  "turnip_so_sha256": "c2dc3ff00a1016bfc96e1513a7b0e21b92ea79d33fc8076b34e5fa70b0af8e9e",
+  "files": [
+    "crates/runtime-core/native/build_w7_2c_apk.sh",
+    "crates/runtime-core/native/w7_2a_launcher_jni.c",
+    "crates/runtime-core/native/w7_2a_surface_bridge.c",
+    "crates/runtime-core/native/w7_2b_upscaler.c",
+    "tests/mre/w8-2c.sh",
+    "third_party/gpu_test/",
+    "tasks/reports/gpu_max.result.json"
+  ],
+  "facts": {
+    "baseline": {
+      "fps": 13.537,
+      "avg": 73.87,
+      "p50": 66.71,
+      "p99": 100.08,
+      "max": 133.41,
+      "busy_ms": 65.17,
+      "adreno": 88.22,
+      "a720": 58.1,
+      "a520": 73.73,
+      "rss": 810.78,
+      "swap": 1263.2
+    },
+    "windows": {
+      "gm432": {
+        "profile": "Qualcomm Bilinear",
+        "window": [
+          157.93,
+          217.93
+        ],
+        "t": [
+          157.96457314491272,
+          217.87701535224915
+        ],
+        "n": 784,
+        "avg": 76.51652900042966,
+        "fps": 13.069071651098872,
+        "p50": 83.364,
+        "p99": 100.107,
+        "max": 116.75429344177246,
+        "gpu_pct": 72.168,
+        "busy_ms": 55.22044864903008,
+        "a720": 54.72,
+        "a520": 72.84,
+        "rss": 1566.59,
+        "swap": 612.4296875,
+        "wx": 0,
+        "pauses": 0
+      },
+      "gmmesa": {
+        "profile": "Turnip Bilinear",
+        "window": [
+          157.601,
+          217.601
+        ],
+        "t": [
+          157.67061924934387,
+          217.57603335380554
+        ],
+        "n": 754,
+        "avg": 79.55566282133024,
+        "fps": 12.569815454191437,
+        "p50": 83.378,
+        "p99": 116.771,
+        "max": 150.08234977722168,
+        "gpu_pct": 86.998,
+        "busy_ms": 69.21183554130089,
+        "a720": 57.14,
+        "a520": 73.13,
+        "rss": 1962.75,
+        "swap": 223.8125,
+        "wx": 0,
+        "pauses": 0
+      },
+      "gmsys": {
+        "profile": "Qualcomm Bilinear short",
+        "window": [
+          148.437,
+          168.437
+        ],
+        "t": [
+          148.4414668083191,
+          168.4067361354828
+        ],
+        "n": 270,
+        "avg": 74.2203320712405,
+        "fps": 13.473397007172487,
+        "p50": 66.683,
+        "p99": 133.371,
+        "max": 150.03371238708496,
+        "gpu_pct": 93.992,
+        "busy_ms": 69.76117452040039,
+        "a720": 55.36,
+        "a520": 75.09,
+        "rss": 1529.73,
+        "swap": 677.0,
+        "wx": 0,
+        "pauses": 0
+      },
+      "gmhq": {
+        "profile": "Qualcomm SGSR-HQ short",
+        "window": [
+          202.597,
+          222.597
+        ],
+        "t": [
+          202.6734025478363,
+          222.59417152404785
+        ],
+        "n": 243,
+        "avg": 82.31722717442788,
+        "fps": 12.148125420709668,
+        "p50": 83.349,
+        "p99": 133.395,
+        "max": 150.02870559692383,
+        "gpu_pct": 93.067,
+        "busy_ms": 76.61017381442478,
+        "a720": 61.64,
+        "a520": 77.63,
+        "rss": 1405.62,
+        "swap": 786.8828125,
+        "wx": 0,
+        "pauses": 0
+      },
+      "gmc1": {
+        "profile": "tune1",
+        "window": [
+          148.495,
+          165.495
+        ],
+        "t": [
+          148.4950840473175,
+          165.43625116348267
+        ],
+        "n": 209,
+        "avg": 81.44791882771712,
+        "fps": 12.277784557211978,
+        "p50": 83.369,
+        "p99": 133.39,
+        "max": 133.39781761169434,
+        "gpu_pct": 84.43,
+        "busy_ms": 68.76647786624157,
+        "a720": 65.16,
+        "a520": 73.91,
+        "rss": 1646.39,
+        "swap": 532.79296875,
+        "wx": 0,
+        "pauses": 0
+      },
+      "gmc2": {
+        "profile": "tune2",
+        "window": [
+          143.416,
+          160.416
+        ],
+        "t": [
+          143.4560854434967,
+          160.41592979431152
+        ],
+        "n": 198,
+        "avg": 86.09058046098893,
+        "fps": 11.615672639739486,
+        "p50": 83.388,
+        "p99": 116.762,
+        "max": 116.76836013793945,
+        "gpu_pct": 77.871,
+        "busy_ms": 67.03959591077668,
+        "a720": 60.96,
+        "a520": 74.92,
+        "rss": 1581.28,
+        "swap": 600.32421875,
+        "wx": 0,
+        "pauses": 0
+      }
+    },
+    "control": "target/gpu_max/control.jpg; Survival Mode -> Wintermute -> Survival Mode; no obvious defects in supplied stills",
+    "mode": "MAILBOX; stock DXVK 2.6.2+, 960x540; gm432 is stock per log, not 432p",
+    "stat": "13932 entries; diff 0",
+    "apk_checks": [
+      "Verified using v3 scheme (APK Signature Scheme v3): true",
+      "arm64 ELF files: 41",
+      "ELF LOAD != 16K: []",
+      "emutls: []",
+      "w7_2a_surface_bridge:OK",
+      "w7_2a_launcher_jni:OK",
+      "w7_2b_upscaler:OK",
+      "$HOME/aotx64_staging/w62/out/dxvk/d3d11.dll: ЦЕЛ",
+      "$HOME/aotx64_staging/w62/out/dxvk/dxgi.dll: ЦЕЛ"
+    ],
+    "mesa": "26.2.3 vkCreateDevice=0; no VK_ERROR_DEVICE_LOST observed; runtime forced fallback unverified",
+    "alternate": "1.10.3 and 2.3.1-1-gplasync reached brightness, no comparable menu; GPLAsync metadata warning",
+    "quality": "360p changed to 640x480, no comparable measurement. Shadows/SSAO/MSAA not isolated.",
+    "lushfoil": "FAIL: wine exit 143 after 30.66 s before DXVK; devices/Esc not verified, cause unknown"
+  },
+  "hypotheses": [],
+  "commands": {
+    "python scripts/gates/g0_scope_guard.py tasks/active/W8-2c.json": 1,
+    "bash tests/mre/w8-2c.sh": 0,
+    "bash /tmp/gmax/verify": 0,
+    "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-asan": 0,
+    "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-tsan": 0,
+    "bash crates/runtime-core/native/build_w8_2b_apk.sh --jvm-tests": 0,
+    "AOTX_GPU_TEST=1 bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk": 0,
+    "bash crates/runtime-core/native/w8_2b_live.sh gmturn --update-existing": 130,
+    "bash crates/runtime-core/native/w8_2b_live.sh gmsys --update-existing": 130,
+    "bash crates/runtime-core/native/w8_2b_live.sh gmturn2 --update-existing": 130,
+    "bash crates/runtime-core/native/w8_2b_live.sh gmc1 --update-existing": 130,
+    "bash crates/runtime-core/native/w8_2b_live.sh gmc2 --update-existing": 130,
+    "bash crates/runtime-core/native/w8_2b_live.sh gmturn3 --update-existing": 130,
+    "bash crates/runtime-core/native/w8_2b_live.sh gm110 --update-existing": 130,
+    "bash crates/runtime-core/native/w8_2b_live.sh gm231 --update-existing": 1,
+    "bash crates/runtime-core/native/w8_2b_live.sh gmlow --update-existing": 130,
+    "bash crates/runtime-core/native/w8_2b_live.sh gm432 --update-existing": 130,
+    "bash crates/runtime-core/native/w8_2b_live.sh gmmesa --update-existing": 130,
+    "bash crates/runtime-core/native/w8_2b_live.sh gmlush --update-existing": 0
+  },
+  "gates": {
+    "G0": "FAIL rc=1 third_party paths and 15032 > 950",
+    "G2": "SKIP no audits",
+    "G7": "SKIP invokes G2 audit",
+    "G9": "SKIP explicitly excluded",
+    "G1": {
+      "cmd": "bash scripts/gates/g1_*.sh",
+      "rc": 101,
+      "retry_clean_CARGO_TARGET_DIR": 0
+    },
+    "G3": {
+      "cmd": "bash scripts/gates/g3_*.sh",
+      "rc": 0
+    },
+    "G4": {
+      "cmd": "bash scripts/gates/g4_*.sh",
+      "rc": 101,
+      "retry_clean_CARGO_TARGET_DIR": 0
+    },
+    "G5": {
+      "cmd": "bash scripts/gates/g5_*.sh",
+      "rc": 0
+    },
+    "G6": {
+      "cmd": "bash scripts/gates/g6_*.sh",
+      "rc": 0
+    },
+    "G8": {
+      "cmd": "bash scripts/gates/g8_*.sh",
+      "rc": 0
+    }
+  },
+  "artifacts": "target/gpu_max/ and target/w82b/",
+  "notes": "130: harness stopped after sampling or unsuccessful start, not gate PASS. gmlush harness 0 is not game success. busy_ms=10*UID GPU percent/SF fps. No full acceptance."
+}

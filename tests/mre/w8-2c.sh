@@ -7,6 +7,31 @@ out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 clang -std=gnu11 -O1 -g -fsanitize=address,undefined -pthread -I"$n" "$n/w8_1_host_test.c" \
     "$n"/w7_2{a_surface_bridge,b_input}.c -ldl -lm -o "$out/test"
 AOTX_TEST_SLOW_ACK=1 "$out/test"
+# Missing or invalid ICD must not call adrenotools or replace the system handle.
+cat > "$out/gpu.c" <<'C'
+#include "w7_2a_surface_bridge.c"
+#include <assert.h>
+int main(void) {
+    char file[] = "/tmp/aotx-icd-XXXXXX";
+    int fd = mkstemp(file); assert(fd >= 0);
+    Elf64_Ehdr h = {.e_ident = {0x7f,'E','L','F',ELFCLASS64,ELFDATA2LSB}, .e_type = ET_DYN,
+        .e_machine = EM_AARCH64, .e_phoff = sizeof(h), .e_phnum = 1, .e_phentsize = sizeof(Elf64_Phdr)};
+    Elf64_Phdr p = {.p_type = PT_LOAD, .p_filesz = 1, .p_memsz = 1, .p_flags = PF_R|PF_X, .p_align = 4096};
+    assert(write(fd, &h, sizeof(h)) == sizeof(h) && write(fd, &p, sizeof(p)) == sizeof(p));
+    assert(!sb_turnip_elf(file));
+    p.p_align = 16384;
+    assert(pwrite(fd, &p, sizeof(p), sizeof(h)) == sizeof(p) && sb_turnip_elf(file));
+    p.p_flags |= PF_W;
+    assert(pwrite(fd, &p, sizeof(p), sizeof(h)) == sizeof(p) && !sb_turnip_elf(file));
+    close(fd); unlink(file);
+    assert(!sb_turnip_elf("no-driver"));
+    assert(!sb_turnip_elf("/proc/self/exe"));
+    assert(!sb_custom_vulkan("system", "."));
+    assert(!sb_custom_vulkan("custom_turnip", "."));
+}
+C
+clang -I"$n" -fsanitize=address,undefined -pthread "$out/gpu.c" -ldl -o "$out/gpu"
+"$out/gpu"
 # Exercise Wine's protection mapping without creating an executable mapping.
 root=${AOTX_W62_STAGING_DIR:-$HOME/aotx64_staging/w62}
 cp "$root/src/wine/dlls/ntdll/unix/virtual.c" "$out/"
@@ -78,12 +103,24 @@ int main(void) {
     const char *effective = tld_profile(true, "_tld", stock, &w, &h);
     assert(!strcmp(effective, "-force-d3d11 -screen-fullscreen 0 -screen-width 960 -screen-height 540"));
     assert(w == 960 && h == 540);
+    assert(gpu_scaler("") == AOTX_UPSCALE_OFF && gpu_scaler("bilinear") == AOTX_UPSCALE_OFF);
+    assert(gpu_scaler("sgsr_hq") == AOTX_UPSCALE_SGSR1_HQ);
+    assert(!gpu_conf("stock") && !gpu_conf("../dxvk.conf"));
+    assert(strstr(gpu_conf("tune1"), "dxgi.maxFrameLatency = 1\n"));
+    assert(strstr(gpu_conf("tune2"), "dxgi.maxFrameLatency = 2\n"));
     /* The Lushfoil profile may seed a private empty config, never replace one. */
     int dir = open(".", O_RDONLY | O_DIRECTORY);
     assert(dir >= 0 && !mkdir("prefix", 0700));
     assert(!symlink("..", "prefix/drive_c"));
+    assert(gpu_write_conf("prefix", gpu_conf("tune1")) < 0 && access("gpu_max.conf", F_OK));
     assert(lushfoil_profile("prefix") < 0 && access("users", F_OK));
     assert(!unlink("prefix/drive_c") && !lushfoil_profile("prefix"));
+    assert(!gpu_write_conf("prefix", gpu_conf("tune1")));
+    assert(!gpu_write_conf("prefix", gpu_conf("tune2")));
+    int cfg = open("prefix/drive_c/gpu_max.conf", O_RDONLY);
+    char text[512] = {0};
+    assert(cfg >= 0 && read(cfg, text, sizeof(text)-1) > 0 && !strcmp(text, gpu_conf("tune2")));
+    close(cfg);
     assert(!symlink("escape", "Engine.ini"));
     assert(lushfoil_ini(dir) < 0 && access("escape", F_OK));
     assert(!unlink("Engine.ini"));

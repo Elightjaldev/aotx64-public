@@ -159,8 +159,59 @@ presets_current() {
 if [[ $mode == --dev-apk ]] && presets_current; then echo 'Reusing presets'; else ensure_presets; fi
 sdk=$(find_sdk_root); android_jar="$sdk/platforms/android-35/android.jar"; bt=$(find_build_tools "$sdk"); ndk_bin=$(find_ndk_bin); cc="$ndk_bin/clang"
 flags=(--target=aarch64-linux-android29 -ffixed-x18 -O2 "${common[@]}"); ldopts=(-Wl,-z,max-page-size=16384 -Wl,-z,noexecstack -Wl,-z,now -Wl,-z,defs -Wl,--gc-sections); mkdir -p "$work/arm64"; jni_objs=()
+# Optional dev-only test payload. No network, no dependency in ordinary builds.
+export AOTX_GPU_PAYLOAD=0
+if [[ $mode == --dev-apk && $work == target/w82b && ${AOTX_GPU_TEST:-0} == 1 ]]; then
+    export AOTX_GPU_PAYLOAD=1
+    at=third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80
+    ns=$at/lib/linkernsbypass
+    out=$work/arm64
+    gpu_flags=(--target=aarch64-linux-android29 -ffixed-x18 -O2 -fPIC -shared "${ldopts[@]}" -I"$at/include" -I"$ns")
+    cat >"$out/gpu_alloc.cpp" <<'CPP'
+#include <cstdlib>
+#include <string>
+template std::string& std::string::append(const char*, size_t);
+template void std::string::__grow_by_and_replace(size_t,size_t,size_t,size_t,size_t,size_t,const char*);
+void *operator new(size_t n) { if (void *p = malloc(n ? n : 1)) return p; abort(); }
+void operator delete(void *p) noexcept { free(p); }
+CPP
+    # Upstream's constructor requests RWX. Use only already visible linker
+    # exports and the real caller; fail closed if namespaces are unavailable.
+    python3 - "$ns/android_linker_ns.cpp" "$out/gpu_ns.cpp" <<'PY_NS'
+import pathlib, sys
+src, out = map(pathlib.Path, sys.argv[1:])
+api, sep, _ = src.read_text().partition('static void *align_ptr(')
+if not sep or 'mprotect' in api or '__attribute__((constructor))' in api:
+    raise SystemExit('unsupported libadrenotools namespace API')
+api = api.replace('auto caller{reinterpret_cast<void *>(&dlopen)};', 'auto caller{__builtin_return_address(0)};')
+api = api.replace('return android_link_namespaces_all_libs(to, defaultNs);',
+                  'return to && defaultNs && android_link_namespaces_all_libs(to, defaultNs);')
+out.write_text(api)
+PY_NS
+    cat >>"$out/gpu_ns.cpp" <<'CPP'
+__attribute__((constructor)) static void resolve_visible_exports() {
+#define RESOLVE(ns) ns = reinterpret_cast<decltype(ns)>(dlsym(RTLD_DEFAULT, "__loader_" #ns))
+    RESOLVE(android_get_exported_namespace);
+    RESOLVE(android_link_namespaces);
+    RESOLVE(android_link_namespaces_all_libs);
+#undef RESOLVE
+    loader_android_create_namespace = reinterpret_cast<loader_android_create_namespace_t>(
+        dlsym(RTLD_DEFAULT, "__loader_android_create_namespace"));
+    lib_loaded = loader_android_create_namespace && android_get_exported_namespace &&
+                 android_link_namespaces && android_link_namespaces_all_libs;
+}
+CPP
+    for lib in hook_impl adrenotools; do
+        src=$at/src/driver.cpp; extra=()
+        if [[ $lib == hook_impl ]]; then src=$at/src/hook/hook_impl.cpp; extra=(-fvisibility=hidden); fi
+        "$ndk_bin/clang++" "${gpu_flags[@]}" "${extra[@]}" -std=c++20 -fno-exceptions -fno-rtti -nostdlib++ -Wl,--exclude-libs,ALL \
+            -Wl,-soname,lib$lib.so "$src" "$out/gpu_ns.cpp" "$ns/elf_soname_patcher.cpp" -fno-threadsafe-statics "$out/gpu_alloc.cpp" -ldl -llog -landroid -o "$out/lib$lib.so"
+    done
+    "$cc" "${gpu_flags[@]}" -Wl,-z,global,-soname,libmain_hook.so "$at/src/hook/main_hook.c" -L"$out" -lhook_impl -o "$out/libmain_hook.so"
+    flags+=(-DAOTX_GPU_TEST -I"$at/include")
+fi
 for s in "${jni_srcs[@]}"; do "$cc" "${flags[@]}" -I"$native" -I"$work" -c "$native/$s.c" -o "$work/arm64/$s.o"; jni_objs+=("$work/arm64/$s.o"); done
-"$cc" "${flags[@]}" "${ldopts[@]}" -shared -Wl,-soname,libaotx_launcher_jni.so "${jni_objs[@]}" -ldl -o "$arm/libaotx_launcher_jni.so"
+"$cc" "${flags[@]}" "${ldopts[@]}" -shared -Wl,-soname,libaotx_launcher_jni.so "${jni_objs[@]}" -ldl -llog -o "$arm/libaotx_launcher_jni.so"
 "$cc" "${flags[@]}" -I"$native" -c "$native/w8_2_readonly.c" -o "$work/arm64/w8_2_readonly.o"
 "$cc" "${flags[@]}" -I"$native" -c "$native/w7_2a_surface_bridge.c" -o "$work/arm64/w7_2a_surface_bridge.o"
 "$cc" "${flags[@]}" "${ldopts[@]}" -shared -Wl,-soname,libaotx_surface_bridge.so "$work/arm64/w7_2a_surface_bridge.o" "$work/arm64/w8_2_readonly.o" -ldl -o "$arm/libaotx_surface_bridge.so"
@@ -345,6 +396,11 @@ if work.name == 'w82b' and sys.argv[5] != '--dev-apk':
         dsum = {k: sorted(set(v)) for k, v in sorted(miss_delay.items())}
         print(f'PASS W8-2b PE closure: {pe_n} PEs ({dll_n} DLLs, +23 DX11 = +{dx11_comp} B / +{dx11_comp/1048576:.2f} MiB compressed, +{dx11_raw/1048576:.2f} MiB raw), apiset_v6={cnt}, normal_missing=0, delay_missing={dsum}, dxvk_intact=true')
 libs = [('libaotx_launcher_jni.so',arm/'libaotx_launcher_jni.so'),('libaotx_surface_bridge.so',bridge_so),('libaotx_hodll64.so',arm/'libaotx_hodll64.so'),('libaotx64ec.so',arm/'aotx64ec.so'),('aotx64ec.so',arm/'aotx64ec.so'),('libandroid-shmem.so',wine_out/'lib/libandroid-shmem.so'),('libfreetype.so',wine_out/'lib/libfreetype.so'),('libwine_bin.so',w_unix/'wine'),('libwine_preloader.so',w_unix/'wine-preloader'),('libwine_wineserver.so',wine_out/'bin/wineserver')] + [(f'libwine_unix_{p.name}',p) for p in sorted(w_unix.iterdir()) if p.is_file() and p.suffix=='.so']
+import os
+gpu = pathlib.Path('third_party/gpu_test') if os.environ['AOTX_GPU_PAYLOAD'] == '1' else None
+if gpu:
+    libs += [(name, work/'arm64'/name) for name in ('libadrenotools.so','libhook_impl.so','libmain_hook.so')]
+    if (gpu/'libvulkan_freedreno.so').is_file(): libs.append(('libvulkan_freedreno.so', gpu/'libvulkan_freedreno.so'))
 patched = w_unix if sys.argv[6] == '1' else work
 if work.name == 'w82b':
     assert any(n == 'libwine_unix_ntdll.so' for n, _ in libs)
@@ -358,6 +414,10 @@ with zipfile.ZipFile(asm, 'a') as z:
     wfile(z, work/'dex/classes.dex', 'classes.dex', zipfile.ZIP_DEFLATED)
     for p in sorted((work/'preset').iterdir()):
         if p.is_file() and p.name.startswith('dx11_window_probe.') and not p.name.endswith('.json'): wfile(z, p, f'assets/preset/{p.name}', zipfile.ZIP_DEFLATED)
+    if gpu:
+        for src, dst in [('dxvk-1.10.3','dxvk1103'),('dxvk-gplasync-v2.3.1-1','dxvk231')]:
+            for dll in ('d3d11.dll','dxgi.dll'):
+                wfile(z, gpu/src/'x64'/dll, f'assets/preset/{dst}/{dll}', zipfile.ZIP_DEFLATED)
     wfile(z, rz, 'assets/wine_runtime.zip', zipfile.ZIP_STORED)
     for name, src in libs: wfile(z, src, f'lib/arm64-v8a/{name}', zipfile.ZIP_STORED)
 print(f'Assembled W7-2c APK: {len(libs)} libs, size={asm.stat().st_size/1048576:.2f} MiB')

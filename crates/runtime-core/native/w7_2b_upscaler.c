@@ -1,3 +1,6 @@
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
 /* W7-2b Block 2: Vulkan 5-Mode Fullscreen Presenter / Upscaler.
  * Loaded strictly via dlopen("libvulkan.so") + vkGetInstanceProcAddr (zero -lvulkan).
  * DT_NEEDED <= {libc.so, libdl.so}, 0 x18/w18, 0 __emutls_get_address, 0 W+X. */
@@ -355,16 +358,33 @@ static int create_swapchain(aotx_w72b_upscaler_t *u, uint32_t req_w, uint32_t re
     VkSurfaceTransformFlagBitsKHR xform = (caps.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR)
         ? VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR : caps.currentTransform;
 
+    VkPresentModeKHR present = VK_PRESENT_MODE_FIFO_KHR;
+    PFN_vkGetPhysicalDeviceSurfacePresentModesKHR modes = !u->vk.GetInstanceProcAddr ? NULL : (PFN_vkGetPhysicalDeviceSurfacePresentModesKHR)
+        u->vk.GetInstanceProcAddr(u->inst, "vkGetPhysicalDeviceSurfacePresentModesKHR");
+    VkPresentModeKHR supported[16]; uint32_t count = 16;
+    if (modes && modes(u->phys, u->surface, &count, supported) == VK_SUCCESS) {
+        for (uint32_t i = 0; i < count; ++i)
+            if (supported[i] == VK_PRESENT_MODE_MAILBOX_KHR) present = supported[i];
+    }
     VkSwapchainKHR old_sc = u->swapchain, new_sc = VK_NULL_HANDLE;
     VkSwapchainCreateInfoKHR sci = { .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR, .surface = u->surface,
         .minImageCount = img_cnt, .imageFormat = chosen.format, .imageColorSpace = chosen.colorSpace,
         .imageExtent = ext, .imageArrayLayers = 1, .imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
         .imageSharingMode = VK_SHARING_MODE_EXCLUSIVE, .preTransform = xform, .compositeAlpha = alpha,
-        .presentMode = VK_PRESENT_MODE_FIFO_KHR, .clipped = VK_TRUE, .oldSwapchain = old_sc };
+        .presentMode = present, .clipped = VK_TRUE, .oldSwapchain = old_sc };
     VkResult vr = u->vk.CreateSwapchainKHR(u->dev, &sci, NULL, &new_sc);
     if (old_sc) u->vk.DestroySwapchainKHR(u->dev, old_sc, NULL);
+    if (vr != VK_SUCCESS && present != VK_PRESENT_MODE_FIFO_KHR) {
+        sci.presentMode = VK_PRESENT_MODE_FIFO_KHR;
+        sci.oldSwapchain = VK_NULL_HANDLE;
+        vr = u->vk.CreateSwapchainKHR(u->dev, &sci, NULL, &new_sc);
+    }
     u->swapchain = (vr == VK_SUCCESS) ? new_sc : VK_NULL_HANDLE;
     if (vr != VK_SUCCESS) return -EIO;
+#ifdef __ANDROID__
+    __android_log_print(4, "AOTX_W7_2A", "swapchain %ux%u format=%d mode=%s", ext.width, ext.height,
+                        chosen.format, sci.presentMode == VK_PRESENT_MODE_MAILBOX_KHR ? "MAILBOX" : "FIFO");
+#endif
     if (!u->render_pass || u->sc_format != chosen.format) {
         if (create_pipelines(u, chosen.format) != 0) return -EIO;
         u->sc_format = chosen.format;

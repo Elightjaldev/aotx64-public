@@ -63,3 +63,7 @@ __pycache__/
 .idea/
 *.swp
 *~
+
+# Local experimental GPU test downloads (keep only manifest)
+third_party/gpu_test/*
+!third_party/gpu_test/downloads.txt

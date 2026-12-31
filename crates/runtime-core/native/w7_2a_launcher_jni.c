@@ -569,6 +569,49 @@ int aotx_w72c_validate_env_line(const char *line, char *key_out, size_t kcap, ch
     if (val_out) { if (vcap <= vlen) return -ENOBUFS; memcpy(val_out, eq + 1, vlen); val_out[vlen] = '\0'; }
     return 0;
 }
+#ifdef __ANDROID__
+#include <sys/system_properties.h>
+#endif
+/* Read once per launch. Only named profiles, no shell-supplied paths or arguments. */
+static void gpu_option(const char *name, char value[128]) {
+    value[0] = 0;
+#ifdef __ANDROID__
+    __system_property_get(name, value);
+#else
+    (void)name;
+#endif
+}
+static int gpu_scaler(const char *mode) {
+    return !strcmp(mode, "sgsr_hq") ? AOTX_UPSCALE_SGSR1_HQ : AOTX_UPSCALE_OFF;
+}
+static const char *gpu_conf(const char *tune) {
+#define GPU_TUNE "d3d11.relaxedBarriers = True\nd3d11.relaxedGraphicsBarriers = True\n" \
+                 "dxgi.syncInterval = 0\nd3d11.samplerAnisotropy = 0\ndxvk.enableGraphicsPipelineLibrary = True\n"
+    /* The D3D11 backend actually reads dxgi.maxFrameLatency in 2.6.2. */
+    if (!strcmp(tune, "tune1")) return GPU_TUNE "dxgi.maxFrameLatency = 1\n";
+    if (!strcmp(tune, "tune2")) return GPU_TUNE "dxgi.maxFrameLatency = 2\n";
+#undef GPU_TUNE
+    return NULL;
+}
+static int gpu_write_conf(const char *prefix, const char *text) {
+    int p = open(prefix, O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (p < 0) return -errno;
+    int d = openat(p, "drive_c", O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    close(p);
+    if (d < 0) return -errno;
+    /* Remove a stale partial write after process termination, never follow links. */
+    unlinkat(d, "gpu_max.conf.tmp", 0);
+    int fd = openat(d, "gpu_max.conf.tmp", O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0600);
+    int rc = fd < 0 ? -errno : 0;
+    if (!rc) {
+        if (write(fd, text, strlen(text)) != (ssize_t)strlen(text)) rc = -EIO;
+        if (close(fd)) rc = -EIO;
+        if (!rc && renameat(d, "gpu_max.conf.tmp", d, "gpu_max.conf")) rc = -errno;
+        if (rc) unlinkat(d, "gpu_max.conf.tmp", 0);
+    }
+    close(d);
+    return rc;
+}
 /* Match GameLibraryStore.installed's complete default, not arbitrary Unity
  * command lines. Only change this launch; never edit PlayerPrefs or saves. */
 static const char *tld_profile(bool adreno810, const char *suffix, const char *args, int *w, int *h) {
@@ -1508,7 +1551,7 @@ void aotx_w72b_set_test_upscaler_bind_cb(aotx_w72b_upscaler_bind_cb_t cb) {
     pthread_mutex_lock(&g_present_lock); g_test_upscaler_bind_cb = cb; pthread_mutex_unlock(&g_present_lock);
 }
 
-static int prepare_prefix(const char *fdir, const char *pf, const char *wuser, const char *drive_d) {
+static int prepare_prefix(const char *fdir, const char *pf, const char *wuser, const char *drive_d, const char *dlls) {
     char dd[W72A_PATH_MAX], s32[W72A_PATH_MAX], wd[W72A_PATH_MAX], lp[W72A_PATH_MAX], tp[W72A_PATH_MAX];
     if (snprintf(dd, sizeof(dd), "%s/dosdevices", pf) >= (int)sizeof(dd) - 3 ||
         snprintf(s32, sizeof(s32), "%s/drive_c/windows/system32", pf) >= (int)sizeof(s32) - 16 ||
@@ -1519,8 +1562,13 @@ static int prepare_prefix(const char *fdir, const char *pf, const char *wuser, c
     snprintf(lp, sizeof(lp), "%s/c:", dd); if ((rc = ensure_symlink("../drive_c", lp))) return rc;
     snprintf(lp, sizeof(lp), "%s/d:", dd); if ((rc = ensure_symlink(drive_d, lp))) return rc;
     snprintf(lp, sizeof(lp), "%s/z:", dd); if ((rc = ensure_symlink("/", lp))) return rc;
-    snprintf(tp, sizeof(tp), "%s/dxvk/d3d11.dll", fdir); snprintf(lp, sizeof(lp), "%s/d3d11.dll", s32); stage_if_exists(tp, lp);
-    snprintf(tp, sizeof(tp), "%s/dxvk/dxgi.dll", fdir);  snprintf(lp, sizeof(lp), "%s/dxgi.dll", s32);  stage_if_exists(tp, lp);
+    const char *pair[] = {"d3d11.dll", "dxgi.dll"};
+    for (unsigned i = 0; i < 2; ++i) {
+        if (snprintf(tp, sizeof(tp), "%s/%s/%s", fdir, dlls, pair[i]) >= (int)sizeof(tp)) return -ENAMETOOLONG;
+        snprintf(lp, sizeof(lp), "%s/%s", s32, pair[i]);
+        if (!strcmp(dlls, "dxvk")) stage_if_exists(tp, lp);
+        else if ((rc = copy_file_atomic(tp, lp, 64U << 20))) return rc;
+    }
     snprintf(tp, sizeof(tp), "%s/aotx64ec.dll", wd);     snprintf(lp, sizeof(lp), "%s/aotx64ec.dll", s32); stage_if_exists(tp, lp);
 
     return 0;
@@ -1548,7 +1596,7 @@ int aotx_w72a_init_env(const char *fdir, const char *cdir, const char *ndir) {
 
     char lp[W72A_PATH_MAX], tp[W72A_PATH_MAX], wuser[64];
     resolve_wine_user(wuser, sizeof(wuser));
-    int urc = prepare_prefix(fdir, pf, wuser, "../../games");
+    int urc = prepare_prefix(fdir, pf, wuser, "../../games", "dxvk");
     if (urc) return urc;
 
     struct { const char *src, *dst_dir, *dst_name; } fl[] = {
@@ -1663,6 +1711,33 @@ static int start_session_ex_locked(const aotx_w72c_session_opts_t *opts) {
     const char *suffix = !direct ? "" : !strcasecmp(bn, "tld.exe") ? "_tld" :
         !strcasecmp(bn, "LushfoilSim-Win64-Shipping.exe") ? "_lushfoil" : "";
     const char *args = tld_profile(adreno810, suffix, opts->args, &render_width, &render_height);
+    bool gpu = args != opts->args;
+    char driver[128] = "", scaler[128] = "", tune[128] = "", version[128] = "", quality[128] = "";
+    const char *dlls = "dxvk";
+    if (gpu) {
+        gpu_option("debug.aotx.driver", driver);
+        gpu_option("debug.aotx.scaler", scaler);
+        gpu_option("debug.aotx.conf", tune);
+        gpu_option("debug.aotx.dxvk", version);
+        gpu_option("debug.aotx.quality", quality);
+#ifdef AOTX_GPU_TEST
+        if (!strcmp(version, "1.10.3")) { suffix = "_tld_1103"; dlls = "preset/dxvk1103"; }
+        if (!strcmp(version, "2.3.1-gplasync")) { suffix = "_tld_231"; dlls = "preset/dxvk231"; }
+#endif
+        /* This Unity player only ships a single QualitySettings tier (Default). */
+        if (!strcmp(quality, "432p")) {
+            render_width = 768; render_height = 432;
+            args = "-force-d3d11 -screen-fullscreen 0 -screen-width 768 -screen-height 432";
+        } else if (!strcmp(quality, "360p")) {
+            render_width = 640; render_height = 360;
+            args = "-force-d3d11 -screen-fullscreen 0 -screen-width 640 -screen-height 360";
+        } else if (!strcmp(quality, "324p")) {
+            render_width = 576; render_height = 324;
+            args = "-force-d3d11 -screen-fullscreen 0 -screen-width 576 -screen-height 324";
+        }
+        w72a_log(4,"gpu_max driver=%s scaler=%d dlls=%s config=%s quality=%s", driver, gpu_scaler(scaler), dlls, tune, quality);
+    }
+    const char *conf = gpu_conf(tune);
     char arg_buf[1024] = {0}, *uargs[32] = {0};
     int uargc = is_game ? parse_user_args(args, arg_buf, sizeof(arg_buf), uargs) : 0;
     if (uargc < 0) return uargc;
@@ -1672,7 +1747,8 @@ static int start_session_ex_locked(const aotx_w72c_session_opts_t *opts) {
     if (snprintf(wpref, sizeof(wpref), "%s/prefix%s", fdir, suffix) >= (int)sizeof(wpref) ||
         snprintf(dc, sizeof(dc), "%s/dxvk_cache%s", cdir, suffix) >= (int)sizeof(dc)) return -ENAMETOOLONG;
     int prc = mkdir_p(dc, 0700);
-    if (!prc) prc = prepare_prefix(fdir, wpref, wuser, dpath);
+    if (!prc) prc = prepare_prefix(fdir, wpref, wuser, dpath, dlls);
+    if (!prc && conf) prc = gpu_write_conf(wpref, conf);
     if (prc) return prc;
     if (adreno810 && !strcmp(suffix, "_lushfoil"))
         w72a_log(4, "Lushfoil UE profile: Adreno 810 status=%d", lushfoil_profile(wpref));
@@ -1708,6 +1784,11 @@ static int start_session_ex_locked(const aotx_w72c_session_opts_t *opts) {
 
     if (raot[0] && (!private_file(raot,cdir,"aot_cache",".aot") ||
                     !private_file(rhwc,cdir,"aot_cache",".aot.hwcap"))) return -EACCES;
+    if (gpu && g_w72b.upscaler) {
+        aotx_upscaler_stats_t us;
+        aotx_w72b_upscaler_get_stats(g_w72b.upscaler, &us);
+        aotx_w72b_upscaler_set_config(g_w72b.upscaler, gpu_scaler(scaler), us.sharpness, us.render_preset);
+    }
     if (opts->aspect_mode >= 0 && opts->aspect_mode < AOTX_ASPECT_MODE_COUNT && g_w72b.upscaler)
         (void)aotx_w72b_upscaler_set_aspect(g_w72b.upscaler, (aotx_aspect_mode_t)opts->aspect_mode);
     (void)unlink(tpath);
@@ -1835,6 +1916,12 @@ static int start_session_ex_locked(const aotx_w72c_session_opts_t *opts) {
         setenv("AOTX_PDATA_STACK_OPT", opts->pdata_stack_opt ? "1" : "0", 1);
         setenv("AOTX_ENABLE_PGO", opts->enable_pgo ? "1" : "0", 1);
         setenv("WINEDLLOVERRIDES", "d3d11,dxgi=n;mscoree,mshtml=", 1);
+        if (conf) setenv("DXVK_CONFIG_FILE", "C:\\gpu_max.conf", 1);
+        /* Wineboot, rundll32 and the server must keep the system loader. */
+        if (!strcmp(driver, "custom_turnip")) {
+            char pidbuf[32]; snprintf(pidbuf, sizeof(pidbuf), "%ld", (long)getpid());
+            setenv("AOTX_GPU_TURNIP_PID", pidbuf, 1);
+        }
         setenv("DXVK_STATE_CACHE_PATH", dc, 1); setenv("DXVK_LOG_PATH", dc, 1);
         setenv("DXVK_LOG_LEVEL", "info", 1);
         const char *wdbg = "fixme-all";
