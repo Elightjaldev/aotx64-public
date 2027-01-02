@@ -17,6 +17,9 @@ public final class W72cJvmTest {
     private static void checkThrowsIo(IoAction a, String msg) { boolean ok = false; try { a.run(); } catch (IOException e) { ok = true; } check(ok, msg); }
 
     public static void main(String[] args) throws Exception {
+        W9JvmTest.run();
+        W10JvmTest.run();
+        W11JvmTest.run();
         Path tmpRoot = Files.createTempDirectory("aotx_w72c_jvm_test_");
         try {
             testInstalled(tmpRoot); testWinInput();
@@ -83,6 +86,8 @@ public final class W72cJvmTest {
         check(Arrays.equals(PeIconExtractor.extractBestIconBytes(pe64), pngPayload), "PE32+ picks 64x64 32bpp PNG");
         File peFile = tmpRoot.resolve("sample64.exe").toFile(); Files.write(peFile.toPath(), pe64);
         check(Arrays.equals(PeIconExtractor.extractBestIconFromFile(peFile), pngPayload), "extractBestIconFromFile PNG");
+        try (java.io.RandomAccessFile padded = new java.io.RandomAccessFile(peFile, "rw")) { padded.setLength(154L << 20); }
+        check(Arrays.equals(PeIconExtractor.extractBestIconFromFile(peFile), pngPayload), "W13 large PE must keep its icon");
         byte[] dib32 = new byte[64]; dib32[0] = 40; dib32[4] = 32; dib32[8] = 64; dib32[12] = 1; dib32[14] = 32; dib32[63] = 0x5A;
         byte[] ico = PeIconExtractor.extractBestIconBytes(buildSyntheticPe(false, new int[][]{ { 32, 32, 32, 7 } }, new byte[][]{ dib32 }));
         check(ico != null && ico.length == 22 + dib32.length && ico[2] == 1 && ico[4] == 1 && ico[6] == 32 && ico[18] == 22, "PE32 DIB->ICO");

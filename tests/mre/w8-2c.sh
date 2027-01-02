@@ -51,7 +51,7 @@ static int client(void) {
     assert(fd >= 0 && !connect(fd, (struct sockaddr *)&a, len));
     aotx_surf_hello_t h;
     int shm = aotx_recv_hello(fd, &h);
-    assert(shm >= 0);
+    assert(shm >= 0 && h.slot_bytes == 960 * 540 * 4);
     close(shm);
     return fd;
 }
@@ -81,6 +81,11 @@ int main(void) {
     /* The Lushfoil profile may seed a private empty config, never replace one. */
     int dir = open(".", O_RDONLY | O_DIRECTORY);
     assert(dir >= 0 && !mkdir("prefix", 0700));
+    assert(!seed_wine_user_reg("prefix","xuser"));
+    assert(tld_low_prefs("prefix")==1 && tld_low_prefs("prefix")==0);
+    int reg=open("prefix/user.reg",O_RDONLY); char content[4096]={0};
+    assert(reg>=0 && read(reg,content,sizeof content-1)>0); close(reg);
+    assert(strstr(content,"UnityGraphicsQuality_h1669003810\"=dword:00000000"));
     assert(!symlink("..", "prefix/drive_c"));
     assert(lushfoil_profile("prefix") < 0 && access("users", F_OK));
     assert(!unlink("prefix/drive_c") && !lushfoil_profile("prefix"));
@@ -102,7 +107,9 @@ int main(void) {
     close(dir);
     pthread_t presenter;
     alarm(5);
+    g_st.render_width = 960; g_st.render_height = 540;
     assert(!setup_surface_ipc_locked());
+    assert(g_st.shm_size == AOTX_SURF_HDR_BYTES + 2 * 960 * 540 * 4);
     assert(!pthread_create(&presenter, NULL, presenter_thread_main, NULL));
     int old = client();
     frame(old, 1, 1);
@@ -119,8 +126,21 @@ int main(void) {
 }
 C
 clang -std=gnu11 -O1 -g -fsanitize=address,undefined -pthread -I"$n" "$out/handover.c" \
-    "$n"/w7_{1_platform,2a_surface_bridge,2b_{audio,driver,upscaler,input,metrics}}.c -ldl -lm -o "$out/handover"
+    "$n"/w9_audio_aaudio.c "$n"/w7_{1_platform,2a_surface_bridge,2b_{audio,driver,upscaler,input,metrics}}.c -ldl -lm -o "$out/handover"
 (cd "$out" && ./handover)
+# Two independent upload owners; no wait between submit, present and IPC ACK.
+python3 - "$n" <<'PY'
+import sys, pathlib
+n=pathlib.Path(sys.argv[1]); vk=(n/'w7_2b_upscaler.c').read_text()
+assert 'frames[2]' in vk and 'render_done[img_idx]' in vk
+assert vk.index('wait_frame(u, f)') < vk.index('QueueSubmit(u->') < vk.index('QueuePresentKHR(u->')
+assert 'WaitForFences' not in vk[vk.index('QueueSubmit(u->'):]
+assert 'AImageReader_acquireLatestImage' in (n/'w7_2a_surface_bridge.c').read_text()
+jit=(n/'w6_2_jit.c').read_text()
+assert 'lsr x17,x23,#4' in jit and 'eor x17,x17,x23,lsr #12' in jit
+assert len({((i>>4)^(i>>12))&255 for i in range(0,4096,16)})==256
+assert 'w62_teb_hint' in (n/'w6_2_aotx64ec_dll.c').read_text()
+PY
 # Padding and alpha must not trigger first RGB. The last row need not have padding.
 cat >"$out/pixels.c" <<'C'
 #include "w8_2c_pixels.h"
@@ -317,7 +337,7 @@ C
     ndk=${ANDROID_NDK_HOME:-$HOME/Android/Sdk/ndk/26.3.11579264}
     "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android30-clang" \
         -ffunction-sections -fdata-sections -Wl,--gc-sections -O2 -ffixed-x18 -I"$n" \
-        -Wl,--wrap=process_vm_readv "$out/reads.c" "$out/access.c" "$n/w7_1_platform.c" -ldl -o "$out/reads"
+        -Wl,--wrap=process_vm_readv "$out/reads.c" "$out/access.c" "$n/w7_1_platform.c" -ldl -lm -o "$out/reads"
     remote=$(adb shell 'mktemp /data/local/tmp/w82-XXXXXXXX')
     [[ $remote == /data/local/tmp/w82-???????? ]]
     trap 'adb shell rm "$remote"; rm -rf "$out"' EXIT
