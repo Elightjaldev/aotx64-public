@@ -49,8 +49,9 @@ public final class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mStore = GameLibraryStore.forContext(this);
+        play=PlaySettings.load(this,"");
         maybeForwardLaunchIntent(getIntent());
-        buildUi();
+        buildPlay();
     }
 
     @Override
@@ -63,6 +64,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (!advanced) { scanPlay(); return; }
         if (mGamesList != null) {
             mGrant.setVisibility(Build.VERSION.SDK_INT >= 30 && !LauncherBridge.sharedGranted() ? View.VISIBLE : View.GONE);
             initializeRuntimeAsync();
@@ -83,7 +85,17 @@ public final class MainActivity extends Activity {
         GameLibraryStore.GameProfile installed = GameLibraryStore.installed(LauncherBridge.sharedGames(), preset);
         if (installed != null) {
             src.removeExtra(LauncherBridge.EXTRA_PRESET);
-            launchGameProfile(installed);
+            launchGameProfile(installed,true,src);
+            return;
+        }
+        if ("hello_x86".equals(preset) || "seh_x86".equals(preset) || "x87_probe".equals(preset)
+                || "compat_probe_x86".equals(preset) || "compat_probe_x64".equals(preset)) {
+            src.removeExtra(LauncherBridge.EXTRA_PRESET);
+            // Fixed private APK asset only; never forward a caller-supplied path.
+            File exe = new File(LauncherBridge.getPresetDir(this), preset + ".exe");
+            startActivityForResult(new Intent(this, GameSurfaceActivity.class)
+                    .putExtra(LauncherBridge.EXTRA_EXE_PATH, exe.getAbsolutePath())
+                    .putExtra(LauncherBridge.EXTRA_AUTO_FINISH, true), REQ_PLAY_GAME);
             return;
         }
         boolean isExp = LauncherBridge.PRESET_WINE_EXPLORER.equals(preset);
@@ -94,11 +106,297 @@ public final class MainActivity extends Activity {
                 .putExtra(LauncherBridge.EXTRA_GAME_NAME, isExp ? "Wine Explorer" : "DX11 Window Probe"));
     }
 
+    private static final int MINT=0xff77ebbf, INK=0xff0c1015, SHEET=0xff151b22, SUB=0xff9caab9;
+    private boolean advanced;
+    private LinearLayout playGames;
+    private Button playGo;
+    private GameLibraryStore.GameProfile selected;
+    private int scanId, cpuListGen;
+    private volatile List<LauncherBridge.CpuEngineEntry> mCpuEngines =
+            Collections.singletonList(new LauncherBridge.CpuEngineEntry(PlaySettings.DEFAULT_CPU_ENGINE, "aotx64 (Встроенный)"));
+    private PlaySettings play;
+    private Runnable dcacheRowRender;
+    private LinearLayout.LayoutParams sized(int height,int top) {
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(height)); lp.topMargin=dp(top); return lp;
+    }
+    private LinearLayout right;
+    private void buildPlay() {
+        advanced=false;
+        LinearLayout root=makeBox(LinearLayout.VERTICAL);
+        root.setBackgroundColor(INK); root.setPadding(dp(24),dp(10),dp(24),dp(15));
+        LinearLayout top=makeBox(LinearLayout.HORIZONTAL); top.setGravity(Gravity.CENTER_VERTICAL);
+        root.addView(top,sized(36,0));
+        TextView logo=makeText("◢  aotx64",MINT,19,true,false);
+        top.addView(logo); top.addView(makeText("     /     Библиотека",TEXT,15,true,false),lpW(1,0,0));
+        top.addView(makeButton("Расширенные   ›",SHEET,TEXT,v->{advanced=true;buildUi();initializeRuntimeAsync();}),new LinearLayout.LayoutParams(-2,dp(34)));
+        LinearLayout body=makeBox(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams span=new LinearLayout.LayoutParams(-1,0,1); span.topMargin=dp(12); root.addView(body,span);
+        LinearLayout left=makeBox(LinearLayout.VERTICAL);
+        body.addView(left,new LinearLayout.LayoutParams(0,-1,.91f));
+        ScrollView games=new ScrollView(this); playGames=makeBox(LinearLayout.VERTICAL); games.addView(playGames);
+        left.addView(games,new LinearLayout.LayoutParams(-1,0,1));
+        playGo=makeButton("▶    Запустить",MINT,INK,v->{if (selected!=null) launchGameProfile(selected,true);});
+        playGo.setTextSize(15); playGo.setTypeface(Typeface.DEFAULT_BOLD); playGo.setEnabled(false);
+        left.addView(playGo,sized(47,9));
+        ScrollView options=new ScrollView(this); options.setFillViewport(true);
+        options.setBackground(makeStrokeRect(SHEET,BORDER,dp(1),dp(15)));
+        LinearLayout.LayoutParams pane=new LinearLayout.LayoutParams(0,-1,1.12f); pane.leftMargin=dp(18); body.addView(options,pane);
+        right=makeBox(LinearLayout.VERTICAL); options.addView(right);
+        right.setPadding(dp(14),dp(7),dp(14),dp(8));
+        setContentView(root);
+        if (Build.VERSION.SDK_INT>=30) {
+            WindowInsetsController c=getWindow().getInsetsController();
+            if (c!=null) { c.hide(WindowInsets.Type.systemBars()); c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); }
+        }
+    }
+    private void profile() {
+        right.removeAllViews();
+        play=PlaySettings.load(this,selected.exePath);
+        TextView header=makeText("Профиль   /   "+selected.name,MINT,13,true,false);
+        header.setSingleLine(); header.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        right.addView(header,sized(28,0));
+        option(right,PlaySettings.SIZE,"Разрешение");
+        option(right,PlaySettings.SCALE,"Апскейлер");
+        option(right,PlaySettings.JIT,"Режим JIT");
+        dcacheExecRow(right);
+        option(right,PlaySettings.FPS,"Лимит FPS");
+        option(right,PlaySettings.HUD,"HUD");
+        option(right,PlaySettings.INPUT,"Ввод");
+        option(right,PlaySettings.GPU,"GPU · лимит");
+        option(right,PlaySettings.SOUND,"Звук · AAudio");
+        option(right,PlaySettings.PAD,"Геймпад");
+        option(right,PlaySettings.LOOK,"Правый стик");
+        level(right,PlaySettings.VOLUME,"Громкость",0,100);
+        level(right,PlaySettings.DEAD,"Мёртвая зона",5,60);
+        cpuEngineRow(right, selected);
+        right.addView(makeButton("Окружение Wine и DLL   ›",BTN_BG,MINT,v->editOverrides()),sized(40,8));
+        ScrollView options=(ScrollView)right.getParent();
+        options.post(()->options.scrollTo(0,0));
+    }
+    private void editOverrides() {
+        LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20),dp(10),dp(20),0);
+        EditText env=new EditText(this), dll=new EditText(this);
+        env.setHint("LANG=ru_RU.UTF-8\nGAME_MODE=1"); env.setText(play.env); env.setMinLines(2);
+        dll.setHint("d3dx9_43=n,b;msvcp140=b"); dll.setText(play.dll);
+        form.addView(env); form.addView(dll);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(selected.name).setView(form)
+            .setPositiveButton("Сохранить",null).setNegativeButton("Отмена",null).show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            String e=env.getText().toString().trim(),d=dll.getText().toString().trim();
+            if(play.save(this,e,d)) dialog.dismiss();
+            else if (!PlaySettings.valid(e,"")) env.setError("Проверьте LANG, LC_ALL, TZ, SDL_* или GAME_*; по строке на ключ");
+            else dll.setError("Допустимы d3dx9_36/43, d3dcompiler_43/47, msvcp140, vcruntime140, xaudio2_7; режим b, n,b или b,n");
+        });
+    }
+    private LinearLayout optionRow(LinearLayout right,String name) {
+        LinearLayout row=makeBox(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
+        right.addView(row,sized(36,0));
+        row.addView(makeText(name,TEXT,12,true,false),new LinearLayout.LayoutParams(dp(108),-2));
+        return row;
+    }
+    private void option(LinearLayout right,int index,String name) {
+        LinearLayout row=optionRow(right,name);
+        String[] labels=PlaySettings.LABELS[index];
+        Button[] group=new Button[labels.length];
+        Runnable render=()->{
+            for (int j=0;j<group.length;j++) {
+                boolean on=play.values[index]==j;
+                group[j].setSelected(on); group[j].setTextColor(on?MINT:SUB);
+                group[j].setBackground(makeInteractiveBg(on?0xff173932:0xff212934,on?0xff358673:0,dp(8)));
+            }
+        };
+        for (int i=0;i<labels.length;i++) {
+            int v=i;
+            Button b=makeButton(labels[i],INK,SUB,view->{
+                play.set(this,index,v);
+                render.run();
+                if (index==PlaySettings.JIT && dcacheRowRender!=null) dcacheRowRender.run();
+            });
+            b.setPadding(0,0,0,0); b.setTextSize(11); b.setSingleLine(); b.setContentDescription(name+" · "+labels[i]);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(30),1); lp.leftMargin=dp(3);
+            row.addView(b,lp); group[i]=b;
+        }
+        render.run();
+    }
+    private void dcacheExecRow(LinearLayout right) {
+        LinearLayout row=optionRow(right,"Диск-кеш JIT");
+        String[] labels={"Вкл","Выкл"};
+        Button[] group=new Button[2];
+        Runnable render=()->{
+            boolean fast=play.isGameFast();
+            boolean eff=play.effectiveDcacheExec();
+            for (int j=0;j<2;j++) {
+                boolean on=(j==0)?eff:!eff;
+                group[j].setEnabled(fast);
+                group[j].setSelected(on);
+                group[j].setAlpha(fast?1f:0.45f);
+                group[j].setTextColor(on&&fast?MINT:SUB);
+                group[j].setBackground(makeInteractiveBg(on&&fast?0xff173932:0xff212934,on&&fast?0xff358673:0,dp(8)));
+            }
+        };
+        for (int i=0;i<2;i++) {
+            boolean want=(i==0);
+            Button b=makeButton(labels[i],INK,SUB,view->{
+                if (!play.isGameFast()) return;
+                play.setDcacheExec(this,want);
+                render.run();
+            });
+            b.setPadding(0,0,0,0); b.setTextSize(11); b.setSingleLine(); b.setContentDescription("Диск-кеш JIT · "+labels[i]);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(30),1); lp.leftMargin=dp(3);
+            row.addView(b,lp); group[i]=b;
+        }
+        dcacheRowRender=render;
+        render.run();
+    }
+    private void level(LinearLayout right,int index,String name,int min,int max) {
+        LinearLayout row=optionRow(right,name);
+        SeekBar bar=new SeekBar(this); bar.setMin(min); bar.setMax(max); bar.setProgress(play.values[index]);
+        bar.setProgressTintList(ColorStateList.valueOf(MINT)); bar.setThumbTintList(ColorStateList.valueOf(MINT));
+        row.addView(bar,new LinearLayout.LayoutParams(0,-1,1));
+        TextView value=makeText(play.values[index]+"%",MINT,11,true,false); value.setGravity(Gravity.END);
+        row.addView(value,new LinearLayout.LayoutParams(dp(35),-2));
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar s,int v,boolean user) { if (user) { play.set(MainActivity.this,index,v); value.setText(v+"%"); } }
+            public void onStartTrackingTouch(SeekBar s) {}
+            public void onStopTrackingTouch(SeekBar s) {}
+        });
+    }
+    private void cpuEngineRow(LinearLayout right, GameLibraryStore.GameProfile game) {
+        LinearLayout row = optionRow(right, "CPU-движок");
+        Spinner sp = new Spinner(this);
+        sp.setBackground(makeInteractiveBg(BTN_BG, BORDER, dp(6)));
+        sp.setFocusable(true);
+        row.addView(sp, new LinearLayout.LayoutParams(0, dp(30), 1));
+        final int gen = ++cpuListGen;
+        final List<LauncherBridge.CpuEngineEntry> current = new ArrayList<>();
+        final boolean[] ready = { false };
+        Runnable bind = () -> {
+            String[] labels = new String[current.size()];
+            String saved = play.effectiveCpuEngine();
+            int sel = 0;
+            for (int i = 0; i < current.size(); i++) {
+                labels[i] = current.get(i).label;
+                if (current.get(i).id.equals(saved)) sel = i;
+            }
+            ready[0] = false;
+            sp.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, labels) {
+                @Override public View getView(int p, View c, ViewGroup g) { return styleItem(super.getView(p, c, g), false); }
+                @Override public View getDropDownView(int p, View c, ViewGroup g) { return styleItem(super.getDropDownView(p, c, g), true); }
+                private View styleItem(View v, boolean drop) {
+                    if (v instanceof TextView) {
+                        TextView t = (TextView) v;
+                        t.setTextColor(drop ? TEXT : MINT);
+                        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                        t.setSingleLine();
+                        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                        if (drop) { t.setBackgroundColor(CARD); t.setPadding(dp(10), dp(8), dp(10), dp(8)); }
+                    }
+                    return v;
+                }
+            });
+            sp.setSelection(sel);
+            ready[0] = true;
+        };
+        sp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                if (!ready[0] || pos < 0 || pos >= current.size()) return;
+                play.setCpuEngine(MainActivity.this, current.get(pos).id);
+            }
+            @Override public void onNothingSelected(AdapterView<?> p) {}
+        });
+        current.addAll(mCpuEngines);
+        bind.run();
+        mIo.execute(() -> {
+            List<LauncherBridge.CpuEngineEntry> verified = LauncherBridge.discoverCpuEngines(this);
+            mCpuEngines = verified;
+            ui(() -> {
+                if (advanced || gen != cpuListGen || selected != game) return;
+                current.clear();
+                current.addAll(verified);
+                bind.run();
+            });
+        });
+    }
+    private void scanPlay() {
+        final int request=++scanId;
+        mIo.execute(()->{
+            mCpuEngines=LauncherBridge.discoverCpuEngines(this);
+            File root=LauncherBridge.sharedGames();
+            List<GameLibraryStore.GameProfile> list=new ArrayList<>();
+            Set<String> folders=new HashSet<>();
+            for (String id:new String[]{"tld","lushfoil"}) {
+                GameLibraryStore.GameProfile game=GameLibraryStore.installed(root,id);
+                if (game!=null) { list.add(game); folders.add(new File(root.toURI().relativize(new File(game.exePath).toURI()).getPath()).getPath().split("/")[0]); }
+            }
+            List<File> files=new ArrayList<>(); scanRoot(root,files,new HashSet<>());
+            files.sort(Comparator.comparingInt((File f)->f.getPath().length()).thenComparing(File::getPath));
+            for (File f:files) {
+                String rel=root.toURI().relativize(f.toURI()).getPath();
+                if (rel.toLowerCase(Locale.ROOT).matches(".*(redist|unins|setup|crash|installer|vc_redist|removesaves|prereq|reporter|benchmark).*")) continue;
+                String folder=rel.split("/")[0];
+                if (!folders.add(folder)) continue;
+                list.add(GameLibraryStore.GameProfile.createDefault("local:"+folder,stripExt(folder),f.getPath(),true));
+            }
+            Map<String,String> badges=new HashMap<>();
+            for (GameLibraryStore.GameProfile g:list) badges.put(g.exePath,PeMachine.badge(new File(g.exePath)));
+            ui(()->{if (!advanced && request==scanId) showPlay(list,badges);});
+        });
+    }
+    private void showPlay(List<GameLibraryStore.GameProfile> list,Map<String,String> badges) {
+        playGames.removeAllViews(); selected=null; playGo.setEnabled(!list.isEmpty());
+        if (list.isEmpty()) {
+            playGames.addView(makeText("Нет доступных .exe в папке games",SUB,13,false,false));
+            playGames.addView(makeButton("Открыть доступ к играм",SHEET,MINT,v->{
+                try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,Uri.parse("package:"+getPackageName()))); }
+                catch(ActivityNotFoundException | SecurityException ex) { Toast.makeText(this,"Проверьте доступ к файлам",Toast.LENGTH_SHORT).show(); }
+            })); return;
+        }
+        String current=PlaySettings.prefs(this).getString("game","");
+        for (GameLibraryStore.GameProfile g:list) {
+            LinearLayout tile=makeRow(SHEET,BORDER,10,7,12);
+            ImageView icon=new ImageView(this);
+            tile.addView(icon,new LinearLayout.LayoutParams(dp(52),dp(52)));
+            bindGameIcon(icon,g,dp(52));
+            LinearLayout title=makeBox(LinearLayout.VERTICAL);
+            TextView game=makeText(g.name,TEXT,14,true,false); game.setMaxLines(2);
+            title.addView(game);
+            LinearLayout details=makeBox(LinearLayout.HORIZONTAL);
+            details.setGravity(Gravity.CENTER_VERTICAL);
+            String arch=badges.get(g.exePath);
+            if (!arch.isEmpty()) {
+                boolean x86=arch.startsWith("x86");
+                TextView chip=makeText(arch,x86?0xffdcc6ff:MINT,10,true,false);
+                chip.setBackground(makeStrokeRect(x86?0xff392d50:0xff153632,0,0,dp(5)));
+                chip.setPadding(dp(6),dp(1),dp(6),dp(1));
+                details.addView(chip);
+            }
+            String info=g.id.startsWith("local:")?new File(g.exePath).getName():
+                "DX11 · "+("tld".equals(g.id)?"Unity":"Unreal Engine 5");
+            TextView desc=makeText(info,SUB,11,false,false);
+            desc.setSingleLine(); desc.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            details.addView(desc,lpW(1,dp(6),0)); title.addView(details);
+            tile.addView(title,lpW(1,dp(11),dp(4)));
+            tile.addView(makeText("○",SUB,18,true,false));
+            tile.setFocusable(true); tile.setOnClickListener(v->{
+                selected=g; profile(); PlaySettings.prefs(this).edit().putString("game",g.id).apply();
+                for (int i=0;i<playGames.getChildCount();i++) {
+                    LinearLayout t=(LinearLayout)playGames.getChildAt(i); boolean on=t==v;
+                    t.setSelected(on); t.setBackground(makeInteractiveBg(on?0xff132a29:SHEET,on?MINT:BORDER,dp(12)));
+                    TextView mark=(TextView)t.getChildAt(2); mark.setText(on?"◉":"○"); mark.setTextColor(on?MINT:SUB);
+                }
+            });
+            playGames.addView(tile,sized(68,playGames.getChildCount()==0?0:8));
+            if (g.id.equals(current)) selected=g;
+        }
+        playGames.getChildAt(Math.max(0,list.indexOf(selected))).performClick();
+    }
+
     private void buildUi() {
         getWindow().getDecorView().setBackgroundColor(BG);
         LinearLayout root = makeBox(LinearLayout.VERTICAL), header = makeBox(LinearLayout.HORIZONTAL); root.setBackgroundColor(BG); header.setGravity(Gravity.CENTER_VERTICAL);
         root.setOnApplyWindowInsetsListener((v, ins) -> { int[] p = readInsets(ins); v.setPadding(p[0] + dp(12), p[1] + dp(8), p[2] + dp(12), p[3] + dp(8)); return ins; });
-        root.addView(header, lpMW(0, dp(8))); header.addView(makeText("aotx64", TEXT, 19, true, false)); header.addView(makeText("  v0.7.2c", ACCENT, 11, true, true), lpW(1f, 0, 0));
+        root.addView(header, lpMW(0, dp(8))); header.addView(makeButton("‹  Игры",BTN_BG,MINT,v->{buildPlay();scanPlay();}));
         LinearLayout seg = makeRow(CARD, BORDER, 3, 3, 10); String[] titles = { "Библиотека", "Контейнеры и AOT/PGO", "Движок и ввод" };
         for (int i = 0; i < 3; i++) { final int idx = i; Button b = makeButton(titles[i], CARD, MUTED, v -> switchTab(idx)); b.setPadding(dp(12), dp(6), dp(12), dp(6)); mTabBtns[i] = b; seg.addView(b, lpWW(i > 0 ? dp(4) : 0)); }
         header.addView(seg); ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true); FrameLayout body = new FrameLayout(this);
@@ -253,8 +551,8 @@ public final class MainActivity extends Activity {
             boolean exe = (req == REQ_PICK_EXE); importSafFileAsync(data.getData(), exe ? "games" : "drivers", exe ? "game.exe" : "turnip.so", exe ? ".exe" : ".so", exe);
         } else if (req == REQ_PLAY_GAME && data != null) {
             int ec = data.getIntExtra(LauncherBridge.RESULT_EXIT_CODE, 0);
-            if (data.getBooleanExtra(LauncherBridge.RESULT_EARLY_CRASH, false) || ec != 0)
-                showCrashDialog(data.getStringExtra(LauncherBridge.RESULT_GAME_NAME), ec, data.getStringExtra(LauncherBridge.RESULT_LOG_TAIL));
+            if (ec != 0)
+                showCrashDialog(data.getStringExtra(LauncherBridge.RESULT_GAME_NAME), ec, data.getStringExtra(LauncherBridge.RESULT_LOG_TAIL), data.getStringExtra(LauncherBridge.EXTRA_EXE_PATH));
         }
     }
 
@@ -362,16 +660,53 @@ public final class MainActivity extends Activity {
         mIo.execute(() -> { Bitmap bmp = PeIconExtractor.loadGameIcon(pe, p.name, sizePx); ui(() -> { mIconCache.put(key, bmp); if (key.equals(iv.getTag())) iv.setImageBitmap(bmp); }); });
     }
 
-    private void launchGameProfile(GameLibraryStore.GameProfile p) {
+    private void launchGameProfile(GameLibraryStore.GameProfile p) { launchGameProfile(p,false,null); }
+    private void launchGameProfile(GameLibraryStore.GameProfile p,boolean quick) { launchGameProfile(p,quick,null); }
+    private void launchGameProfile(GameLibraryStore.GameProfile p,boolean quick,Intent launchOverrides) {
+        PlaySettings active = PlaySettings.load(this, p.exePath);
+        if (launchOverrides != null) {
+            Integer ovSize = launchOverrides.hasExtra(LauncherBridge.EXTRA_SIZE_PRESET)
+                    ? LauncherBridge.getIntExtra(launchOverrides, LauncherBridge.EXTRA_SIZE_PRESET, active.values[PlaySettings.SIZE]) : null;
+            Integer ovScale = launchOverrides.hasExtra(LauncherBridge.EXTRA_SCALE_MODE)
+                    ? LauncherBridge.getIntExtra(launchOverrides, LauncherBridge.EXTRA_SCALE_MODE, active.values[PlaySettings.SCALE]) : null;
+            Integer ovJit = null;
+            if (launchOverrides.hasExtra(LauncherBridge.EXTRA_JIT_MODE)) {
+                ovJit = LauncherBridge.getIntExtra(launchOverrides, LauncherBridge.EXTRA_JIT_MODE, active.values[PlaySettings.JIT]);
+            } else if (launchOverrides.hasExtra(LauncherBridge.EXTRA_ENABLE_FAST_FP)) {
+                ovJit = LauncherBridge.getBoolExtra(launchOverrides, LauncherBridge.EXTRA_ENABLE_FAST_FP, active.isGameFast()) ? 0 : 1;
+            }
+            Boolean ovDcache = launchOverrides.hasExtra(LauncherBridge.EXTRA_DCACHE_EXEC)
+                    ? LauncherBridge.getBoolExtra(launchOverrides, LauncherBridge.EXTRA_DCACHE_EXEC, active.dcacheExec) : null;
+            String ovEngine = launchOverrides.hasExtra(LauncherBridge.EXTRA_CPU_ENGINE)
+                    ? launchOverrides.getStringExtra(LauncherBridge.EXTRA_CPU_ENGINE) : null;
+            Integer ovHud = launchOverrides.hasExtra(LauncherBridge.EXTRA_HUD_MODE)
+                    ? LauncherBridge.getIntExtra(launchOverrides, LauncherBridge.EXTRA_HUD_MODE, active.hud()) : null;
+            active.applyLaunchOverrides(ovSize, ovScale, ovJit, ovDcache, ovEngine, ovHud);
+        }
+        if (quick) { play = active; active.apply(p); }
+        String requestedEngine = active.effectiveCpuEngine();
+        if (!PlaySettings.DEFAULT_CPU_ENGINE.equals(requestedEngine)) {
+            mCpuEngines = LauncherBridge.discoverCpuEngines(this);
+        }
+        String chosenEngine = PlaySettings.DEFAULT_CPU_ENGINE;
+        for (LauncherBridge.CpuEngineEntry entry : mCpuEngines) {
+            if (entry.id.equals(requestedEngine)) { chosenEngine = entry.id; break; }
+        }
+        boolean effectiveDcache = p.fastFp && active.effectiveDcacheExec();
+        try { LauncherBridge.nativeSetCpuEngine(chosenEngine); }
+        catch (UnsatisfiedLinkError ignored) {}
+        try { LauncherBridge.nativeSetDcacheExec(effectiveDcache); }
+        catch (UnsatisfiedLinkError ignored) {}
         boolean isPreset = LauncherBridge.PRESET_DX11_WINDOW_PROBE.equals(p.id);
         if (!isPreset && (p.exePath.isEmpty() || !new File(p.exePath).isFile())) { Toast.makeText(this, "Файл .exe не найден: " + p.exePath, Toast.LENGTH_SHORT).show(); return; }
         GameLibraryStore.GlobalSettings gs = mStore.getGlobalSettings();
         startGameForResult(makeBaseLaunchIntent(LauncherBridge.LAUNCH_MODE_GAME, p.name, p.driverPolicy, !p.driverPath.isEmpty() ? p.driverPath : gs.driverPath, p.audioSafe, p.audioBufMult, p.hudMode, gs)
-                .putExtra(LauncherBridge.EXTRA_GAME_ID, p.id).putExtra(isPreset ? LauncherBridge.EXTRA_PRESET : LauncherBridge.EXTRA_EXE_PATH, isPreset ? LauncherBridge.PRESET_DX11_WINDOW_PROBE : p.exePath)
+                .putExtra("aotx.play",quick).putExtra(LauncherBridge.EXTRA_GAME_ID, p.id).putExtra(isPreset ? LauncherBridge.EXTRA_PRESET : LauncherBridge.EXTRA_EXE_PATH, isPreset ? LauncherBridge.PRESET_DX11_WINDOW_PROBE : p.exePath)
                 .putExtra(LauncherBridge.EXTRA_CWD, p.cwd).putExtra(LauncherBridge.EXTRA_ARGS, p.args).putExtra(LauncherBridge.EXTRA_ENV_KV, p.envKv).putExtra(LauncherBridge.EXTRA_RENDER_PRESET, p.renderPreset)
                 .putExtra(LauncherBridge.EXTRA_RENDER_720P, p.renderPreset == LauncherBridge.RENDER_720P).putExtra(LauncherBridge.EXTRA_ASPECT_MODE, p.aspectMode).putExtra(LauncherBridge.EXTRA_FPS_LIMIT, p.fpsLimit)
                 .putExtra(LauncherBridge.EXTRA_UPSCALE_MODE, p.upscaleMode).putExtra(LauncherBridge.EXTRA_SHARPNESS, p.sharpness).putExtra(LauncherBridge.EXTRA_TSO_MODE, p.tsoMode)
                 .putExtra(LauncherBridge.EXTRA_ENABLE_LRCPC2, p.tsoMode == LauncherBridge.TSO_LRCPC2).putExtra(LauncherBridge.EXTRA_ENABLE_FAST_FP, p.fastFp).putExtra(LauncherBridge.EXTRA_PDATA_OPT, p.pdataStackOpt)
+                .putExtra(LauncherBridge.EXTRA_DCACHE_EXEC, effectiveDcache).putExtra(LauncherBridge.EXTRA_CPU_ENGINE, chosenEngine)
                 .putExtra(LauncherBridge.EXTRA_ENABLE_PGO, p.enablePgo).putExtra(LauncherBridge.EXTRA_ENABLE_PIN_TOPOLOGY, p.pinAdpf).putExtra(LauncherBridge.EXTRA_ENABLE_ADPF, p.pinAdpf)
                 .putExtra(LauncherBridge.EXTRA_INPUT_PRESET, p.inputPreset).putExtra(LauncherBridge.EXTRA_PROFILE_NAME, p.touchProfile).putExtra(LauncherBridge.EXTRA_STICK_FLOATING, p.stickFloating)
                 .putExtra(LauncherBridge.EXTRA_SENS_X, p.sensX).putExtra(LauncherBridge.EXTRA_SENS_Y, p.sensY).putExtra(LauncherBridge.EXTRA_DEADZONE, p.deadzone));
@@ -387,12 +722,22 @@ public final class MainActivity extends Activity {
         if (drvPol != LauncherBridge.DRIVER_SYSTEM) { String drv = LauncherBridge.findValidatedTurnipDriver(this, drvReq); if (!drv.isEmpty()) i.putExtra(LauncherBridge.EXTRA_DRIVER_PATH, drv); }
         return i;
     }
-    private void showCrashDialog(String gameName, int exitCode, String logTail) {
+    private void showCrashDialog(String gameName, int exitCode, String logTail, String exe) {
         String title = (gameName == null || gameName.isEmpty()) ? "Сессия Wine" : gameName, log = (logTail == null || logTail.trim().isEmpty()) ? "(лог stderr пуст)" : logTail, full = "aotx64 crash (" + title + ", exit=" + exitCode + ")\n" + log;
         LinearLayout box = makeBox(LinearLayout.VERTICAL); box.setBackgroundColor(BG); box.setPadding(dp(14), dp(10), dp(14), dp(10)); box.addView(makeText("Код выхода: " + exitCode, RED, 13, true, true), lpMW(0, dp(6)));
         ScrollView sv = new ScrollView(this); sv.setBackground(makeStrokeRect(CARD, BORDER, dp(1), dp(6))); TextView tv = makeText(log, TEXT, 10, false, true); tv.setPadding(dp(8), dp(8), dp(8), dp(8)); sv.addView(tv);
         box.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(190)));
-        new AlertDialog.Builder(this, DARK_DLG).setTitle("Аварийное завершение: " + title).setView(box).setPositiveButton("Закрыть", null).setNeutralButton("Копировать лог", (d, w) -> { ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE); if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("aotx64_log", full)); Toast.makeText(this, "Лог скопирован", Toast.LENGTH_SHORT).show(); }).show();
+        AlertDialog.Builder dialog=new AlertDialog.Builder(this,DARK_DLG).setTitle("Радар совместимости: "+title).setView(box);
+        int key=CompatRadar.suggestion(logTail,exitCode);
+        if (key>=0 && exe!=null && !exe.isEmpty()) {
+            PlaySettings retry=PlaySettings.load(this,exe);
+            if (retry.values[key]==0) dialog.setNegativeButton(key==PlaySettings.JIT?"Попробовать Strict":"Профиль RX 580",(d,w)->{
+                retry.set(this,key,1);
+                if (!advanced && selected!=null && exe.equals(selected.exePath)) profile();
+                Toast.makeText(this,"Применится при следующем запуске",Toast.LENGTH_SHORT).show();
+            });
+        }
+        dialog.setPositiveButton("Закрыть", null).setNeutralButton("Копировать лог", (d, w) -> { ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE); if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("aotx64_log", full)); Toast.makeText(this, "Лог скопирован", Toast.LENGTH_SHORT).show(); }).show();
     }
     private void showProfileEditorDialog(GameLibraryStore.GameProfile orig) {
         ScrollView sv = new ScrollView(this); sv.setBackgroundColor(BG); LinearLayout f = makeBox(LinearLayout.VERTICAL); f.setPadding(dp(14), dp(10), dp(14), dp(10)); sv.addView(f);

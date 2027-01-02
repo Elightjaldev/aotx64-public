@@ -1,135 +1,477 @@
 package dev.aotx64.launcher;
 
-import android.content.*;
-import android.graphics.*;
+import android.app.ActivityManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Canvas;
+import android.graphics.DashPathEffect;
+import android.graphics.Insets;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.os.BatteryManager;
 import android.os.Build;
-import android.view.*;
-import java.io.*;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
+import android.view.DisplayCutout;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowInsets;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 
-/** Zero-allocation 5-mode Canvas telemetry HUD with BatteryManager power/temp and CSV export. */
+/** Zero-GC Winlator Ludashi style 4-mode Canvas HUD (OFF/MINI/LUDASHI/PRO) with 64-bit counters & HUDXY solver. */
 public final class PerfHudView extends View {
-    public interface ModeChangeListener { void onHudModeChanged(int newMode); }
-    private static final String[] UP_S = { "Off", "SGSR1", "SGSR-HQ", "NIS", "Int" };
-    private static final String[] DRV_S = { "Sys", "Turnip", "CPU" }, AUD_S = { "Off", "Virt", "AAud", "AA-LL" };
-    private static final int COL_TEXT = 0xFFE6EDF3, COL_MUTED = 0xFF8B949E, COL_ACC = 0xFF38BDF8;
-    private static final int COL_OK = 0xFF3FB950, COL_WARN = 0xFFD29922, COL_ERR = 0xFFF85149;
+    public interface ModeChangeListener { void onHudModeChanged(int newBridgeMode); }
+    public interface AnchorChangeListener { void onHudAnchorChanged(int newAnchor); }
+    public interface ObstacleProvider { int fillObstacles(float[] outLtrb, int offset); }
+    public interface FastPollCallback { void onHudFastPoll(); }
+
+    private static final long FAST_TICK_MS = 180L;
+    private static final long SLOW_TICK_MS = 1000L;
+    private static final int MAX_SEGS = 10;
+
+    private static final String[] CPU_TEMP_PATHS = {
+        "/sys/class/thermal/thermal_zone0/temp",
+        "/sys/class/thermal/thermal_zone1/temp",
+        "/sys/devices/virtual/thermal/thermal_zone0/temp"
+    };
+    private static final String[] GPU_BUSY_PATHS = {
+        "/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage",
+        "/sys/class/kgsl/kgsl-3d0/gpubusy"
+    };
+    private static final String[] P7_FREQ_PATHS = {
+        "/sys/devices/system/cpu/cpu7/cpufreq/scaling_cur_freq",
+        "/sys/devices/system/cpu/cpu6/cpufreq/scaling_cur_freq"
+    };
 
     private final float mDp;
-    private final Paint mBgP = new Paint(Paint.ANTI_ALIAS_FLAG), mBorderP = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mTextP = new Paint(Paint.ANTI_ALIAS_FLAG), mBigP = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mBadgeP = new Paint(Paint.ANTI_ALIAS_FLAG), mLineP = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mRef16P = new Paint(), mRef33P = new Paint();
-    private final RectF mBox = new RectF(), mBadgeR = new RectF();
-    private final StringBuilder mSb = new StringBuilder(192), mCsvSb = new StringBuilder(224);
-    private final char[][] mLines = new char[8][128];
-    private final int[] mLineLen = new int[8], mLineCol = new int[8];
-    private final float[] mHist = new float[64], mGraphPts = new float[256];
+    private final Paint mBgP = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mStrokeP = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mDivP = new Paint();
+    private final Paint mL1LblP = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mL1ValP = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mL2LblP = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mL2ValP = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mSparkP = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mSparkRefP = new Paint();
+    private final RectF mBox = new RectF();
+    private final StringBuilder mSb = new StringBuilder(128);
+    private final StringBuilder mCsvSb = new StringBuilder(256);
+    private final byte[] mSysfsBuf = new byte[96];
+
+    /* Pre-allocated token segments for zero-alloc onDraw() */
+    private final char[][] mL1Lbl = new char[MAX_SEGS][16];
+    private final int[] mL1LblLen = new int[MAX_SEGS], mL1LblCol = new int[MAX_SEGS];
+    private final char[][] mL1Val = new char[MAX_SEGS][20];
+    private final int[] mL1ValLen = new int[MAX_SEGS], mL1ValCol = new int[MAX_SEGS];
+    private final float[] mL1LblW = new float[MAX_SEGS], mL1ValW = new float[MAX_SEGS];
+    private int mL1SegCount = 0;
+
+    private final char[][] mL2Lbl = new char[MAX_SEGS][16];
+    private final int[] mL2LblLen = new int[MAX_SEGS], mL2LblCol = new int[MAX_SEGS];
+    private final char[][] mL2Val = new char[MAX_SEGS][20];
+    private final int[] mL2ValLen = new int[MAX_SEGS], mL2ValCol = new int[MAX_SEGS];
+    private final float[] mL2LblW = new float[MAX_SEGS], mL2ValW = new float[MAX_SEGS];
+    private int mL2SegCount = 0;
+
+    /* 60-frame frametime ring buffer (no allocation on update or draw) */
+    private final float[] mSparkRing = new float[HudTelemetryMath.SPARK_CAP];
+    private int mSparkHead = 0, mSparkCount = 0;
+
+    /* Pre-allocated HUDXY solver & obstacle scratch buffers */
+    private final HudLayoutSolver mSolver = new HudLayoutSolver();
+    private final HudLayoutSolver.Result mSolved = new HudLayoutSolver.Result();
+    private final float[] mObstacles = new float[HudLayoutSolver.MAX_OBSTACLES * 4];
+    private final float[] mCutoutRects = new float[16 * 4];
+    private int mCutoutCount = 0;
+    private final float[] mTierW = new float[4];
+    private final float[] mTierH = new float[4];
+    private final boolean[] mTierWrap = new boolean[4];
+
     private final IntentFilter mBattFilter = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
     private final BatteryManager mBattMgr;
+    private final PowerManager mPowerMgr;
+    private final ActivityManager mActMgr;
+    private final ActivityManager.MemoryInfo mMemInfo = new ActivityManager.MemoryInfo();
     private final Object mCsvLock = new Object();
 
-    private int mMode = LauncherBridge.HUD_PILL, mBgAlphaPct = 65, mInsetL, mInsetT, mInsetR, mInsetB, mHistN, mPrevStage1 = -1;
-    private int mCpu0, mCpu1, mCpu2, mUpIdx, mDrvIdx, mAudIdx, mDstH, mWxTotal, mFlagsMask, mStage1Steps, mSwapRec, mJitHits, mJitBlocks;
-    private boolean mHaptics = true, mLocked, mStage1Spike, mPosInit, mTouchActive, mDragging, mLongFired;
-    private float mFps, mLow1, mLow01, mP50, mP99, mThermal, mRssMb, mAotPct = -1f, mSrcW, mSrcH, mDstW;
-    private float mWatts = -1f, mTempC = -1f, mPosX, mPosY, mDownX, mDownY, mStartX, mStartY, mBoxW, mBoxH;
-    private long mLastBattMs, mLastGraphMs, mLastTextMs;
-    private String mGameLabel = "DX11", mCsvPath;
+    /* Mode, placement & insets */
+    private int mUiMode = HudTelemetryMath.MODE_LUDASHI;
+    private int mBridgeMode = HudTelemetryMath.modeToBridge(HudTelemetryMath.MODE_LUDASHI);
+    private int mAnchor = HudLayoutSolver.ANCHOR_TOP_CENTER;
+    private int mBgAlphaPct = 72; /* #B8 = 184/255 ≈ 72% */
+    private int mInsetL, mInsetT, mInsetR, mInsetB;
+    private float mPosX, mPosY, mBoxW, mBoxH, mLine1W, mLine2W, mSparkSlotW, mSparkSlotH;
+    private float mDownX, mDownY, mStartX, mStartY;
+    private boolean mHaptics = true, mDragging, mTouchActive, mTickersActive;
+
+    /* Telemetry state (64-bit counters; negative means unavailable) */
+    private float mFps, mCurMs, mFrameMs, mCpuMs = -1f, mGpuMs = -1f;
+    private float mWatts = -1f, mBatTempC = -1f, mCpuTempC = -1f;
+    private int mGpuPct = -1, mSysfsGpuPct = -1, mCpuPct = -1, mRamPct = -1, mThermalStatus = -1;
+    private long mP7Khz = -1L, mAhbStaged = -1L, mDcacheHits = -1L, mCExits = -1L, mAaXruns = -1L;
+    private long mJitHits, mJitBlocks, mStage1Steps, mWxTotal, mSwapRec;
+    private String mRenderTag = "DXVK", mEngineTag = "JIT·FAST", mGameLabel = "DX11";
+
+    /* Sysfs paths & silent permanent disable flags (zero logcat spam on EACCES/ENOENT) */
+    private String mCpuTempPath, mGpuBusyPath, mP7FreqPath;
+    private boolean mCpuTempDead, mGpuBusyDead, mGpuBusyIsPair, mP7FreqDead;
+    private boolean mSysfsProbed;
+
+    private String mCsvPath;
     private FileOutputStream mCsvFos;
     private BufferedWriter mCsvWriter;
     private ModeChangeListener mModeListener;
+    private AnchorChangeListener mAnchorListener;
+    private ObstacleProvider mObstacleProvider;
+    private FastPollCallback mFastPollCallback;
 
-    private final Runnable mLongPressRun = () -> {
-        if (!mTouchActive || mDragging) return;
-        mLongFired = true; mLocked = !mLocked;
-        if (mHaptics) performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-        rebuildLines(); invalidate();
+    private final Runnable mFastTick = new Runnable() {
+        @Override public void run() {
+            if (mUiMode == HudTelemetryMath.MODE_OFF || !mTickersActive) return;
+            if (mFastPollCallback != null) mFastPollCallback.onHudFastPoll();
+            postDelayed(this, FAST_TICK_MS);
+        }
+    };
+
+    private final Runnable mSlowTick = new Runnable() {
+        @Override public void run() {
+            if (mUiMode == HudTelemetryMath.MODE_OFF || !mTickersActive) return;
+            readSlowSensors();
+            rebuildSegmentsAndSolve(getWidth(), getHeight());
+            invalidate();
+            postDelayed(this, SLOW_TICK_MS);
+        }
     };
 
     public PerfHudView(Context ctx) {
         super(ctx);
-        mDp = ctx.getResources().getDisplayMetrics().density;
+        DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+        mDp = dm.density;
         mBattMgr = (BatteryManager) ctx.getSystemService(Context.BATTERY_SERVICE);
-        mBgP.setStyle(Paint.Style.FILL); mBorderP.setStyle(Paint.Style.STROKE); mBorderP.setStrokeWidth(mDp);
-        mTextP.setTypeface(Typeface.MONOSPACE); mTextP.setTextSize(10.5f * mDp); mTextP.setColor(COL_TEXT);
-        mBigP.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)); mBigP.setTextSize(15f * mDp); mBigP.setColor(COL_TEXT);
-        mBadgeP.setStyle(Paint.Style.FILL); mLineP.setStyle(Paint.Style.STROKE); mLineP.setStrokeWidth(1.5f * mDp); mLineP.setColor(COL_ACC);
-        mRef16P.setColor(0x663FB950); mRef16P.setStrokeWidth(mDp); mRef33P.setColor(0x66D29922); mRef33P.setStrokeWidth(mDp);
-        applyBgOpacity(); rebuildLines();
+        mPowerMgr = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+        mActMgr = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
+
+        mBgP.setStyle(Paint.Style.FILL);
+        mStrokeP.setStyle(Paint.Style.STROKE);
+        mStrokeP.setStrokeWidth(mDp);
+        mStrokeP.setColor(HudTelemetryMath.COL_STROKE);
+        mDivP.setColor(HudTelemetryMath.COL_DIVIDER);
+        mDivP.setStrokeWidth(mDp);
+
+        Typeface boldTf = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD);
+        Typeface semiTf = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        setupTextPaint(mL1LblP, boldTf, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10.5f, dm));
+        setupTextPaint(mL1ValP, boldTf, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10.5f, dm));
+        setupTextPaint(mL2LblP, semiTf, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9.0f, dm));
+        setupTextPaint(mL2ValP, semiTf, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9.0f, dm));
+
+        mSparkP.setStyle(Paint.Style.STROKE);
+        mSparkP.setStrokeWidth(1.25f * mDp);
+        mSparkP.setStrokeCap(Paint.Cap.ROUND);
+        mSparkP.setStrokeJoin(Paint.Join.ROUND);
+
+        mSparkRefP.setStyle(Paint.Style.STROKE);
+        mSparkRefP.setStrokeWidth(0.8f * mDp);
+        mSparkRefP.setColor(HudTelemetryMath.COL_SPARK_REF);
+        mSparkRefP.setPathEffect(new DashPathEffect(new float[]{ 2.5f * mDp, 2.5f * mDp }, 0f));
+
+        applyBgOpacity();
+        rebuildSegmentsAndSolve(0, 0);
     }
 
-    public void setHudMode(int mode) {
-        mMode = Math.max(LauncherBridge.HUD_OFF, Math.min(LauncherBridge.HUD_ENGINEER, mode));
-        setVisibility(mMode == LauncherBridge.HUD_OFF ? View.GONE : View.VISIBLE);
-        computeBoxSize(getWidth()); clampPos(getWidth(), getHeight()); rebuildLines(); requestLayout(); invalidate();
+    private void setupTextPaint(Paint p, Typeface tf, float px) {
+        p.setTypeface(tf);
+        p.setTextSize(px);
+        p.setFontFeatureSettings("tnum");
+        p.setShadowLayer(mDp, 0f, 0.5f * mDp, HudTelemetryMath.COL_SHADOW);
     }
-    public int getHudMode() { return mMode; }
-    public void setBgOpacityPercent(int pct) { mBgAlphaPct = Math.max(0, Math.min(85, pct)); applyBgOpacity(); invalidate(); }
+
+    private void applyBgOpacity() {
+        int a = mBgAlphaPct == 72 ? 0xB8 : Math.max(0, Math.min(255, Math.round(mBgAlphaPct * 255f / 100f)));
+        mBgP.setColor((a << 24) | (HudTelemetryMath.COL_BG & 0x00FFFFFF));
+    }
+
+    public void setHudMode(int bridgeMode) {
+        mUiMode = HudTelemetryMath.bridgeToMode(bridgeMode);
+        mBridgeMode = HudTelemetryMath.modeToBridge(mUiMode);
+        boolean active = mUiMode != HudTelemetryMath.MODE_OFF;
+        setVisibility(active ? View.VISIBLE : View.GONE);
+        if (!active) {
+            stopTickers();
+        } else if (isAttachedToWindow() && mTickersActive) {
+            startTickers();
+        }
+        rebuildSegmentsAndSolve(getWidth(), getHeight());
+        requestLayout();
+        invalidate();
+    }
+
+    public int getHudMode() { return mBridgeMode; }
+    public int getUiHudMode() { return mUiMode; }
+
+    public void setAnchor(int anchor) {
+        mAnchor = HudLayoutSolver.clampAnchor(anchor);
+        rebuildSegmentsAndSolve(getWidth(), getHeight());
+        invalidate();
+    }
+    public int getAnchor() { return mAnchor; }
+
+    public void setBgOpacityPercent(int pct) {
+        mBgAlphaPct = Math.max(0, Math.min(85, pct));
+        applyBgOpacity();
+        invalidate();
+    }
     public int getBgOpacityPercent() { return mBgAlphaPct; }
     public void setHapticsEnabled(boolean enabled) { mHaptics = enabled; }
     public void setGameLabel(String label) { mGameLabel = (label == null || label.isEmpty()) ? "DX11" : label; }
-    public void setPositionLocked(boolean locked) { mLocked = locked; rebuildLines(); invalidate(); }
-    public boolean isPositionLocked() { return mLocked; }
     public void setModeChangeListener(ModeChangeListener l) { mModeListener = l; }
+    public void setAnchorChangeListener(AnchorChangeListener l) { mAnchorListener = l; }
+    public void setObstacleProvider(ObstacleProvider p) { mObstacleProvider = p; relayout(); }
+    public void setFastPollCallback(FastPollCallback cb) { mFastPollCallback = cb; }
 
-    private void applyBgOpacity() {
-        int a = Math.round(mBgAlphaPct * 255f / 100f), shCol = mBgAlphaPct < 30 ? 0xF0000000 : 0;
-        float shR = mBgAlphaPct < 30 ? 3f * mDp : 0f, shDy = mBgAlphaPct < 30 ? 1.2f * mDp : 0f;
-        mBgP.setColor((a << 24) | 0x000D0F12); mBorderP.setColor((Math.max(a, 0x30) << 24) | 0x002A313D);
-        mTextP.setShadowLayer(shR, 0f, shDy, shCol); mBigP.setShadowLayer(shR, 0f, shDy, shCol);
+    public void setEngineAndRenderTags(String engineTag, String renderTag) {
+        if (engineTag != null && !engineTag.isEmpty()) mEngineTag = engineTag;
+        if (renderTag != null && !renderTag.isEmpty()) mRenderTag = renderTag;
     }
 
+    public void setTickersActive(boolean active) {
+        mTickersActive = active;
+        if (active && mUiMode != HudTelemetryMath.MODE_OFF) startTickers();
+        else stopTickers();
+    }
+
+    private void startTickers() {
+        removeCallbacks(mFastTick);
+        removeCallbacks(mSlowTick);
+        if (mUiMode == HudTelemetryMath.MODE_OFF) return;
+        readSlowSensors();
+        post(mFastTick);
+        postDelayed(mSlowTick, SLOW_TICK_MS);
+    }
+
+    private void stopTickers() {
+        removeCallbacks(mFastTick);
+        removeCallbacks(mSlowTick);
+    }
+
+    public void relayout() {
+        rebuildSegmentsAndSolve(getWidth(), getHeight());
+        invalidate();
+    }
+
+    public void getBoxRect(float[] outLtrb) {
+        if (outLtrb != null && outLtrb.length >= 4) {
+            outLtrb[0] = mBox.left; outLtrb[1] = mBox.top; outLtrb[2] = mBox.right; outLtrb[3] = mBox.bottom;
+        }
+    }
+
+    /** Legacy snapshot entry point (delegates to 64-bit path with unsigned-widened longs). */
     public void updateFromSnapshot(float[] f, int[] iv, long nowMs) {
+        updateFromSnapshot64(f, iv, null, nowMs);
+    }
+
+    /** 64-bit snapshot update entry point (eliminates INT32_MAX truncation/sign-wrap). */
+    public void updateFromSnapshot64(float[] f, int[] iv, long[] lv, long nowMs) {
+        if (mUiMode == HudTelemetryMath.MODE_OFF) return;
         if (f != null && f.length >= LauncherBridge.MET_F_LEN) {
-            mFps = f[LauncherBridge.MET_F_FPS]; mLow1 = f[LauncherBridge.MET_F_LOW1]; mLow01 = f[LauncherBridge.MET_F_LOW01];
-            mP50 = f[LauncherBridge.MET_F_P50]; mP99 = f[LauncherBridge.MET_F_P99]; mThermal = f[LauncherBridge.MET_F_THERMAL];
-            if (f.length >= LauncherBridge.MET_F_LEN_EX) {
-                mRssMb = f[LauncherBridge.MET_F_RSS_MB]; mAotPct = f[LauncherBridge.MET_F_AOT_PCT];
-                mSrcW = f[LauncherBridge.MET_F_SRC_W]; mSrcH = f[LauncherBridge.MET_F_SRC_H]; mDstW = f[LauncherBridge.MET_F_DST_W];
+            mFps = f[LauncherBridge.MET_F_FPS];
+            float p50 = f[LauncherBridge.MET_F_P50];
+            float avg = f[LauncherBridge.MET_F_AVG];
+            mCurMs = avg > 0f ? avg : (p50 > 0f ? p50 : (mFps > 0.1f ? 1000f / mFps : 0f));
+            mFrameMs = mCurMs;
+            if (f.length >= LauncherBridge.MET_F_LEN_64) {
+                mCpuMs = f[LauncherBridge.MET_F_CPU_FRAME_MS];
+                mGpuMs = f[LauncherBridge.MET_F_GPU_FRAME_MS];
             }
         }
         if (iv != null && iv.length >= LauncherBridge.MET_I_LEN) {
-            mCpu0 = iv[LauncherBridge.MET_I_CPU0]; mCpu1 = iv[LauncherBridge.MET_I_CPU1]; mCpu2 = iv[LauncherBridge.MET_I_CPU2];
-            mUpIdx = iv[LauncherBridge.MET_I_UPSCALE]; mDrvIdx = iv[LauncherBridge.MET_I_DRIVER]; mAudIdx = iv[LauncherBridge.MET_I_AUDIO];
+            int gn = Math.max(0, Math.min(64, iv[LauncherBridge.MET_I_GRAPH_N]));
+            if (gn > 0) {
+                int start = gn > HudTelemetryMath.SPARK_CAP ? (gn - HudTelemetryMath.SPARK_CAP) : 0;
+                mSparkHead = 0;
+                mSparkCount = 0;
+                for (int i = start; i < gn; i++) {
+                    float ms = iv[LauncherBridge.MET_I_GRAPH_OFF + i] * 0.1f;
+                    mSparkCount = HudTelemetryMath.ringPush(mSparkRing, mSparkHead, mSparkCount, ms);
+                    mSparkHead = (mSparkHead + 1) % HudTelemetryMath.SPARK_CAP;
+                }
+                int last = (mSparkHead + HudTelemetryMath.SPARK_CAP - 1) % HudTelemetryMath.SPARK_CAP;
+                if (mSparkRing[last] > 0f) mCurMs = mSparkRing[last];
+            } else if (mCurMs > 0f) {
+                mSparkCount = HudTelemetryMath.ringPush(mSparkRing, mSparkHead, mSparkCount, mCurMs);
+                mSparkHead = (mSparkHead + 1) % HudTelemetryMath.SPARK_CAP;
+            }
             if (iv.length >= LauncherBridge.MET_I_LEN_EX) {
-                mDstH = iv[LauncherBridge.MET_I_DST_H]; mWxTotal = iv[LauncherBridge.MET_I_WX_TOTAL];
-                mFlagsMask = iv[LauncherBridge.MET_I_FLAGS_MASK]; mSwapRec = iv[LauncherBridge.MET_I_SWAPCHAIN_RECREATES];
-                int s1 = iv[LauncherBridge.MET_I_STAGE1_STEPS];
-                mStage1Spike = (mPrevStage1 >= 0 && s1 > mPrevStage1); mPrevStage1 = s1; mStage1Steps = s1;
-                mJitHits = iv[LauncherBridge.MET_I_JIT_HITS];
-                mJitBlocks = iv[LauncherBridge.MET_I_JIT_BLOCKS];
+                mWxTotal = Integer.toUnsignedLong(iv[LauncherBridge.MET_I_WX_TOTAL]);
+                mSwapRec = Integer.toUnsignedLong(iv[LauncherBridge.MET_I_SWAPCHAIN_RECREATES]);
+                mStage1Steps = Integer.toUnsignedLong(iv[LauncherBridge.MET_I_STAGE1_STEPS]);
+                mJitHits = Integer.toUnsignedLong(iv[LauncherBridge.MET_I_JIT_HITS]);
+                mJitBlocks = Integer.toUnsignedLong(iv[LauncherBridge.MET_I_JIT_BLOCKS]);
+                mCExits = mStage1Steps;
+                mDcacheHits = -1L;
+                int c2 = iv[LauncherBridge.MET_I_CPU2];
+                if (c2 > 0) mP7Khz = c2;
+            }
+            if (iv.length >= LauncherBridge.MET_I_LEN_64) {
+                int eng = iv[LauncherBridge.MET_I_CPU_ENGINE];
+                boolean fast = iv[LauncherBridge.MET_I_JIT_FAST] != 0;
+                mEngineTag = eng == LauncherBridge.ENGINE_FEX ? "FEX"
+                           : eng == LauncherBridge.ENGINE_BOX64 ? "BOX"
+                           : (fast ? "JIT·FAST" : "JIT·STR");
+                int bk = iv[LauncherBridge.MET_I_RENDER_BACKEND];
+                mRenderTag = bk == LauncherBridge.BACKEND_DXVK ? "DXVK"
+                           : bk == LauncherBridge.BACKEND_D3D9 ? "D3D9"
+                           : bk == LauncherBridge.BACKEND_VK ? "VK"
+                           : "";
             }
         }
-        if (nowMs - mLastBattMs >= 1000L) { mLastBattMs = nowMs; readBatteryTelemetry(); }
-        boolean needDraw = false;
-        if (nowMs - mLastGraphMs >= 250L) {
-            mLastGraphMs = nowMs;
-            if (iv != null && iv.length >= LauncherBridge.MET_I_LEN) {
-                mHistN = Math.max(0, Math.min(64, iv[LauncherBridge.MET_I_GRAPH_N]));
-                for (int i = 0; i < mHistN; i++) mHist[i] = iv[LauncherBridge.MET_I_GRAPH_OFF + i] * 0.1f;
-            }
-            writeCsvSampleIfActive(nowMs, f, iv); needDraw = true;
+        if (lv != null && lv.length >= LauncherBridge.MET_L_LEN) {
+            mStage1Steps = Math.max(0L, lv[LauncherBridge.MET_L_STAGE1_STEPS]);
+            mSwapRec = Math.max(0L, lv[LauncherBridge.MET_L_SWAPCHAIN_RECREATES]);
+            mJitHits = Math.max(0L, lv[LauncherBridge.MET_L_JIT_HITS]);
+            mJitBlocks = Math.max(0L, lv[LauncherBridge.MET_L_JIT_BLOCKS]);
+            mDcacheHits = lv[LauncherBridge.MET_L_DCACHE_HITS];
+            mCExits = lv[LauncherBridge.MET_L_EC_EXITS];
+            mAhbStaged = lv[LauncherBridge.MET_L_AHB_STAGED];
+            mAaXruns = lv[LauncherBridge.MET_L_AAUDIO_XRUNS];
         }
-        if (nowMs - mLastTextMs >= 500L) { mLastTextMs = nowMs; rebuildLines(); needDraw = true; }
-        if (needDraw && mMode != LauncherBridge.HUD_OFF) invalidate();
+        mGpuPct = HudTelemetryMath.resolveGpuPct(mSysfsGpuPct, mGpuMs, mFrameMs > 0f ? mFrameMs : mCurMs);
+        writeCsvSampleIfActive(nowMs, f, iv, lv);
+        rebuildSegmentsAndSolve(getWidth(), getHeight());
+        invalidate();
     }
 
-    private void readBatteryTelemetry() {
+    public void setProTelemetry(long ahbStaged, long dcacheHits, long cExits,
+                                float cpuMs, float gpuMs, long p7Khz, long aaXruns) {
+        mAhbStaged = ahbStaged;
+        mDcacheHits = dcacheHits;
+        mCExits = cExits;
+        mCpuMs = cpuMs;
+        mGpuMs = gpuMs;
+        if (p7Khz > 0L) mP7Khz = p7Khz;
+        mAaXruns = aaXruns;
+        mGpuPct = HudTelemetryMath.resolveGpuPct(mSysfsGpuPct, mGpuMs, mFrameMs > 0f ? mFrameMs : mCurMs);
+    }
+
+    private void readSlowSensors() {
         try {
             Intent bi = getContext().registerReceiver(null, mBattFilter);
             int mv = bi != null ? bi.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1) : -1;
             int t10 = bi != null ? bi.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1) : -1;
-            mTempC = t10 > 0 ? t10 * 0.1f : -1f;
+            mBatTempC = t10 > 0 ? t10 * 0.1f : -1f;
             int cur = mBattMgr != null ? mBattMgr.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) : Integer.MIN_VALUE;
-            if (cur != Integer.MIN_VALUE && cur != 0 && mv > 0) {
-                float absC = Math.abs((float) cur);
-                mWatts = (absC > 10000f ? (absC / 1_000_000f) : (absC / 1_000f)) * (mv / 1_000f);
-            } else mWatts = -1f;
-        } catch (RuntimeException ignored) { mWatts = -1f; mTempC = -1f; }
+            mWatts = HudTelemetryMath.computeWatts(cur, mv);
+        } catch (RuntimeException ignored) {
+            mWatts = -1f; mBatTempC = -1f;
+        }
+        if (Build.VERSION.SDK_INT >= 29 && mPowerMgr != null) {
+            try { mThermalStatus = mPowerMgr.getCurrentThermalStatus(); }
+            catch (RuntimeException ignored) { mThermalStatus = -1; }
+        }
+        if (mActMgr != null) {
+            try {
+                mActMgr.getMemoryInfo(mMemInfo);
+                mRamPct = HudTelemetryMath.computeRamPct(mMemInfo.totalMem, mMemInfo.availMem);
+            } catch (RuntimeException ignored) { mRamPct = -1; }
+        }
+        if (!mSysfsProbed) {
+            mSysfsProbed = true;
+            mCpuTempPath = probeFirstReadable(CPU_TEMP_PATHS);
+            if (mCpuTempPath == null) mCpuTempDead = true;
+            mGpuBusyPath = probeFirstReadableGpu(GPU_BUSY_PATHS);
+            if (mGpuBusyPath == null) mGpuBusyDead = true;
+            else mGpuBusyIsPair = mGpuBusyPath.endsWith("/gpubusy");
+            mP7FreqPath = probeFirstReadable(P7_FREQ_PATHS);
+            if (mP7FreqPath == null) mP7FreqDead = true;
+        }
+        if (!mCpuTempDead) {
+            long raw = readSysfsLong(mCpuTempPath);
+            if (raw == Long.MIN_VALUE) mCpuTempDead = true;
+            else mCpuTempC = raw > 1000L ? raw / 1000f : (float) raw;
+        }
+        if (!mGpuBusyDead) {
+            int n = readSysfsBytes(mGpuBusyPath);
+            if (n < 0) {
+                mGpuBusyDead = true;
+                mSysfsGpuPct = -1;
+            } else {
+                mSysfsGpuPct = HudTelemetryMath.parseGpuBusySysfs(mSysfsBuf, n, mGpuBusyIsPair);
+            }
+        } else {
+            mSysfsGpuPct = -1;
+        }
+        mGpuPct = HudTelemetryMath.resolveGpuPct(mSysfsGpuPct, mGpuMs, mFrameMs > 0f ? mFrameMs : mCurMs);
+        if (!mP7FreqDead) {
+            long raw = readSysfsLong(mP7FreqPath);
+            if (raw == Long.MIN_VALUE) mP7FreqDead = true;
+            else if (raw > 0L) mP7Khz = raw;
+        }
     }
 
+    private String probeFirstReadable(String[] paths) {
+        for (int i = 0; i < paths.length; i++) {
+            if (readSysfsLong(paths[i]) != Long.MIN_VALUE) return paths[i];
+        }
+        return null;
+    }
+
+    private String probeFirstReadableGpu(String[] paths) {
+        for (int i = 0; i < paths.length; i++) {
+            String p = paths[i];
+            int n = readSysfsBytes(p);
+            if (n > 0 && HudTelemetryMath.parseGpuBusySysfs(mSysfsBuf, n, p.endsWith("/gpubusy")) >= 0) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    private int readSysfsBytes(String path) {
+        if (path == null) return -1;
+        FileInputStream fis = null;
+        try {
+            fis = new FileInputStream(path);
+            int n = fis.read(mSysfsBuf);
+            return n > 0 ? n : -1;
+        } catch (IOException | SecurityException ignored) {
+            return -1;
+        } finally {
+            if (fis != null) { try { fis.close(); } catch (IOException ignored) {} }
+        }
+    }
+
+    private long readSysfsLong(String path) {
+        int n = readSysfsBytes(path);
+        if (n <= 0) return Long.MIN_VALUE;
+        long val = 0L;
+        boolean sawDigit = false;
+        for (int i = 0; i < n; i++) {
+            byte b = mSysfsBuf[i];
+            if (b >= '0' && b <= '9') {
+                int d = b - '0';
+                if (val > (Long.MAX_VALUE - d) / 10L) return Long.MIN_VALUE;
+                val = val * 10L + d;
+                sawDigit = true;
+            } else if (sawDigit) {
+                break;
+            } else if (b != ' ' && b != '\t') {
+                return Long.MIN_VALUE;
+            }
+        }
+        return sawDigit ? val : Long.MIN_VALUE;
+    }
+
+    /* ---- CSV recording (full 64-bit decimal counters) ---- */
     public String startCsvRecording(Context ctx, String gameName) {
         synchronized (mCsvLock) {
             stopCsvRecordingLocked();
@@ -142,11 +484,11 @@ public final class PerfHudView extends View {
                 mCsvFos = new FileOutputStream(canon);
                 mCsvWriter = new BufferedWriter(new OutputStreamWriter(mCsvFos, StandardCharsets.UTF_8), 4096);
                 mCsvWriter.write(formatCsvHeader()); mCsvWriter.newLine(); mCsvWriter.flush();
-                mCsvPath = canon; rebuildLines(); invalidate(); return canon;
+                mCsvPath = canon; return canon;
             } catch (IOException ignored) { stopCsvRecordingLocked(); return null; }
         }
     }
-    public String stopCsvRecording() { synchronized (mCsvLock) { String p = stopCsvRecordingLocked(); rebuildLines(); invalidate(); return p; } }
+    public String stopCsvRecording() { synchronized (mCsvLock) { return stopCsvRecordingLocked(); } }
     public boolean isCsvRecording() { synchronized (mCsvLock) { return mCsvWriter != null; } }
 
     private String stopCsvRecordingLocked() {
@@ -159,11 +501,13 @@ public final class PerfHudView extends View {
         mCsvWriter = null; mCsvFos = null; mCsvPath = null; return p;
     }
 
-    private void writeCsvSampleIfActive(long nowMs, float[] f, int[] iv) {
+    private void writeCsvSampleIfActive(long nowMs, float[] f, int[] iv, long[] lv) {
         synchronized (mCsvLock) {
             if (mCsvWriter == null) return;
-            mCsvSb.setLength(0); formatCsvRow(mCsvSb, nowMs, f, iv, mWatts, mTempC);
-            try { mCsvWriter.append(mCsvSb).append('\n'); mCsvWriter.flush(); } catch (IOException ignored) { stopCsvRecordingLocked(); }
+            mCsvSb.setLength(0);
+            formatCsvRow(mCsvSb, nowMs, f, iv, lv, mWatts, mBatTempC);
+            try { mCsvWriter.append(mCsvSb).append('\n'); mCsvWriter.flush(); }
+            catch (IOException ignored) { stopCsvRecordingLocked(); }
         }
     }
 
@@ -172,183 +516,415 @@ public final class PerfHudView extends View {
     }
 
     public static void formatCsvRow(StringBuilder sb, long tsMs, float[] f, int[] iv, float watts, float tempC) {
-        sb.append(tsMs).append(','); appendF1(sb, getF(f, LauncherBridge.MET_F_FPS, 0f));
-        sb.append(','); appendF1(sb, getF(f, LauncherBridge.MET_F_LOW1, 0f)); sb.append(','); appendF1(sb, getF(f, LauncherBridge.MET_F_LOW01, 0f));
-        sb.append(','); appendF2(sb, getF(f, LauncherBridge.MET_F_P50, 0f)); sb.append(','); appendF2(sb, getF(f, LauncherBridge.MET_F_P99, 0f));
-        sb.append(','); appendF2(sb, getF(f, LauncherBridge.MET_F_AVG, 0f)); sb.append(','); appendF2(sb, getF(f, LauncherBridge.MET_F_THERMAL, -1f));
-        sb.append(','); appendF2(sb, watts); sb.append(','); appendF1(sb, tempC);
-        sb.append(','); appendF1(sb, getF(f, LauncherBridge.MET_F_RSS_MB, 0f)); sb.append(','); appendF1(sb, getF(f, LauncherBridge.MET_F_AOT_PCT, -1f));
-        sb.append(',').append(getI(iv, LauncherBridge.MET_I_STAGE1_STEPS, 0)).append(',').append(getI(iv, LauncherBridge.MET_I_WX_TOTAL, 0))
-          .append(',').append(getI(iv, LauncherBridge.MET_I_UPSCALE, 0)).append(',').append(getI(iv, LauncherBridge.MET_I_ASPECT, 0))
-          .append(',').append(getI(iv, LauncherBridge.MET_I_SWAPCHAIN_RECREATES, 0))
-          .append(',').append(getI(iv, LauncherBridge.MET_I_JIT_HITS, 0))
-          .append(',').append(getI(iv, LauncherBridge.MET_I_JIT_BLOCKS, 0));
+        formatCsvRow(sb, tsMs, f, iv, null, watts, tempC);
+    }
+
+    public static void formatCsvRow(StringBuilder sb, long tsMs, float[] f, int[] iv, long[] lv, float watts, float tempC) {
+        boolean hasL = lv != null && lv.length >= LauncherBridge.MET_L_LEN;
+        long s1 = hasL ? lv[LauncherBridge.MET_L_STAGE1_STEPS] : getU32(iv, LauncherBridge.MET_I_STAGE1_STEPS);
+        long sw = hasL ? lv[LauncherBridge.MET_L_SWAPCHAIN_RECREATES] : getU32(iv, LauncherBridge.MET_I_SWAPCHAIN_RECREATES);
+        long jh = hasL ? lv[LauncherBridge.MET_L_JIT_HITS] : getU32(iv, LauncherBridge.MET_I_JIT_HITS);
+        long jb = hasL ? lv[LauncherBridge.MET_L_JIT_BLOCKS] : getU32(iv, LauncherBridge.MET_I_JIT_BLOCKS);
+        sb.append(tsMs).append(','); HudTelemetryMath.appendFixed1(sb, getF(f, LauncherBridge.MET_F_FPS, 0f));
+        sb.append(','); HudTelemetryMath.appendFixed1(sb, getF(f, LauncherBridge.MET_F_LOW1, 0f));
+        sb.append(','); HudTelemetryMath.appendFixed1(sb, getF(f, LauncherBridge.MET_F_LOW01, 0f));
+        sb.append(','); HudTelemetryMath.appendFixed2(sb, getF(f, LauncherBridge.MET_F_P50, 0f));
+        sb.append(','); HudTelemetryMath.appendFixed2(sb, getF(f, LauncherBridge.MET_F_P99, 0f));
+        sb.append(','); HudTelemetryMath.appendFixed2(sb, getF(f, LauncherBridge.MET_F_AVG, 0f));
+        sb.append(','); HudTelemetryMath.appendFixed2(sb, getF(f, LauncherBridge.MET_F_THERMAL, -1f));
+        sb.append(','); HudTelemetryMath.appendFixed2(sb, watts);
+        sb.append(','); HudTelemetryMath.appendFixed1(sb, tempC);
+        sb.append(','); HudTelemetryMath.appendFixed1(sb, getF(f, LauncherBridge.MET_F_RSS_MB, 0f));
+        sb.append(','); HudTelemetryMath.appendFixed1(sb, getF(f, LauncherBridge.MET_F_AOT_PCT, -1f));
+        sb.append(','); HudTelemetryMath.appendLong(sb, s1);
+        sb.append(',').append(getU32(iv, LauncherBridge.MET_I_WX_TOTAL));
+        sb.append(',').append(getI(iv, LauncherBridge.MET_I_UPSCALE, 0));
+        sb.append(',').append(getI(iv, LauncherBridge.MET_I_ASPECT, 0));
+        sb.append(','); HudTelemetryMath.appendLong(sb, sw);
+        sb.append(','); HudTelemetryMath.appendLong(sb, jh);
+        sb.append(','); HudTelemetryMath.appendLong(sb, jb);
     }
 
     private static float getF(float[] a, int i, float d) { return (a != null && i < a.length) ? a[i] : d; }
     private static int getI(int[] a, int i, int d) { return (a != null && i < a.length) ? a[i] : d; }
-    private static void appendF1(StringBuilder sb, float v) {
-        if (!Float.isFinite(v)) { sb.append("0.0"); return; }
-        int t = Math.round(v * 10f); if (t < 0) { sb.append('-'); t = -t; }
-        sb.append(t / 10).append('.').append(t % 10);
-    }
-    private static void appendF2(StringBuilder sb, float v) {
-        if (!Float.isFinite(v)) { sb.append("0.00"); return; }
-        int t = Math.round(v * 100f); if (t < 0) { sb.append('-'); t = -t; }
-        int fr = t % 100; sb.append(t / 100).append('.'); if (fr < 10) sb.append('0'); sb.append(fr);
-    }
-    private void commitLine(int idx, int color) {
-        int n = Math.min(mSb.length(), mLines[idx].length);
-        mSb.getChars(0, n, mLines[idx], 0); mLineLen[idx] = n; mLineCol[idx] = color;
-    }
+    private static long getU32(int[] a, int i) { return (a != null && i < a.length) ? Integer.toUnsignedLong(a[i]) : 0L; }
 
-    private void rebuildLines() {
-        boolean low1Bad = mFps > 1f && mLow1 < 0.5f * mFps, thmBad = mThermal > 0.85f, rec = isCsvRecording();
-        int fpsCol = low1Bad ? COL_ERR : COL_TEXT;
-        String up = (mUpIdx >= 0 && mUpIdx < UP_S.length) ? UP_S[mUpIdx] : "Off";
-        String drv = (mDrvIdx >= 0 && mDrvIdx < DRV_S.length) ? DRV_S[mDrvIdx] : "Sys";
-        String aud = (mAudIdx >= 0 && mAudIdx < AUD_S.length) ? AUD_S[mAudIdx] : "Off";
-        mSb.setLength(0);
-        if (mMode == LauncherBridge.HUD_PILL) {
-            appendF1(mSb, mFps); commitLine(0, COL_TEXT);
-            mSb.setLength(0); mSb.append("↓1% "); appendF1(mSb, mLow1);
-            if (mLocked) mSb.append(" L"); if (rec) mSb.append(" ●");
-            commitLine(1, low1Bad ? COL_ERR : COL_MUTED); return;
+    /* ---- Zero-GC segment builders & HUDXY solving ---- */
+    private void pushSeg(boolean line1, String lbl, int lblCol, int valCol) {
+        int idx = line1 ? mL1SegCount : mL2SegCount;
+        if (idx >= MAX_SEGS) return;
+        char[] lb = line1 ? mL1Lbl[idx] : mL2Lbl[idx];
+        char[] vb = line1 ? mL1Val[idx] : mL2Val[idx];
+        int ln = Math.min(lbl.length(), lb.length);
+        lbl.getChars(0, ln, lb, 0);
+        int vn = Math.min(mSb.length(), vb.length);
+        mSb.getChars(0, vn, vb, 0);
+        Paint lp = line1 ? mL1LblP : mL2LblP;
+        Paint vp = line1 ? mL1ValP : mL2ValP;
+        if (line1) {
+            mL1LblLen[idx] = ln; mL1LblCol[idx] = lblCol; mL1LblW[idx] = ln > 0 ? lp.measureText(lb, 0, ln) : 0f;
+            mL1ValLen[idx] = vn; mL1ValCol[idx] = valCol; mL1ValW[idx] = vn > 0 ? vp.measureText(vb, 0, vn) : 0f;
+            mL1SegCount = idx + 1;
+        } else {
+            mL2LblLen[idx] = ln; mL2LblCol[idx] = lblCol; mL2LblW[idx] = ln > 0 ? lp.measureText(lb, 0, ln) : 0f;
+            mL2ValLen[idx] = vn; mL2ValCol[idx] = valCol; mL2ValW[idx] = vn > 0 ? vp.measureText(vb, 0, vn) : 0f;
+            mL2SegCount = idx + 1;
         }
-        if (mMode == LauncherBridge.HUD_STRIP) {
-            appendF1(mSb, mFps); mSb.append(" ("); appendF1(mSb, mLow1); mSb.append(") · "); appendF1(mSb, mP50); mSb.append("ms"); commitLine(0, fpsCol);
-            mSb.setLength(0); if (mSrcH > 0) mSb.append(Math.round(mSrcH)).append("p→").append(up); else mSb.append(up);
-            if (mWatts >= 0f) { mSb.append(" · "); appendF1(mSb, mWatts); mSb.append('W'); }
-            if (mTempC >= 0f) { mSb.append(' '); appendF1(mSb, mTempC); mSb.append("°C"); }
-            if (mRssMb > 0f) mSb.append(" · ").append(Math.round(mRssMb)).append("M");
-            if (mAotPct >= 0f) mSb.append(" · AOT ").append(Math.round(mAotPct)).append('%');
-            if (mLocked) mSb.append(" [L]"); if (rec) mSb.append(" [CSV]");
-            commitLine(1, thmBad ? COL_ERR : COL_MUTED); return;
+    }
+
+    private void buildSegmentsForMask(int fieldMask) {
+        mL1SegCount = 0;
+        mL2SegCount = 0;
+        if (mUiMode == HudTelemetryMath.MODE_OFF) return;
+
+        mSparkSlotW = (mUiMode == HudTelemetryMath.MODE_MINI ? 44f : 48f) * mDp;
+        mSparkSlotH = 14f * mDp;
+
+        if (mUiMode == HudTelemetryMath.MODE_MINI) {
+            mSb.setLength(0);
+            mSb.append(Math.max(0, Math.round(Float.isFinite(mFps) ? mFps : 0f)));
+            pushSeg(true, "FPS ", HudTelemetryMath.fpsColor(mFps), HudTelemetryMath.COL_VAL);
+            mSb.setLength(0);
+            HudTelemetryMath.appendFixed1(mSb, Math.max(0f, mCurMs));
+            mSb.append("ms");
+            pushSeg(true, "", HudTelemetryMath.COL_VAL, HudTelemetryMath.COL_VAL);
+            return;
         }
-        mSb.append("FPS "); appendF1(mSb, mFps); mSb.append(" | 1% "); appendF1(mSb, mLow1); mSb.append(" | .1% "); appendF1(mSb, mLow01);
-        if (mLocked) mSb.append(" [L]"); if (rec) mSb.append(" [CSV]"); commitLine(0, fpsCol);
-        mSb.setLength(0); mSb.append("p50 "); appendF1(mSb, mP50); mSb.append("ms  p99 "); appendF1(mSb, mP99); mSb.append("ms"); commitLine(1, COL_TEXT);
+
         mSb.setLength(0);
-        if (mWatts >= 0f) { appendF1(mSb, mWatts); mSb.append("W "); } else mSb.append("W:n/a ");
-        if (mTempC >= 0f) { appendF1(mSb, mTempC); mSb.append("°C "); } else mSb.append("T:n/a ");
-        mSb.append("Thm "); if (mThermal >= 0f) appendF2(mSb, mThermal); else mSb.append("n/a");
-        commitLine(2, thmBad ? COL_ERR : (mThermal > 0.70f ? COL_WARN : COL_TEXT));
-        mSb.setLength(0); mSb.append("RSS ").append(Math.round(mRssMb)).append("MB · ").append(drv).append(" · ").append(up).append(" · ").append(aud); commitLine(3, COL_MUTED);
-        mSb.setLength(0); mSb.append("AOT "); if (mAotPct >= 0f) mSb.append(Math.round(mAotPct)).append('%'); else mSb.append("n/a");
-        mSb.append(" · JIT ").append(mJitHits).append('/').append(mJitBlocks).append(" · Stg1 ").append(mStage1Steps);
-        commitLine(4, mStage1Spike ? COL_WARN : COL_TEXT);
-        mSb.setLength(0);
-        if ((mFlagsMask & 1) != 0) mSb.append("LRCPC2 "); if ((mFlagsMask & 2) != 0) mSb.append("PGO ");
-        if ((mFlagsMask & 4) != 0) mSb.append("FastFP "); if ((mFlagsMask & 8) != 0) mSb.append("ADPF ");
-        mSb.append("W^X=").append(mWxTotal).append(" sw=").append(mSwapRec); commitLine(5, mWxTotal > 0 ? COL_ERR : COL_OK);
-        mSb.setLength(0); mSb.append("CPU E:").append(mCpu0 / 1000).append(" P:").append(mCpu1 / 1000).append(" Pr:").append(mCpu2 / 1000).append(" MHz"); commitLine(6, COL_MUTED);
+        mSb.append(Math.max(0, Math.round(Float.isFinite(mFps) ? mFps : 0f)));
+        pushSeg(true, "FPS ", HudTelemetryMath.fpsColor(mFps), HudTelemetryMath.COL_VAL);
+
+        if ((fieldMask & HudTelemetryMath.F_RENDER) != 0 && mRenderTag != null && !mRenderTag.isEmpty()) {
+            mSb.setLength(0);
+            pushSeg(true, mRenderTag, HudTelemetryMath.COL_RENDER, HudTelemetryMath.COL_VAL);
+        }
+        if ((fieldMask & HudTelemetryMath.F_GPU) != 0 && mGpuPct >= 0) {
+            mSb.setLength(0);
+            mSb.append(Math.min(100, mGpuPct)).append('%');
+            pushSeg(true, "GPU ", HudTelemetryMath.COL_GPU, HudTelemetryMath.COL_VAL);
+        }
+        if ((fieldMask & HudTelemetryMath.F_CPU) != 0 && (mCpuPct >= 0 || mCpuTempC > 0f)) {
+            mSb.setLength(0);
+            if (mCpuPct >= 0) mSb.append(Math.min(100, mCpuPct)).append('%');
+            if (mCpuTempC > 0f) {
+                if (mSb.length() > 0) mSb.append(' ');
+                mSb.append(Math.round(mCpuTempC)).append('°').append('C');
+            }
+            pushSeg(true, "CPU ", HudTelemetryMath.COL_CPU, HudTelemetryMath.COL_VAL);
+        }
+        if ((fieldMask & HudTelemetryMath.F_RAM) != 0 && mRamPct >= 0) {
+            mSb.setLength(0);
+            mSb.append(Math.min(100, mRamPct)).append('%');
+            pushSeg(true, "RAM ", HudTelemetryMath.COL_RAM, HudTelemetryMath.COL_VAL);
+        }
+        if ((fieldMask & HudTelemetryMath.F_PWR) != 0 && mWatts > 0f) {
+            mSb.setLength(0);
+            HudTelemetryMath.appendFixed1(mSb, mWatts);
+            mSb.append('W');
+            pushSeg(true, "PWR ", HudTelemetryMath.COL_PWR, HudTelemetryMath.COL_VAL);
+        }
+        if ((fieldMask & HudTelemetryMath.F_BAT) != 0 && mBatTempC > 0f) {
+            mSb.setLength(0);
+            mSb.append(Math.round(mBatTempC)).append('°').append('C');
+            pushSeg(true, "BAT ", HudTelemetryMath.tempColor(mBatTempC, mThermalStatus), HudTelemetryMath.COL_VAL);
+        }
+
+        if (mUiMode == HudTelemetryMath.MODE_PRO) {
+            if (mEngineTag != null && !mEngineTag.isEmpty()) {
+                mSb.setLength(0);
+                pushSeg(false, mEngineTag, HudTelemetryMath.COL_PRO_LBL, HudTelemetryMath.COL_PRO_VAL);
+            }
+            if (mAhbStaged >= 0L) {
+                mSb.setLength(0); HudTelemetryMath.appendCompactCount(mSb, mAhbStaged);
+                pushSeg(false, "AHB ", HudTelemetryMath.COL_PRO_LBL, HudTelemetryMath.alertColor(mAhbStaged, HudTelemetryMath.COL_PRO_VAL));
+            }
+            if (mDcacheHits >= 0L) {
+                mSb.setLength(0); HudTelemetryMath.appendCompactCount(mSb, mDcacheHits);
+                pushSeg(false, "DC ", HudTelemetryMath.COL_PRO_LBL, HudTelemetryMath.COL_PRO_VAL);
+            }
+            if (mCExits >= 0L) {
+                mSb.setLength(0); HudTelemetryMath.appendCompactCount(mSb, mCExits);
+                pushSeg(false, "C-EX ", HudTelemetryMath.COL_PRO_LBL, HudTelemetryMath.COL_PRO_VAL);
+            }
+            if (mCpuMs > 0f) {
+                mSb.setLength(0); mSb.append(Math.round(mCpuMs)).append("ms");
+                pushSeg(false, "CPU ", HudTelemetryMath.COL_PRO_LBL, HudTelemetryMath.COL_PRO_VAL);
+            }
+            if (mGpuMs > 0f) {
+                mSb.setLength(0); mSb.append(Math.round(mGpuMs)).append("ms");
+                pushSeg(false, "GPU ", HudTelemetryMath.COL_PRO_LBL, HudTelemetryMath.COL_PRO_VAL);
+            }
+            if (mP7Khz > 0L) {
+                mSb.setLength(0); HudTelemetryMath.appendFreqGhz(mSb, mP7Khz);
+                pushSeg(false, "P7 ", HudTelemetryMath.COL_PRO_LBL, HudTelemetryMath.COL_PRO_VAL);
+            }
+            if (mAaXruns >= 0L) {
+                mSb.setLength(0); mSb.append(mAaXruns);
+                pushSeg(false, "AA ", HudTelemetryMath.COL_PRO_LBL, HudTelemetryMath.alertColor(mAaXruns, HudTelemetryMath.COL_PRO_VAL));
+            }
+        }
     }
 
-    private void computeBoxSize(int availW) {
-        if (mMode == LauncherBridge.HUD_OFF) { mBoxW = 0f; mBoxH = 0f; }
-        else if (mMode == LauncherBridge.HUD_PILL) { mBoxW = 166f * mDp; mBoxH = 34f * mDp; }
-        else if (mMode == LauncherBridge.HUD_STRIP) { mBoxW = Math.min(availW > 0 ? Math.max(260f * mDp, availW - mInsetL - mInsetR - 16f * mDp) : 420f * mDp, 560f * mDp); mBoxH = 22f * mDp; }
-        else if (mMode == LauncherBridge.HUD_DETAILED) { mBoxW = 256f * mDp; mBoxH = 136f * mDp; }
-        else { mBoxW = 282f * mDp; mBoxH = 182f * mDp; }
+    private float measureLineWidth(boolean line1) {
+        int cnt = line1 ? mL1SegCount : mL2SegCount;
+        if (cnt == 0) return 0f;
+        float[] lw = line1 ? mL1LblW : mL2LblW;
+        float[] vw = line1 ? mL1ValW : mL2ValW;
+        float divSpan = 10f * mDp;
+        float sum = 0f;
+        for (int i = 0; i < cnt; i++) {
+            if (i > 0) sum += divSpan;
+            sum += lw[i] + vw[i];
+            if (line1 && i == 0) sum += 6f * mDp + mSparkSlotW;
+        }
+        return sum;
     }
 
-    private void clampPos(int vw, int vh) {
-        if (vw <= 0 || vh <= 0) return;
-        float pad = 6f * mDp, minX = mInsetL + pad, minY = mInsetT + pad;
-        if (!mPosInit || mMode == LauncherBridge.HUD_STRIP) { mPosX = minX; mPosY = minY; mPosInit = true; return; }
-        mPosX = Math.max(minX, Math.min(Math.max(minX, vw - mInsetR - pad - mBoxW), mPosX));
-        mPosY = Math.max(minY, Math.min(Math.max(minY, vh - mInsetB - pad - mBoxH), mPosY));
+    private void rebuildSegmentsAndSolve(int vw, int vh) {
+        if (mUiMode == HudTelemetryMath.MODE_OFF) {
+            mBoxW = 0f; mBoxH = 0f; mBox.setEmpty();
+            return;
+        }
+        float hPad = 8f * mDp, vPad = 4f * mDp;
+        int[] masks = (mUiMode == HudTelemetryMath.MODE_MINI)
+                ? new int[]{ HudTelemetryMath.F_ALL }
+                : new int[]{
+                    HudTelemetryMath.F_ALL,
+                    HudTelemetryMath.F_RENDER | HudTelemetryMath.F_GPU | HudTelemetryMath.F_CPU | HudTelemetryMath.F_RAM,
+                    HudTelemetryMath.F_RENDER | HudTelemetryMath.F_GPU | HudTelemetryMath.F_CPU,
+                    HudTelemetryMath.F_RENDER
+                };
+        float l1H = 14f * mDp;
+        float l2H = 11.5f * mDp;
+        for (int i = 0; i < masks.length; i++) {
+            buildSegmentsForMask(masks[i]);
+            float w1 = measureLineWidth(true);
+            float w2 = mUiMode == HudTelemetryMath.MODE_PRO ? measureLineWidth(false) : 0f;
+            mTierW[i] = Math.max(w1, w2) + hPad * 2f;
+            mTierH[i] = vPad * 2f + l1H + (w2 > 0f ? (2f * mDp + l2H) : 0f);
+            mTierWrap[i] = w2 > 0f;
+        }
+        if (vw <= 0 || vh <= 0) {
+            buildSegmentsForMask(masks[0]);
+            mLine1W = measureLineWidth(true);
+            mLine2W = mUiMode == HudTelemetryMath.MODE_PRO ? measureLineWidth(false) : 0f;
+            mBoxW = mTierW[0]; mBoxH = mTierH[0];
+            return;
+        }
+        int nObs = 0;
+        for (int i = 0; i < mCutoutCount && nObs < HudLayoutSolver.MAX_OBSTACLES; i++) {
+            int src = i * 4, dst = nObs * 4;
+            mObstacles[dst] = mCutoutRects[src]; mObstacles[dst + 1] = mCutoutRects[src + 1];
+            mObstacles[dst + 2] = mCutoutRects[src + 2]; mObstacles[dst + 3] = mCutoutRects[src + 3];
+            nObs++;
+        }
+        if (mObstacleProvider != null) {
+            nObs += mObstacleProvider.fillObstacles(mObstacles, nObs);
+        }
+        mSolver.solve(vw, vh, mInsetL, mInsetT, mInsetR, mInsetB, 6f * mDp, 2f * mDp,
+                mAnchor, mTierW, mTierH, mTierWrap, masks.length, mObstacles, nObs, mSolved);
+        int chosen = Math.max(0, Math.min(masks.length - 1, mSolved.detailLevel));
+        buildSegmentsForMask(masks[chosen]);
+        mLine1W = measureLineWidth(true);
+        mLine2W = mUiMode == HudTelemetryMath.MODE_PRO ? measureLineWidth(false) : 0f;
+        mBoxW = mSolved.w > 0f ? mSolved.w : mTierW[chosen];
+        mBoxH = mSolved.h > 0f ? mSolved.h : mTierH[chosen];
+        if (!mDragging) {
+            mPosX = mSolved.x;
+            mPosY = mSolved.y;
+        }
+        mBox.set(mPosX, mPosY, mPosX + mBoxW, mPosY + mBoxH);
     }
 
     @Override @SuppressWarnings("deprecation")
     public WindowInsets onApplyWindowInsets(WindowInsets insets) {
+        mCutoutCount = 0;
         if (insets != null) {
             if (Build.VERSION.SDK_INT >= 30) {
                 Insets s = insets.getInsets(WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout());
                 mInsetL = s.left; mInsetT = s.top; mInsetR = s.right; mInsetB = s.bottom;
             } else {
                 DisplayCutout dc = insets.getDisplayCutout();
-                mInsetL = dc != null ? dc.getSafeInsetLeft() : 0; mInsetT = Math.max(insets.getSystemWindowInsetTop(), dc != null ? dc.getSafeInsetTop() : 0);
-                mInsetR = dc != null ? dc.getSafeInsetRight() : 0; mInsetB = dc != null ? dc.getSafeInsetBottom() : 0;
+                mInsetL = dc != null ? dc.getSafeInsetLeft() : 0;
+                mInsetT = Math.max(insets.getSystemWindowInsetTop(), dc != null ? dc.getSafeInsetTop() : 0);
+                mInsetR = dc != null ? dc.getSafeInsetRight() : 0;
+                mInsetB = dc != null ? dc.getSafeInsetBottom() : 0;
             }
-            computeBoxSize(getWidth()); clampPos(getWidth(), getHeight()); invalidate();
+            if (Build.VERSION.SDK_INT >= 28) {
+                DisplayCutout dc = insets.getDisplayCutout();
+                if (dc != null) {
+                    for (android.graphics.Rect r : dc.getBoundingRects()) {
+                        if (r != null && mCutoutCount < 16) {
+                            int k = mCutoutCount * 4;
+                            mCutoutRects[k] = r.left; mCutoutRects[k + 1] = r.top;
+                            mCutoutRects[k + 2] = r.right; mCutoutRects[k + 3] = r.bottom;
+                            mCutoutCount++;
+                        }
+                    }
+                }
+            }
+            rebuildSegmentsAndSolve(getWidth(), getHeight());
+            invalidate();
         }
         return super.onApplyWindowInsets(insets);
     }
 
-    @Override protected void onMeasure(int wSpec, int hSpec) { computeBoxSize(MeasureSpec.getSize(wSpec)); setMeasuredDimension(resolveSize(Math.round(mBoxW), wSpec), resolveSize(Math.round(mBoxH), hSpec)); }
-    @Override protected void onSizeChanged(int w, int h, int ow, int oh) { super.onSizeChanged(w, h, ow, oh); computeBoxSize(w); clampPos(w, h); }
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+        super.onSizeChanged(w, h, ow, oh);
+        rebuildSegmentsAndSolve(w, h);
+    }
 
+    @Override protected void onMeasure(int wSpec, int hSpec) {
+        int wm = MeasureSpec.getMode(wSpec), hm = MeasureSpec.getMode(hSpec);
+        int ws = MeasureSpec.getSize(wSpec), hs = MeasureSpec.getSize(hSpec);
+        int mw = wm == MeasureSpec.EXACTLY ? ws : Math.round(mBoxW);
+        int mh = hm == MeasureSpec.EXACTLY ? hs : Math.round(mBoxH);
+        setMeasuredDimension(resolveSize(mw, wSpec), resolveSize(mh, hSpec));
+    }
+
+    /* Strictly zero-allocation onDraw(): no new, no String.format, no autoboxing. */
     @Override protected void onDraw(Canvas c) {
-        if (mMode == LauncherBridge.HUD_OFF || mBoxW <= 0f) return;
-        boolean ov = getWidth() > mBoxW + 16f * mDp;
-        float bx = ov ? mPosX : 0f, by = ov ? mPosY : 0f, bw = ov ? mBoxW : getWidth(), bh = ov ? mBoxH : getHeight();
-        mBox.set(bx, by, bx + bw, by + bh);
-        float rad = (mMode == LauncherBridge.HUD_STRIP ? 6f : 10f) * mDp, px = bx + 8f * mDp;
-        c.drawRoundRect(mBox, rad, rad, mBgP); c.drawRoundRect(mBox, rad, rad, mBorderP);
-        if (mMode == LauncherBridge.HUD_PILL) {
-            float cy = by + bh * 0.5f + 5f * mDp;
-            mBigP.setColor(mLineCol[0]); c.drawText(mLines[0], 0, mLineLen[0], px, cy, mBigP);
-            mTextP.setColor(mLineCol[1]); c.drawText(mLines[1], 0, mLineLen[1], px + 46f * mDp, cy - mDp, mTextP);
-            mBadgeR.set(bx + bw - 42f * mDp, by + 6f * mDp, bx + bw - 6f * mDp, by + bh - 6f * mDp);
-            mBadgeP.setColor(0x3338BDF8); c.drawRoundRect(mBadgeR, 5f * mDp, 5f * mDp, mBadgeP);
-            mTextP.setColor(COL_ACC); c.drawText("DX11", mBadgeR.left + 5f * mDp, cy - mDp, mTextP); return;
+        if (mUiMode == HudTelemetryMath.MODE_OFF || mBoxW <= 0f || mBoxH <= 0f) return;
+        float rad = 7f * mDp;
+        mBox.set(mPosX, mPosY, mPosX + mBoxW, mPosY + mBoxH);
+        c.drawRoundRect(mBox, rad, rad, mBgP);
+        c.drawRoundRect(mBox, rad, rad, mStrokeP);
+
+        float hPad = 8f * mDp, vPad = 4f * mDp;
+        float l1H = 14f * mDp;
+        float x = mPosX + hPad;
+        float l1Base = mPosY + vPad + l1H * 0.5f - (mL1ValP.ascent() + mL1ValP.descent()) * 0.5f;
+        float divHalf = 5f * mDp;
+        float divMid = mPosY + vPad + l1H * 0.5f;
+
+        for (int i = 0; i < mL1SegCount; i++) {
+            if (i > 0) {
+                float dx = x + divHalf;
+                c.drawLine(dx, divMid - 4.5f * mDp, dx, divMid + 4.5f * mDp, mDivP);
+                x += 10f * mDp;
+            }
+            if (mL1LblLen[i] > 0) {
+                mL1LblP.setColor(mL1LblCol[i]);
+                c.drawText(mL1Lbl[i], 0, mL1LblLen[i], x, l1Base, mL1LblP);
+                x += mL1LblW[i];
+            }
+            if (mL1ValLen[i] > 0) {
+                mL1ValP.setColor(mL1ValCol[i]);
+                c.drawText(mL1Val[i], 0, mL1ValLen[i], x, l1Base, mL1ValP);
+                x += mL1ValW[i];
+            }
+            if (i == 0) {
+                x += 6f * mDp;
+                drawSparkline(c, x, mPosY + vPad + (l1H - mSparkSlotH) * 0.5f, mSparkSlotW, mSparkSlotH);
+                x += mSparkSlotW;
+            }
         }
-        if (mMode == LauncherBridge.HUD_STRIP) {
-            float ty = by + bh * 0.5f + 3.5f * mDp, gx = px + 136f * mDp, gw = 44f * mDp;
-            mTextP.setColor(mLineCol[0]); c.drawText(mLines[0], 0, mLineLen[0], px, ty, mTextP);
-            drawGraph(c, gx, by + 3f * mDp, gw, bh - 6f * mDp, false);
-            mTextP.setColor(mLineCol[1]); c.drawText(mLines[1], 0, mLineLen[1], gx + gw + 8f * mDp, ty, mTextP); return;
-        }
-        mTextP.setColor(mLineCol[0]); c.drawText(mLines[0], 0, mLineLen[0], px, by + 14f * mDp, mTextP);
-        drawGraph(c, px, by + 20f * mDp, bw - 16f * mDp, 44f * mDp, true);
-        for (int i = 1, end = (mMode == LauncherBridge.HUD_ENGINEER) ? 7 : 4; i < end; i++) {
-            mTextP.setColor(mLineCol[i]); c.drawText(mLines[i], 0, mLineLen[i], px, by + (64f + i * 14f) * mDp, mTextP);
+
+        if (mUiMode == HudTelemetryMath.MODE_PRO && mL2SegCount > 0) {
+            float l2Top = mPosY + vPad + l1H + 2f * mDp;
+            float l2H = 11.5f * mDp;
+            float l2Base = l2Top + l2H * 0.5f - (mL2ValP.ascent() + mL2ValP.descent()) * 0.5f;
+            float l2Mid = l2Top + l2H * 0.5f;
+            float x2 = mPosX + hPad;
+            for (int i = 0; i < mL2SegCount; i++) {
+                if (i > 0) {
+                    float dx = x2 + divHalf;
+                    c.drawLine(dx, l2Mid - 3.5f * mDp, dx, l2Mid + 3.5f * mDp, mDivP);
+                    x2 += 10f * mDp;
+                }
+                if (mL2LblLen[i] > 0) {
+                    mL2LblP.setColor(mL2LblCol[i]);
+                    c.drawText(mL2Lbl[i], 0, mL2LblLen[i], x2, l2Base, mL2LblP);
+                    x2 += mL2LblW[i];
+                }
+                if (mL2ValLen[i] > 0) {
+                    mL2ValP.setColor(mL2ValCol[i]);
+                    c.drawText(mL2Val[i], 0, mL2ValLen[i], x2, l2Base, mL2ValP);
+                    x2 += mL2ValW[i];
+                }
+            }
         }
     }
 
-    private void drawGraph(Canvas c, float x, float y, float w, float h, boolean refs) {
-        if (refs) { c.drawLine(x, y + h * (1f - 16.6f / 50f), x + w, y + h * (1f - 16.6f / 50f), mRef16P); c.drawLine(x, y + h * (1f - 33.3f / 50f), x + w, y + h * (1f - 33.3f / 50f), mRef33P); }
-        if (mHistN < 2) return;
-        int segs = Math.min(mHistN - 1, 63), k = 0; float dx = w / Math.max(1, segs);
-        for (int i = 0; i < segs; i++) {
-            float v0 = Math.max(0f, Math.min(50f, mHist[i])), v1 = Math.max(0f, Math.min(50f, mHist[i + 1]));
-            mGraphPts[k++] = x + i * dx; mGraphPts[k++] = y + h * (1f - v0 / 50f);
-            mGraphPts[k++] = x + (i + 1) * dx; mGraphPts[k++] = y + h * (1f - v1 / 50f);
+    private void drawSparkline(Canvas c, float x, float y, float w, float h) {
+        float refY = y + h * HudTelemetryMath.sparkNormY(HudTelemetryMath.SPARK_REF_MS);
+        c.drawLine(x, refY, x + w, refY, mSparkRefP);
+        if (mSparkCount < 2) return;
+        int n = mSparkCount;
+        int cap = HudTelemetryMath.SPARK_CAP;
+        int start = (mSparkHead - n + cap) % cap;
+        float dx = w / (n - 1);
+        float px = x;
+        float pv = mSparkRing[start];
+        float py = y + h * HudTelemetryMath.sparkNormY(pv);
+        for (int i = 1; i < n; i++) {
+            float cv = mSparkRing[(start + i) % cap];
+            float cx = x + i * dx;
+            float cy = y + h * HudTelemetryMath.sparkNormY(cv);
+            mSparkP.setColor(HudTelemetryMath.sparkColor(cv > pv ? cv : pv));
+            c.drawLine(px, py, cx, cy, mSparkP);
+            px = cx; py = cy; pv = cv;
         }
-        mLineP.setColor((mFps > 1f && mLow1 < 0.5f * mFps) ? COL_ERR : COL_ACC);
-        c.drawLines(mGraphPts, 0, k, mLineP);
     }
 
     @Override public boolean performClick() { return super.performClick(); }
+
     @Override public boolean onTouchEvent(MotionEvent e) {
-        if (mMode == LauncherBridge.HUD_OFF) return false;
-        int act = e.getActionMasked(); boolean ov = getWidth() > mBoxW + 16f * mDp;
+        if (mUiMode == HudTelemetryMath.MODE_OFF) return false;
+        int act = e.getActionMasked();
         if (act == MotionEvent.ACTION_DOWN) {
-            if (ov && !mBox.contains(e.getX(), e.getY())) return false;
-            mTouchActive = true; mDragging = false; mLongFired = false; mDownX = e.getRawX(); mDownY = e.getRawY();
-            mStartX = ov ? mPosX : getTranslationX(); mStartY = ov ? mPosY : getTranslationY();
-            removeCallbacks(mLongPressRun); postDelayed(mLongPressRun, 480L); return true;
+            if (!mBox.contains(e.getX(), e.getY())) return false;
+            mTouchActive = true; mDragging = false;
+            mDownX = e.getRawX(); mDownY = e.getRawY();
+            mStartX = mPosX; mStartY = mPosY;
+            return true;
         }
         if (!mTouchActive) return false;
         if (act == MotionEvent.ACTION_MOVE) {
             float dx = e.getRawX() - mDownX, dy = e.getRawY() - mDownY;
-            if (Math.hypot(dx, dy) > 8f * mDp) {
-                removeCallbacks(mLongPressRun);
-                if (!mLocked && !mLongFired && mMode != LauncherBridge.HUD_STRIP) {
-                    mDragging = true;
-                    if (ov) { mPosX = mStartX + dx; mPosY = mStartY + dy; clampPos(getWidth(), getHeight()); invalidate(); }
-                    else { setTranslationX(mStartX + dx); setTranslationY(mStartY + dy); }
-                }
+            if (!mDragging && Math.hypot(dx, dy) > 8f * mDp) mDragging = true;
+            if (mDragging) {
+                float maxX = Math.max(mInsetL, getWidth() - mInsetR - mBoxW);
+                float maxY = Math.max(mInsetT, getHeight() - mInsetB - mBoxH);
+                mPosX = Math.max(mInsetL, Math.min(maxX, mStartX + dx));
+                mPosY = Math.max(mInsetT, Math.min(maxY, mStartY + dy));
+                invalidate();
             }
             return true;
         }
-        removeCallbacks(mLongPressRun);
-        if (act == MotionEvent.ACTION_UP && !mDragging && !mLongFired) {
-            performClick(); int next = (mMode + 1) % 5; setHudMode(next);
-            if (mModeListener != null) mModeListener.onHudModeChanged(next);
+        if (act == MotionEvent.ACTION_UP) {
+            if (mDragging) {
+                mDragging = false;
+                int snapped = HudLayoutSolver.snapAnchor(mPosX + mBoxW * 0.5f, getWidth());
+                mAnchor = snapped;
+                rebuildSegmentsAndSolve(getWidth(), getHeight());
+                invalidate();
+                if (mAnchorListener != null) mAnchorListener.onHudAnchorChanged(snapped);
+            } else {
+                performClick();
+                int nextUi = (mUiMode + 1) % 4;
+                int nextBridge = HudTelemetryMath.modeToBridge(nextUi);
+                setHudMode(nextBridge);
+                if (mModeListener != null) mModeListener.onHudModeChanged(nextBridge);
+            }
+        } else {
+            mDragging = false;
+            rebuildSegmentsAndSolve(getWidth(), getHeight());
+            invalidate();
         }
-        mTouchActive = false; return true;
+        mTouchActive = false;
+        return true;
     }
-    @Override protected void onDetachedFromWindow() { removeCallbacks(mLongPressRun); stopCsvRecording(); super.onDetachedFromWindow(); }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (mTickersActive && mUiMode != HudTelemetryMath.MODE_OFF) startTickers();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        stopTickers();
+        stopCsvRecording();
+        super.onDetachedFromWindow();
+    }
 }

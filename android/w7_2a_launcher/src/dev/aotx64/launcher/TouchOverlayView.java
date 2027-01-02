@@ -90,6 +90,31 @@ public final class TouchOverlayView extends View {
     public void setPreset(int p, int mm) { releaseAll(); mCustomSpec = null; mPreset = (p >= 0 && p <= 3) ? p : 0; mMouseMode = (mm >= 0 && mm <= 2) ? mm : 0; rebuildLayout(getWidth(), getHeight()); invalidate(); }
     public void applyLayoutSpec(LayoutSpec spec) { if (spec == null) return; releaseAll(); mCustomSpec = spec; if (spec.name != null && !spec.name.trim().isEmpty()) mProfileName = spec.name.trim(); mPreset = (spec.preset >= 0 && spec.preset <= 3) ? spec.preset : mPreset; mFloatingStick = spec.floatingStick; setSprintThreshold(spec.sprintThreshold > 0f ? spec.sprintThreshold : 0.85f); rebuildLayout(getWidth(), getHeight()); invalidate(); }
     public boolean loadCustomProfile(File profilesDir, String name) { LayoutSpec s = loadLayoutSafe(profilesDir, name); if (s == null) return false; applyLayoutSpec(s); return true; }
+    public int exportControlRects(float[] outLtrb, int offset) {
+        if (!mControlsVisible || getVisibility() != View.VISIBLE || outLtrb == null) return 0;
+        int n = 0;
+        if (mHasLStick && (offset + n + 1) * 4 <= outLtrb.length) {
+            float rad = mLsR * mLsScale;
+            int k = (offset + n) * 4;
+            outLtrb[k] = mLsHomeCx - rad; outLtrb[k + 1] = mLsHomeCy - rad;
+            outLtrb[k + 2] = mLsHomeCx + rad; outLtrb[k + 3] = mLsHomeCy + rad;
+            n++;
+        }
+        if (mHasRStick && (offset + n + 1) * 4 <= outLtrb.length) {
+            float rad = mRsR * mRsScale;
+            int k = (offset + n) * 4;
+            outLtrb[k] = mRsCx - rad; outLtrb[k + 1] = mRsCy - rad;
+            outLtrb[k + 2] = mRsCx + rad; outLtrb[k + 3] = mRsCy + rad;
+            n++;
+        }
+        for (int i = 0; i < mBtnCount && (offset + n + 1) * 4 <= outLtrb.length; i++) {
+            RectF r = mBtnRect[i];
+            int k = (offset + n) * 4;
+            outLtrb[k] = r.left; outLtrb[k + 1] = r.top; outLtrb[k + 2] = r.right; outLtrb[k + 3] = r.bottom;
+            n++;
+        }
+        return n;
+    }
     public List<Rect> getSideStickExclusionRects() {
         List<Rect> out = new ArrayList<>(2); int w = getWidth(), h = getHeight(); if (w <= 0 || h <= 0) return out;
         if (!mControlsVisible) return out;

@@ -20,17 +20,19 @@ public final class InGameDrawerView extends FrameLayout {
         void onGyroModeSelected(int gyroMode); void onShowKeyboard(); void onOpenLayoutEditor();
         void onUpscalerSelected(int mode); void onSharpnessChanged(float sharpness); void onAspectModeSelected(int aspectMode);
         void onHudModeSelected(int hudMode); void onHudAlphaChanged(int alphaPct); void onToggleCsv(); void onExitSavePgo();
+        default void onHudAnchorSelected(int anchor) {}
     }
 
     private static final int COL_PANEL = 0xD90D0F12, COL_CARD = 0xCC161A20, COL_BORDER = 0xFF2A313D;
     private static final int COL_ACCENT = 0xFF38BDF8, COL_ACCENT_BG = 0x4438BDF8, COL_TEXT = 0xFFE6EDF3, COL_MUTED = 0xFF8B949E;
     private static final String[] PRESETS = { "Explorer", "Xbox", "PC FPS", "PC RTS" }, MOUSE_MODES = { "Direct Touch", "Trackpad", "FPS Raw" };
     private static final String[] GYRO_MODES = { "Off", "On", "Aim" }, UPSCALERS = { "Off", "SGSR 1", "SGSR 1 HQ", "NIS", "Integer" };
-    private static final String[] ASPECTS = { "Fit", "Fill", "16:9", "16:10", "4:3", "Native" }, HUD_MODES = { "Off", "Pill", "Strip", "Detail", "Eng" };
+    private static final String[] ASPECTS = { "Fit", "Fill", "16:9", "16:10", "4:3", "Native" }, HUD_MODES = { "Off", "Mini", "Ludashi", "PRO" };
+    private static final String[] HUD_ANCHORS = { "Top-L", "Top-C", "Top-R" };
 
     private final ScrollView mPanel;
     private final LinearLayout mContent, mCustomProfilesRow;
-    private final Button[] mPresetBtns, mMouseBtns, mGyroBtns, mUpscaleBtns, mAspectBtns, mHudBtns;
+    private final Button[] mPresetBtns, mMouseBtns, mGyroBtns, mUpscaleBtns, mAspectBtns, mHudBtns, mHudAnchorBtns;
     private final Button mStickBtn, mPadBtn, mCsvBtn;
     private final TextView mSensXLbl, mSensYLbl, mSharpLbl, mAlphaLbl;
     private final SeekBar mSensXBar, mSensYBar, mSharpBar, mAlphaBar;
@@ -85,7 +87,8 @@ public final class InGameDrawerView extends FrameLayout {
         mAspectBtns = addChipGrid(ASPECTS, 3, idx -> { if (!mSyncing && mListener != null) mListener.onAspectModeSelected(idx); });
 
         addLabel("HUD И БЕНЧМАРК", COL_ACCENT, 10, dp(10));
-        mHudBtns = addChipGrid(HUD_MODES, 5, idx -> { if (!mSyncing && mListener != null) mListener.onHudModeSelected(idx); });
+        mHudBtns = addChipGrid(HUD_MODES, 4, idx -> { if (!mSyncing && mListener != null) mListener.onHudModeSelected(HudTelemetryMath.modeToBridge(idx)); });
+        mHudAnchorBtns = addChipGrid(HUD_ANCHORS, 3, idx -> { if (!mSyncing && mListener != null) mListener.onHudAnchorSelected(idx); });
         mAlphaLbl = addLabel("Прозрачность HUD: 65%", COL_TEXT, 11, dp(4));
         mAlphaBar = addSeekBar(85, 65, p -> { mAlphaLbl.setText("Прозрачность HUD: " + p + "%"); if (!mSyncing && mListener != null) mListener.onHudAlphaChanged(p); });
         mCsvBtn = makeChip("Старт CSV", false); mCsvBtn.setOnClickListener(v -> { if (mListener != null) mListener.onToggleCsv(); }); addRow(mCsvBtn);
@@ -107,6 +110,11 @@ public final class InGameDrawerView extends FrameLayout {
     }
     public void syncState(int preset, int mouseMode, boolean floatingStick, boolean touchVisible, float sensX, float sensY,
             int gyroMode, int upscaleMode, float sharpness, int aspectMode, int hudMode, int hudAlpha, boolean csvRecording) {
+        syncState(preset, mouseMode, floatingStick, touchVisible, sensX, sensY,
+                gyroMode, upscaleMode, sharpness, aspectMode, hudMode, HudLayoutSolver.ANCHOR_TOP_CENTER, hudAlpha, csvRecording);
+    }
+    public void syncState(int preset, int mouseMode, boolean floatingStick, boolean touchVisible, float sensX, float sensY,
+            int gyroMode, int upscaleMode, float sharpness, int aspectMode, int hudMode, int hudAnchor, int hudAlpha, boolean csvRecording) {
         mSyncing = true;
         try {
             setActiveChip(mPresetBtns, preset); setActiveChip(mMouseBtns, mouseMode);
@@ -117,7 +125,8 @@ public final class InGameDrawerView extends FrameLayout {
             mSensXLbl.setText(String.format(Locale.US, "Sens X: %.1fx", mSensX)); mSensYLbl.setText(String.format(Locale.US, "Sens Y: %.1fx", mSensY));
             setActiveChip(mGyroBtns, gyroMode); setActiveChip(mUpscaleBtns, upscaleMode);
             int sp = Math.max(0, Math.min(100, Math.round(sharpness * 100f))); mSharpBar.setProgress(sp); mSharpLbl.setText("Резкость: " + sp + "%");
-            setActiveChip(mAspectBtns, aspectMode); setActiveChip(mHudBtns, hudMode);
+            setActiveChip(mAspectBtns, aspectMode); setActiveChip(mHudBtns, HudTelemetryMath.bridgeToMode(hudMode));
+            setActiveChip(mHudAnchorBtns, HudLayoutSolver.clampAnchor(hudAnchor));
             int ap = Math.max(0, Math.min(85, hudAlpha)); mAlphaBar.setProgress(ap); mAlphaLbl.setText("Прозрачность HUD: " + ap + "%");
             setCsvRecording(csvRecording);
         } finally { mSyncing = false; }

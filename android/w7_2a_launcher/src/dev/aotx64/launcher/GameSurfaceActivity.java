@@ -1,6 +1,8 @@
 package dev.aotx64.launcher;
 
 import android.app.Activity;
+import android.app.GameManager;
+import android.app.GameState;
 import android.content.*;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
@@ -22,43 +24,106 @@ import java.util.concurrent.*;
 /** Fullscreen SurfaceView host for live Wine/DXVK presentation and telemetry HUD. */
 public final class GameSurfaceActivity extends Activity implements SurfaceHolder.Callback, SensorEventListener {
 
-    private static final long HUD_POLL_MS = 250L;
-    private static final int LOG_EVERY_N_POLLS = 8;
+    private static final long EXIT_POLL_MS = 1000L;
+    private static final int LOG_EVERY_N_POLLS = 2;
 
     private final Handler mUiHandler = new Handler(Looper.getMainLooper());
     private static final ExecutorService SESSION = Executors.newSingleThreadExecutor();
     private final Object mSurfaceOpLock = new Object();
 
+    private int gameHz;
     private SurfaceView mSurfaceView;
     private PerfHudView mPerfHud;
     private InGameDrawerView mDrawer;
     private Button mMenuBtn;
 
     private String mExePath = "", mDriverPath = "", mGameName = "dx11_window_probe", mCwd = "", mArgs = "", mEnvKv = "", mProfileName = "";
-    private boolean mEnablePgo = true, mEnableLrcpc2 = false, mEnableFastFp = false, mPdataOpt = true;
+    private String mCpuEngine = PlaySettings.DEFAULT_CPU_ENGINE;
+    private boolean mEnablePgo = true, mEnableLrcpc2 = false, mEnableFastFp = false, mPdataOpt = true, mDcacheExec = false;
     private boolean mEnablePinTopology = true, mEnableAdpf = true, mRender720p = false, mAudioSafe = false;
     private boolean mShowHud = true, mAutoFinish = false, mStickFloating = false, mHaptics = true, mUserStopped = false, mExitHandled = false;
     private int mLaunchMode = LauncherBridge.LAUNCH_MODE_GAME, mFpsLimit = 0, mAspectMode = LauncherBridge.ASPECT_FIT;
-    private int mTsoMode = LauncherBridge.TSO_OFF, mAudioBufMult = 1, mHudMode = LauncherBridge.HUD_DETAILED, mHudAlpha = 65;
+    private int mTsoMode = LauncherBridge.TSO_OFF, mAudioBufMult = 1, mHudMode = LauncherBridge.HUD_STRIP, mHudAlpha = 72;
     private float mSensX = 1f, mSensY = 1f, mDeadzone = 0.25f;
     private long mSessionStartMs = 0L;
     private OnBackInvokedCallback mBackCallback;
 
     private volatile boolean mSurfaceValid = false, mNativeSurfaceAttached = false;
     private volatile boolean mSessionStarted = false, mDestroyed = false;
-    private boolean mResumed = false, mTestResized = false, mWasRunning = false;
+    private boolean mResumed = false, mTestResized = false;
     private int mPollCounter = 0;
     private BroadcastReceiver mControlReceiver;
     private TouchOverlayView mTouchOverlay;
     private int mUpscaleMode = 0, mRenderPreset = 0, mDriverPolicy = 0, mInputPreset = 0, mMouseMode = 0, mGyroMode = 0;
     private float mSharpness = 0.5f;
-    private boolean mTouchVisible = true, mPhysicalGamepadSeen = false, mAimHeld = false;
+    private boolean mTouchVisible = true, mAimHeld = false;
     private final SparseBooleanArray mHeldKeys = new SparseBooleanArray();
     private final HardwareMouse mMouse = new HardwareMouse();
-    private int mCurMouseBtns = 0, mPhysBtns = 0, mPhysLt = 0, mPhysRt = 0, mPhysLx = 0, mPhysLy = 0, mPhysRx = 0, mPhysRy = 0;
-    private final int[] mPadDevIds = { -1, -1, -1, -1 };
-    private final float[] mMetF = new float[LauncherBridge.MET_F_LEN_EX];
-    private final int[] mMetI = new int[LauncherBridge.MET_I_LEN_EX];
+    private int mCurMouseBtns;
+    private PlayInput input;
+    private boolean quick, muted;
+    private PlaySettings play;
+    private FrameLayout panel;
+    private TextView pill;
+    private Button padToggle,audioToggle,scaleToggle,lookToggle,keysToggle,hudToggle;
+    private int reports;
+    private Button panelItem(LinearLayout menu,String title,View.OnClickListener action) {
+        Button item=makeOverlayBtn(title,0xff222d38);
+        item.setTextSize(13); item.setPadding(dp(13),0,dp(13),0); item.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
+        item.setOnClickListener(action);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(36)); lp.topMargin=dp(4); menu.addView(item,lp);
+        return item;
+    }
+    private void buildPanel(FrameLayout root) {
+        pill=new TextView(this); pill.setTextSize(11); pill.setTextColor(0xffacffdf);
+        pill.setGravity(Gravity.CENTER); pill.setPadding(dp(11),0,dp(11),0);
+        GradientDrawable bg=new GradientDrawable(); bg.setColor(0xcb0e1921); bg.setCornerRadius(dp(15)); pill.setBackground(bg);
+        FrameLayout.LayoutParams hud=new FrameLayout.LayoutParams(-2,dp(28),Gravity.TOP|Gravity.CENTER_HORIZONTAL); hud.topMargin=dp(8);
+        root.addView(pill,hud); applyHudMode(play.hud());
+        panel=new FrameLayout(this); panel.setVisibility(View.GONE); panel.setBackgroundColor(0x67040811);
+        panel.setOnClickListener(v->handleMenuBack()); root.addView(panel);
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout menu=new LinearLayout(this); menu.setOrientation(LinearLayout.VERTICAL);
+        bg=new GradientDrawable(); bg.setColor(0xfa111820); bg.setCornerRadius(dp(16)); menu.setBackground(bg);
+        menu.setPadding(dp(12),dp(10),dp(12),dp(14)); scroll.addView(menu);
+        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(dp(274),-2,Gravity.CENTER_VERTICAL|Gravity.END);
+        pos.setMargins(0,dp(6),dp(18),dp(6)); panel.addView(scroll,pos);
+        panelItem(menu,"‹    Вернуться в игру",v->handleMenuBack()).setTextColor(0xff83ecc0);
+        panelItem(menu,"Отправить Esc",v->{handleMenuBack(); sendKey(KeyEvent.KEYCODE_ESCAPE,true);
+            mUiHandler.postDelayed(()->sendKey(KeyEvent.KEYCODE_ESCAPE,false),140);});
+        hudToggle=panelItem(menu,"",v->{
+            int cur=play.values[PlaySettings.HUD];
+            int next=cur==1?0:cur==0?3:cur==3?2:1; /* OFF -> MINI -> LUDASHI -> PRO -> OFF */
+            play.set(this,PlaySettings.HUD,next); applyHudMode(play.hud()); syncPanel();
+        });
+        padToggle=panelItem(menu,"",v->{input.mode=input.view.getVisibility()==View.VISIBLE?2:1; input.update(); if (mPerfHud!=null) mPerfHud.relayout(); syncPanel();});
+        audioToggle=panelItem(menu,"",v->{muted=!muted; applyVolume(); syncPanel();});
+        scaleToggle=panelItem(menu,"",v->{applyUpscaler(mUpscaleMode==0?2:0,mSharpness,mRenderPreset); syncPanel();});
+        lookToggle=panelItem(menu,"",v->{input.view.touch.mouse=!input.view.touch.mouse; syncPanel(); input.view.invalidate();});
+        keysToggle=panelItem(menu,"",v->{input.keyboard=!input.keyboard; input.update(); syncPanel();});
+        panelItem(menu,"Выход из игры",v->exitSavePgo()).setTextColor(0xffffa999);
+        syncPanel();
+    }
+    private void syncPanel() {
+        hudToggle.setText("HUD   ·   "+PlaySettings.LABELS[PlaySettings.HUD][play.values[PlaySettings.HUD]]);
+        padToggle.setText("Экранный геймпад   ·   "+(input.view.getVisibility()==View.VISIBLE?"Вкл":"Выкл"));
+        audioToggle.setText("Звук   ·   "+(muted?"Выкл":"Вкл"));
+        scaleToggle.setText("Апскейлер   ·   "+(mUpscaleMode==0?"Bilinear":"SGSR-HQ"));
+        lookToggle.setText("Правый стик   ·   "+(input.view.touch.mouse?"Мышь":"R-Stick"));
+        keysToggle.setText("Ввод   ·   "+(input.keyboard?"Клавиатура":"XInput"));
+    }
+    private void applyVolume() { LauncherBridge.nativePlaySettings(quick,muted?0:play.values[PlaySettings.VOLUME]); }
+    private void updatePill() {
+        if (!mSessionStarted) return;
+        int flags=LauncherBridge.nativePlayStatus(++reports%12==1);
+        if (pill!=null) pill.setVisibility(View.GONE);
+        if (mPerfHud!=null && (flags&1)!=0) {
+            mPerfHud.setEngineAndRenderTags(engineTagForHud(), "DXVK");
+        }
+    }
+    private final float[] mMetF = new float[LauncherBridge.MET_F_LEN_64];
+    private final int[] mMetI = new int[LauncherBridge.MET_I_LEN_64];
+    private final long[] mMetL = new long[LauncherBridge.MET_L_LEN];
     private SensorManager mSensorMgr;
     private Sensor mGyroSensor;
     private boolean mGyroRegistered = false;
@@ -67,8 +132,10 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
         @Override
         public void run() {
             if (!mResumed || mDestroyed) return;
-            pollFastHudAndLog();
-            mUiHandler.postDelayed(this, HUD_POLL_MS);
+            if (mHudMode == LauncherBridge.HUD_OFF) updateFastHud();
+            updatePill();
+            if (mAutoFinish || ((mPollCounter + 1) % LOG_EVERY_N_POLLS == 0)) pollTelemetry(false); else mPollCounter++;
+            mUiHandler.postDelayed(this, EXIT_POLL_MS);
         }
     };
 
@@ -82,6 +149,37 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
             getWindow().setAttributes(lp);
         }
         parseLaunchIntent(getIntent());
+        if (mEnableFastFp && Build.VERSION.SDK_INT >= 30) {
+            Display d = getDisplay();
+            if (d != null) {
+                Display.Mode current = d.getMode(), best = null;
+                for (Display.Mode m : d.getSupportedModes()) {
+                    if (m.getPhysicalWidth() == current.getPhysicalWidth() && m.getPhysicalHeight() == current.getPhysicalHeight()
+                            && m.getRefreshRate() >= 89 && m.getRefreshRate() < 121
+                            && (best == null || m.getRefreshRate() > best.getRefreshRate())) best = m;
+                }
+                gameHz = best == null ? 60 : Math.round(best.getRefreshRate());
+                if (best != null) {
+                    WindowManager.LayoutParams lp = getWindow().getAttributes();
+                    lp.preferredDisplayModeId = best.getModeId();
+                    getWindow().setAttributes(lp);
+                }
+            }
+        }
+        play=PlaySettings.load(this,mExePath); muted=play.values[PlaySettings.SOUND]!=0;
+        quick=getIntent().getBooleanExtra("aotx.play",false);
+        if (quick) {
+            if (mRenderPreset>=0 && mRenderPreset<PlaySettings.WIDTH.length) play.values[PlaySettings.SIZE]=mRenderPreset;
+            play.values[PlaySettings.JIT]=mEnableFastFp?0:1;
+            play.dcacheExec=mDcacheExec;
+            play.cpuEngine=mCpuEngine;
+            play.values[PlaySettings.HUD]=PlaySettings.hudIndexFromBridge(mHudMode);
+        }
+        boolean probe = new File(LauncherBridge.getPresetDir(this), "x87_probe.exe").getAbsolutePath().equals(mExePath);
+        input=new PlayInput(this,probe?1:quick?play.values[PlaySettings.PAD]:2,play.values[PlaySettings.LOOK]!=0);
+        if (quick && play.mouse()) {
+            input.keyboard=true; input.view.touch.mouse=true; input.mode=1;
+        }
         buildSurfaceUi();
         enterImmersiveMode();
         registerControlReceiver();
@@ -103,9 +201,19 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
     @Override
     protected void onResume() {
         super.onResume();
-        mResumed = true;
+        if (Build.VERSION.SDK_INT >= 31) {
+            GameManager manager = getSystemService(GameManager.class);
+            PowerManager power = getSystemService(PowerManager.class);
+            Log.i("AOTX_W7_2A", "GameMode=" + (manager != null ? manager.getGameMode() : -1)
+                    + " thermal=" + (power != null ? power.getCurrentThermalStatus() : -1));
+        }
+        if (mLaunchMode == LauncherBridge.LAUNCH_MODE_GAME) {
+            setGameStateSafe(!mSessionStarted, GameState.MODE_GAMEPLAY_UNINTERRUPTIBLE);
+        }
+        mResumed = true; input.resume();
         enterImmersiveMode();
         SESSION.execute(() -> { if (!mDestroyed) LauncherBridge.nativeOnResume(); });
+        if (mPerfHud != null) mPerfHud.setTickersActive(true);
         mUiHandler.removeCallbacks(mHudPoller);
         mUiHandler.post(mHudPoller);
         updateGyroRegistration();
@@ -114,10 +222,12 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
     @Override
     protected void onPause() {
         super.onPause();
-        mResumed = false;
+        mResumed = false; input.pause();
         releaseInputs();
         unregisterGyro();
+        if (mPerfHud != null) mPerfHud.setTickersActive(false);
         mUiHandler.removeCallbacks(mHudPoller);
+        setGameStateSafe(false, GameState.MODE_NONE);
         logCurrentTelemetry("pause");
         SESSION.execute(LauncherBridge::nativeOnPause);
     }
@@ -134,7 +244,7 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
     @Override
     protected void onDestroy() {
         mDestroyed = true;
-        mResumed = false;
+        mResumed = false; input.pause();
         stopCsvIfRecording();
         releaseInputs();
         mUiHandler.removeCallbacksAndMessages(null);
@@ -145,6 +255,7 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
             mBackCallback = null;
         }
         logCurrentTelemetry("destroy");
+        setGameStateSafe(false, GameState.MODE_NONE);
 
         synchronized (mSurfaceOpLock) {
             mSurfaceValid = false;
@@ -156,6 +267,7 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
         // A process-wide FIFO serializes teardown with a subsequent Activity without blocking the UI.
         SESSION.execute(() -> {
             LauncherBridge.nativeStopSession();
+            LauncherBridge.nativePlayStatus(true);
             Log.i(LauncherBridge.LOG_TAG, "session_stopped");
         });
         super.onDestroy();
@@ -192,6 +304,8 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
         mAspectMode = clampIdx(LauncherBridge.getIntExtra(i, LauncherBridge.EXTRA_ASPECT_MODE, LauncherBridge.ASPECT_FIT), 6);
         mTsoMode = clampIdx(LauncherBridge.getIntExtra(i, LauncherBridge.EXTRA_TSO_MODE, mEnableLrcpc2 ? LauncherBridge.TSO_LRCPC2 : LauncherBridge.TSO_OFF), 3);
         mPdataOpt = LauncherBridge.getBoolExtra(i, LauncherBridge.EXTRA_PDATA_OPT, true);
+        mDcacheExec = mEnableFastFp && LauncherBridge.getBoolExtra(i, LauncherBridge.EXTRA_DCACHE_EXEC, false);
+        mCpuEngine = PlaySettings.sanitizeCpuEngine(i.getStringExtra(LauncherBridge.EXTRA_CPU_ENGINE));
         mAudioSafe = LauncherBridge.getBoolExtra(i, LauncherBridge.EXTRA_AUDIO_SAFE, false);
         mAudioBufMult = LauncherBridge.getIntExtra(i, LauncherBridge.EXTRA_AUDIO_BUF_MULT, 1);
         mStickFloating = LauncherBridge.getBoolExtra(i, LauncherBridge.EXTRA_STICK_FLOATING, false);
@@ -200,9 +314,9 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
         mSensY = Math.max(0.2f, Math.min(3.0f, LauncherBridge.getFloatExtra(i, LauncherBridge.EXTRA_SENS_Y, 1f)));
         mDeadzone = Math.max(0.05f, Math.min(0.6f, LauncherBridge.getFloatExtra(i, LauncherBridge.EXTRA_DEADZONE, 0.25f)));
         mHudMode = i.hasExtra(LauncherBridge.EXTRA_HUD_MODE)
-                ? clampIdx(LauncherBridge.getIntExtra(i, LauncherBridge.EXTRA_HUD_MODE, LauncherBridge.HUD_PILL), 5)
-                : (mShowHud ? LauncherBridge.HUD_DETAILED : LauncherBridge.HUD_OFF);
-        mHudAlpha = Math.max(0, Math.min(85, LauncherBridge.getIntExtra(i, LauncherBridge.EXTRA_HUD_ALPHA, 65)));
+                ? PlaySettings.migrateHudMode(LauncherBridge.getIntExtra(i, LauncherBridge.EXTRA_HUD_MODE, LauncherBridge.HUD_STRIP))
+                : (mShowHud ? LauncherBridge.HUD_STRIP : LauncherBridge.HUD_OFF);
+        mHudAlpha = Math.max(0, Math.min(85, LauncherBridge.getIntExtra(i, LauncherBridge.EXTRA_HUD_ALPHA, 72)));
     }
 
     private void buildSurfaceUi() {
@@ -216,16 +330,33 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
         mTouchOverlay.setPreset(mInputPreset, mMouseMode); mTouchOverlay.setFloatingStick(mStickFloating); mTouchOverlay.setHapticsEnabled(mHaptics);
         if (!mProfileName.isEmpty()) mTouchOverlay.loadCustomProfile(LauncherBridge.getProfilesDir(this), mProfileName);
         mTouchOverlay.setListener(makeTouchListener());
-        mTouchOverlay.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateGestureExclusions());
+        mTouchOverlay.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { updateGestureExclusions(); if (mPerfHud != null) mPerfHud.relayout(); });
         root.addView(mTouchOverlay, full);
         // Let normal hit testing give the drawer, menu and HUD first refusal.
         mTouchOverlay.setOnTouchListener(this::handleMouse);
         mTouchOverlay.setOnGenericMotionListener(this::handleMouse);
         mTouchOverlay.setOnHoverListener(this::handleMouse);
 
+        if (quick) {
+            setTouchVisible(false);
+            root.addView(input.view,full);
+            input.view.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (mPerfHud != null) mPerfHud.relayout(); });
+            input.view.setOnTouchListener(this::handleMouse);
+            input.view.setOnGenericMotionListener(this::handleMouse);
+            input.view.setOnHoverListener(this::handleMouse);
+        }
+
         mPerfHud = new PerfHudView(this);
-        mPerfHud.setGameLabel(mGameName); mPerfHud.setHudMode(mHudMode); mPerfHud.setBgOpacityPercent(mHudAlpha); mPerfHud.setHapticsEnabled(mHaptics);
+        mPerfHud.setGameLabel(mGameName);
+        mPerfHud.setEngineAndRenderTags(engineTagForHud(), "DXVK");
+        mPerfHud.setAnchor(play != null ? play.hudAnchor : HudLayoutSolver.ANCHOR_TOP_CENTER);
+        mPerfHud.setObstacleProvider(this::fillHudObstacles);
+        mPerfHud.setFastPollCallback(this::updateFastHud);
+        mPerfHud.setHudMode(mHudMode);
+        mPerfHud.setBgOpacityPercent(mHudAlpha);
+        mPerfHud.setHapticsEnabled(mHaptics);
         mPerfHud.setModeChangeListener(mode -> { mHudMode = mode; mShowHud = mode != LauncherBridge.HUD_OFF; syncDrawer(); });
+        mPerfHud.setAnchorChangeListener(anchor -> { if (play != null) play.setHudAnchor(this, anchor); syncDrawer(); });
         root.addView(mPerfHud, full);
 
         mMenuBtn = makeOverlayBtn("☰", 0x99161A20); mMenuBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
@@ -244,7 +375,7 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
         });
 
         mDrawer = new InGameDrawerView(this); mDrawer.setListener(makeDrawerListener()); syncDrawer();
-        root.addView(mDrawer, full); setContentView(root);
+        root.addView(mDrawer, full); if (quick) buildPanel(root); setContentView(root);
     }
 
     @Override
@@ -273,7 +404,11 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
             LauncherBridge.nativeSetAudioConfig(mAudioSafe, mAudioBufMult);
             synchronized (mSurfaceOpLock) {
                 if (!mSurfaceValid || mDestroyed || surface == null || !surface.isValid()) return;
-                int surfRc = LauncherBridge.nativeSetSurface(surface, w, h);
+                int surfRc = LauncherBridge.nativeSetSurface(surface, w, h, gameHz);
+                if (gameHz > 60 && Build.VERSION.SDK_INT >= 30 && surface.isValid()) {
+                    try { surface.setFrameRate(gameHz, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT); }
+                    catch (IllegalArgumentException | IllegalStateException ex) { Log.w(LauncherBridge.LOG_TAG, "Surface rate", ex); }
+                }
                 if (surfRc == 0) mNativeSurfaceAttached = true;
                 else { failStart("surface rc=" + surfRc, surfRc); return; }
             }
@@ -289,18 +424,32 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
                     }
                     if (!mCwd.isEmpty()) cwd = LauncherBridge.validateCanonicalGameDir(this, mCwd);
                 } catch (java.io.IOException e) { failStart(e.toString(), -1); return; }
-                int reqW = renderPresetW(mRenderPreset), reqH = renderPresetH(mRenderPreset);
+                applyVolume();
+                int reqW = quick?play.width():renderPresetW(mRenderPreset), reqH = quick?play.height():renderPresetH(mRenderPreset);
                 LauncherBridge.nativeSetInputPreset(mInputPreset, mMouseMode, mSensX, mSensY, mDeadzone, false);
+                boolean effectiveDcache = mEnableFastFp && mDcacheExec;
+                try { LauncherBridge.nativeSetDcacheExec(effectiveDcache); }
+                catch (UnsatisfiedLinkError ignored) {}
+                try { LauncherBridge.nativeSetCpuEngine(mCpuEngine); }
+                catch (UnsatisfiedLinkError ignored) {}
                 mSessionStartMs = SystemClock.elapsedRealtime();
                 Log.i(LauncherBridge.LOG_TAG, String.format(Locale.US,
                         "{\"event\":\"start_session\",\"launch_mode\":%d,\"exe\":\"%s\",\"aot\":\"%s\",\"pgo\":%b,"
-                                + "\"tso\":%d,\"fast_fp\":%b,\"pdata_opt\":%b,\"pin_topology\":%b,\"adpf\":%b,\"req_w\":%d,\"req_h\":%d,\"aspect\":%d,\"fps_limit\":%d}",
-                        mLaunchMode, escJson(exe), escJson(aot), mEnablePgo, mTsoMode, mEnableFastFp, mPdataOpt,
+                                + "\"tso\":%d,\"fast_fp\":%b,\"dcache_exec\":%b,\"cpu_engine\":\"%s\",\"pdata_opt\":%b,\"pin_topology\":%b,\"adpf\":%b,\"req_w\":%d,\"req_h\":%d,\"aspect\":%d,\"fps_limit\":%d}",
+                        mLaunchMode, escJson(exe), escJson(aot), mEnablePgo, mTsoMode, mEnableFastFp, effectiveDcache, escJson(mCpuEngine), mPdataOpt,
                         mEnablePinTopology, mEnableAdpf, reqW, reqH, mAspectMode, mFpsLimit));
                 int rc = LauncherBridge.nativeStartSessionEx(mLaunchMode, exe, aot, cwd, mArgs, mEnvKv,
                         mEnablePgo, mTsoMode, mEnableFastFp, mPdataOpt, mEnablePinTopology, mEnableAdpf,
                         reqW, reqH, mFpsLimit, mAspectMode, mAudioSafe, mAudioBufMult);
                 mSessionStarted = rc == 0;
+                if (mSessionStarted) mUiHandler.post(() -> {
+                    if (!mDestroyed && mResumed) {
+                        input.update();
+                        if (mLaunchMode == LauncherBridge.LAUNCH_MODE_GAME) {
+                            setGameStateSafe(false, GameState.MODE_GAMEPLAY_UNINTERRUPTIBLE);
+                        }
+                    }
+                });
                 if (!mSessionStarted) failStart("start rc=" + rc, rc);
             }
         });
@@ -338,6 +487,7 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
     }
 
     private void releaseInputs() {
+        input.release();
         mAimHeld = false;
         if (mTouchOverlay != null) mTouchOverlay.releaseAll();
         if (mMouse.buttons != 0) LauncherBridge.nativeSendMouseEvent(LauncherBridge.MOUSE_TRACKPAD, 0, 0, 0, 0, true);
@@ -352,10 +502,16 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
         runOnUiThread(() -> { if (!mDestroyed) { publishCrashResult(rc != 0 ? rc : -1, true); finish(); } });
     }
     private void publishCrashResult(int exitCode, boolean earlyCrash) {
-        String tail = ""; try { String t = LauncherBridge.nativeGetLastStderrTail(25); if (t != null) tail = t; } catch (Throwable ignored) {}
+        String tail = ""; try { String t = LauncherBridge.nativeGetLastStderrTail(32); if (t != null) tail = t; } catch (Throwable ignored) {}
+        if (exitCode != 0) {
+            String summary = LauncherBridge.radar(this, mExePath, exitCode, tail);
+            Log.i(LauncherBridge.LOG_TAG, "Radar: " + summary);
+            tail = summary + "\n\n" + tail;
+        }
         Intent res = new Intent().putExtra(LauncherBridge.RESULT_EXIT_CODE, exitCode)
                 .putExtra(LauncherBridge.RESULT_GAME_NAME, mGameName).putExtra(LauncherBridge.RESULT_EARLY_CRASH, earlyCrash)
-                .putExtra(LauncherBridge.RESULT_LOG_TAIL, tail);
+                .putExtra(LauncherBridge.RESULT_LOG_TAIL, tail)
+                .putExtra(LauncherBridge.EXTRA_EXE_PATH, quick ? mExePath : "");
         setResult(RESULT_OK, res);
     }
 
@@ -390,9 +546,9 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
                     triggerTestResize(LauncherBridge.getIntExtra(intent, "width", 0),
                             LauncherBridge.getIntExtra(intent, "height", 0));
                 } else if ("telemetry".equalsIgnoreCase(cmd)) pollTelemetry(true);
-                else if ("hud".equalsIgnoreCase(cmd)) applyHudMode(mHudMode == LauncherBridge.HUD_OFF ? LauncherBridge.HUD_DETAILED : LauncherBridge.HUD_OFF);
+                else if ("hud".equalsIgnoreCase(cmd)) applyHudMode(mHudMode == LauncherBridge.HUD_OFF ? LauncherBridge.HUD_STRIP : LauncherBridge.HUD_OFF);
                 else if ("hud_off".equalsIgnoreCase(cmd)) applyHudMode(LauncherBridge.HUD_OFF);
-                else if ("hud_on".equalsIgnoreCase(cmd)) applyHudMode(mHudMode == LauncherBridge.HUD_OFF ? LauncherBridge.HUD_DETAILED : mHudMode);
+                else if ("hud_on".equalsIgnoreCase(cmd)) applyHudMode(mHudMode == LauncherBridge.HUD_OFF ? LauncherBridge.HUD_STRIP : mHudMode);
                 else if ("hud_mode".equalsIgnoreCase(cmd)) {
                     applyHudMode(LauncherBridge.getIntExtra(intent, "mode", mHudMode));
                     if (intent.hasExtra("alpha")) applyHudAlpha(LauncherBridge.getIntExtra(intent, "alpha", mHudAlpha));
@@ -470,7 +626,36 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
                 mTestResized, lp.width, lp.height));
     }
 
-    private void applyHudMode(int mode) { mHudMode = clampIdx(mode, 5); mShowHud = mHudMode != LauncherBridge.HUD_OFF; if (mPerfHud != null) mPerfHud.setHudMode(mHudMode); syncDrawer(); }
+    private void applyHudMode(int mode) {
+        mHudMode = PlaySettings.migrateHudMode(mode);
+        mShowHud = mHudMode != LauncherBridge.HUD_OFF;
+        if (pill != null) pill.setVisibility(View.GONE);
+        if (mPerfHud != null) mPerfHud.setHudMode(mHudMode);
+        syncDrawer();
+    }
+    private int fillHudObstacles(float[] outLtrb, int offset) {
+        int n = 0;
+        if (quick && input != null && input.view != null) {
+            n += input.view.exportControlRects(outLtrb, offset + n);
+        } else if (mTouchOverlay != null) {
+            n += mTouchOverlay.exportControlRects(outLtrb, offset + n);
+        }
+        if (mMenuBtn != null && mMenuBtn.getVisibility() == View.VISIBLE && mMenuBtn.getWidth() > 0 && (offset + n + 1) * 4 <= outLtrb.length) {
+            int k = (offset + n) * 4;
+            outLtrb[k] = mMenuBtn.getLeft(); outLtrb[k + 1] = mMenuBtn.getTop();
+            outLtrb[k + 2] = mMenuBtn.getRight(); outLtrb[k + 3] = mMenuBtn.getBottom();
+            n++;
+        }
+        return n;
+    }
+    private String engineTagForHud() {
+        String eng = !PlaySettings.DEFAULT_CPU_ENGINE.equals(mCpuEngine)
+                ? mCpuEngine
+                : (play != null ? play.effectiveCpuEngine() : PlaySettings.DEFAULT_CPU_ENGINE);
+        if (eng.contains("fex")) return "FEX";
+        if (eng.contains("box64")) return "BOX";
+        return mEnableFastFp ? "JIT·FAST" : "JIT·STR";
+    }
     private void applyHudAlpha(int pct) { mHudAlpha = Math.max(0, Math.min(85, pct)); if (mPerfHud != null) mPerfHud.setBgOpacityPercent(mHudAlpha); syncDrawer(); }
     private void applyAspectMode(int mode) {
         mAspectMode = clampIdx(mode, 6); syncDrawer(); final int fm = mAspectMode;
@@ -497,15 +682,17 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
     private void exitSavePgo() { mUserStopped = true; stopCsvIfRecording(); releaseInputs(); finish(); }
     private void handleMenuBack() {
         releaseInputs();
+        if (panel!=null) { syncPanel(); panel.setVisibility(panel.isShown()?View.GONE:View.VISIBLE); return; }
         if (mTouchOverlay != null && mTouchOverlay.isEditMode()) mTouchOverlay.setEditMode(false);
         else if (mDrawer != null) mDrawer.toggle();
     }
     private boolean launcherOwnsInput() {
-        return (mDrawer != null && mDrawer.isOpen()) || (mTouchOverlay != null && mTouchOverlay.isEditMode());
+        return (panel!=null && panel.isShown()) || (mDrawer != null && mDrawer.isOpen()) || (mTouchOverlay != null && mTouchOverlay.isEditMode());
     }
     private void updateGestureExclusions() { if (Build.VERSION.SDK_INT >= 29 && mTouchOverlay != null) mTouchOverlay.setSystemGestureExclusionRects(mTouchOverlay.getSideStickExclusionRects()); }
     private void syncDrawer() {
-        if (mDrawer != null) mDrawer.syncState(mInputPreset, mMouseMode, mStickFloating, mTouchVisible, mSensX, mSensY, mGyroMode, mUpscaleMode, mSharpness, mAspectMode, mHudMode, mHudAlpha, mPerfHud != null && mPerfHud.isCsvRecording());
+        int ha = play != null ? play.hudAnchor : HudLayoutSolver.ANCHOR_TOP_CENTER;
+        if (mDrawer != null) mDrawer.syncState(mInputPreset, mMouseMode, mStickFloating, mTouchVisible, mSensX, mSensY, mGyroMode, mUpscaleMode, mSharpness, mAspectMode, mHudMode, ha, mHudAlpha, mPerfHud != null && mPerfHud.isCsvRecording());
     }
 
     private void pollTelemetry(boolean forceLog) {
@@ -518,20 +705,21 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
         try {
             JSONObject o = new JSONObject(line);
             boolean running = o.optBoolean("running", false);
-            boolean justCompleted = mWasRunning && !running;
-            mWasRunning = running;
+            // A loader failure can finish before the first HUD poll.
+            boolean justCompleted = mSessionStarted && !mExitHandled && !running;
+            if (justCompleted) mExitHandled = true;
             if (forceLog || justCompleted || (mPollCounter % LOG_EVERY_N_POLLS == 0)) Log.i(LauncherBridge.LOG_TAG, line);
-            if (justCompleted) handleProcessExit(o.optInt("exit_code", 0), (int) o.optLong("frames_presented", 0L));
+            if (justCompleted) handleProcessExit(o.optInt("exit_code", 0), o.optLong("frames_presented", 0L));
         } catch (Exception e) { if (forceLog) Log.i(LauncherBridge.LOG_TAG, line); }
     }
 
-    private void handleProcessExit(int exitCode, int frames) {
+    private void handleProcessExit(int exitCode, long frames) {
         if (!mUserStopped) {
-            boolean early = (SystemClock.elapsedRealtime() - mSessionStartMs < 5000L && frames <= 1) || exitCode != 0;
+            boolean early = SystemClock.elapsedRealtime() - mSessionStartMs < 5000L && frames <= 1;
             if (early || exitCode != 0) publishCrashResult(exitCode, early);
-            if (early && exitCode != 0) { finish(); return; }
+            if (exitCode != 0) { finish(); return; }
         }
-        if (mAutoFinish) finish();
+        if (mAutoFinish || quick) finish();
     }
 
     private void logCurrentTelemetry(String reason) {
@@ -541,6 +729,19 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
                     ? raw.replace('\n', ' ').replace('\r', ' ').trim()
                     : ("{\"event\":\"" + reason + "\",\"telemetry\":null}"));
         } catch (Throwable t) { Log.w(LauncherBridge.LOG_TAG, "Telemetry log failed on " + reason, t); }
+    }
+
+    private void setGameStateSafe(boolean isLoading, int mode) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            try {
+                GameManager manager = getSystemService(GameManager.class);
+                if (manager != null) {
+                    manager.setGameState(new GameState(isLoading, mode));
+                }
+            } catch (Throwable t) {
+                Log.w(LauncherBridge.LOG_TAG, "setGameState(" + isLoading + "," + mode + ") failed", t);
+            }
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -616,6 +817,7 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
             @Override public void onSharpnessChanged(float sh) { applyUpscaler(mUpscaleMode, sh, mRenderPreset); }
             @Override public void onAspectModeSelected(int am) { applyAspectMode(am); }
             @Override public void onHudModeSelected(int hm) { applyHudMode(hm); }
+            @Override public void onHudAnchorSelected(int anchor) { if (play != null) play.setHudAnchor(GameSurfaceActivity.this, anchor); if (mPerfHud != null) mPerfHud.setAnchor(anchor); syncDrawer(); }
             @Override public void onHudAlphaChanged(int ap) { applyHudAlpha(ap); }
             @Override public void onToggleCsv() { if (mPerfHud != null && mPerfHud.isCsvRecording()) stopCsvAction(); else startCsvAction(); }
             @Override public void onExitSavePgo() { exitSavePgo(); }
@@ -642,7 +844,7 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
 
     private void setTouchVisible(boolean vis) {
         mTouchVisible = vis;
-        if (mTouchOverlay != null) { mTouchOverlay.setControlsVisible(vis); updateGestureExclusions(); }
+        if (mTouchOverlay != null) { mTouchOverlay.setControlsVisible(vis); updateGestureExclusions(); if (mPerfHud != null) mPerfHud.relayout(); }
         syncDrawer();
     }
     private void updateGyroRegistration() {
@@ -701,18 +903,7 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
         int src = ev.getSource();
         if (((src & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK || (src & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD)
                 && ev.getAction() == MotionEvent.ACTION_MOVE) {
-            mPhysLx = normAxis(ev.getAxisValue(MotionEvent.AXIS_X)); mPhysLy = normAxis(-ev.getAxisValue(MotionEvent.AXIS_Y));
-            float rx = ev.getAxisValue(MotionEvent.AXIS_Z), ry = ev.getAxisValue(MotionEvent.AXIS_RZ);
-            mPhysRx = normAxis(rx != 0f ? rx : ev.getAxisValue(MotionEvent.AXIS_RX));
-            mPhysRy = normAxis(-(ry != 0f ? ry : ev.getAxisValue(MotionEvent.AXIS_RY)));
-            mPhysLt = normTrig(Math.max(ev.getAxisValue(MotionEvent.AXIS_LTRIGGER), ev.getAxisValue(MotionEvent.AXIS_BRAKE)));
-            mPhysRt = normTrig(Math.max(ev.getAxisValue(MotionEvent.AXIS_RTRIGGER), ev.getAxisValue(MotionEvent.AXIS_GAS)));
-            float hx = ev.getAxisValue(MotionEvent.AXIS_HAT_X), hy = ev.getAxisValue(MotionEvent.AXIS_HAT_Y);
-            mPhysBtns &= ~0x000F;
-            if (hx < -0.5f) mPhysBtns |= LauncherBridge.XINPUT_DPAD_LEFT; else if (hx > 0.5f) mPhysBtns |= LauncherBridge.XINPUT_DPAD_RIGHT;
-            if (hy < -0.5f) mPhysBtns |= LauncherBridge.XINPUT_DPAD_UP; else if (hy > 0.5f) mPhysBtns |= LauncherBridge.XINPUT_DPAD_DOWN;
-            sendPhysicalGamepad(mapGamepadSlot(ev.getDeviceId()));
-            return true;
+            if (!launcherOwnsInput()) return input.motion(ev,mDeadzone);
         }
         return super.dispatchGenericMotionEvent(ev);
     }
@@ -720,6 +911,8 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
     @Override
     public boolean dispatchKeyEvent(KeyEvent ev) {
         int src = ev.getSource(), kc = ev.getKeyCode();
+        if (kc==KeyEvent.KEYCODE_VOLUME_UP || kc==KeyEvent.KEYCODE_VOLUME_DOWN || kc==KeyEvent.KEYCODE_VOLUME_MUTE)
+            return super.dispatchKeyEvent(ev);
         if (kc == KeyEvent.KEYCODE_BACK || kc == KeyEvent.KEYCODE_BUTTON_MODE) {
             if (ev.getAction() == KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) handleMenuBack();
             return true;
@@ -728,13 +921,7 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
                 || (src & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
                 || (ev.isFromSource(InputDevice.SOURCE_DPAD) && !ev.isFromSource(InputDevice.SOURCE_KEYBOARD));
         if (isPad && (ev.getAction() == KeyEvent.ACTION_DOWN || ev.getAction() == KeyEvent.ACTION_UP)) {
-            boolean dn = ev.getAction() == KeyEvent.ACTION_DOWN;
-            int bit = mapKeyToXInput(kc);
-            if (bit != 0) { if (dn) mPhysBtns |= bit; else mPhysBtns &= ~bit; sendPhysicalGamepad(mapGamepadSlot(ev.getDeviceId())); return true; }
-            if (kc == KeyEvent.KEYCODE_BUTTON_L2 || kc == KeyEvent.KEYCODE_BUTTON_R2) {
-                if (kc == KeyEvent.KEYCODE_BUTTON_L2) mPhysLt = dn ? 255 : 0; else mPhysRt = dn ? 255 : 0;
-                sendPhysicalGamepad(mapGamepadSlot(ev.getDeviceId())); return true;
-            }
+            if (!launcherOwnsInput() && input.key(ev)) return true;
         }
         if (launcherOwnsInput()) return super.dispatchKeyEvent(ev);
         boolean down = ev.getAction() == KeyEvent.ACTION_DOWN;
@@ -752,40 +939,25 @@ public final class GameSurfaceActivity extends Activity implements SurfaceHolder
         LauncherBridge.nativeSendKeyEvent(LauncherBridge.androidVk(kc), LauncherBridge.androidScan(kc), down);
     }
 
-    private int mapGamepadSlot(int devId) {
-        for (int i = 0; i < 4; i++) if (mPadDevIds[i] == devId) return i;
-        for (int i = 0; i < 4; i++) if (mPadDevIds[i] < 0) { mPadDevIds[i] = devId; return i; }
-        return 0;
-    }
-    private void sendPhysicalGamepad(int slot) {
-        LauncherBridge.nativeSendGamepadState(slot, true, mPhysBtns, mPhysLt, mPhysRt, mPhysLx, mPhysLy, mPhysRx, mPhysRy, true);
-        if (!mPhysicalGamepadSeen) { mPhysicalGamepadSeen = true; setTouchVisible(false); }
-    }
-    private static final int[] KEY_XIN_MAP = {
-        KeyEvent.KEYCODE_BUTTON_A, LauncherBridge.XINPUT_A, KeyEvent.KEYCODE_BUTTON_B, LauncherBridge.XINPUT_B,
-        KeyEvent.KEYCODE_BUTTON_X, LauncherBridge.XINPUT_X, KeyEvent.KEYCODE_BUTTON_Y, LauncherBridge.XINPUT_Y,
-        KeyEvent.KEYCODE_BUTTON_L1, LauncherBridge.XINPUT_LB, KeyEvent.KEYCODE_BUTTON_R1, LauncherBridge.XINPUT_RB,
-        KeyEvent.KEYCODE_BUTTON_THUMBL, LauncherBridge.XINPUT_LTHUMB, KeyEvent.KEYCODE_BUTTON_THUMBR, LauncherBridge.XINPUT_RTHUMB,
-        KeyEvent.KEYCODE_BUTTON_START, LauncherBridge.XINPUT_START, KeyEvent.KEYCODE_BUTTON_SELECT, LauncherBridge.XINPUT_BACK,
-        KeyEvent.KEYCODE_DPAD_UP, LauncherBridge.XINPUT_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, LauncherBridge.XINPUT_DPAD_DOWN,
-        KeyEvent.KEYCODE_DPAD_LEFT, LauncherBridge.XINPUT_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, LauncherBridge.XINPUT_DPAD_RIGHT
-    };
-    private static int mapKeyToXInput(int kc) { for (int i = 0; i < KEY_XIN_MAP.length; i += 2) if (KEY_XIN_MAP[i] == kc) return KEY_XIN_MAP[i + 1]; return 0; }
-
-    private void pollFastHudAndLog() {
-        updateFastHud();
-        if (mAutoFinish || ((mPollCounter + 1) % LOG_EVERY_N_POLLS == 0)) pollTelemetry(false); else mPollCounter++;
-    }
     private void updateFastHud() {
         int rc;
-        try { rc = LauncherBridge.nativeGetMetricsSnapshot(mMetF, mMetI); } catch (Throwable ignored) { return; }
+        boolean has64 = true;
+        try { rc = LauncherBridge.nativeGetMetricsSnapshot64(mMetF, mMetI, mMetL); }
+        catch (UnsatisfiedLinkError e) {
+            has64 = false;
+            try { rc = LauncherBridge.nativeGetMetricsSnapshot(mMetF, mMetI); } catch (Throwable ignored) { return; }
+        }
+        catch (Throwable ignored) { return; }
         if (rc < 0) return;
-        if (mPerfHud != null) mPerfHud.updateFromSnapshot(mMetF, mMetI, SystemClock.elapsedRealtime());
+        if (mPerfHud != null) mPerfHud.updateFromSnapshot64(mMetF, mMetI, has64 ? mMetL : null, SystemClock.elapsedRealtime());
         boolean running = mMetI[LauncherBridge.MET_I_RUNNING] != 0;
-        if (running) mWasRunning = true;
-        else if (mSessionStarted && !mExitHandled && (mWasRunning || mMetI[LauncherBridge.MET_I_EXIT_CODE] != 0)) {
-            mWasRunning = false; mExitHandled = true; pollTelemetry(true);
-            handleProcessExit(mMetI[LauncherBridge.MET_I_EXIT_CODE], mMetI[LauncherBridge.MET_I_FRAMES]);
+        if (mSessionStarted && !mExitHandled && !running) {
+            pollTelemetry(true);
+            if (!mExitHandled) {
+                mExitHandled = true;
+                long frames = has64 ? mMetL[LauncherBridge.MET_L_FRAMES] : Integer.toUnsignedLong(mMetI[LauncherBridge.MET_I_FRAMES]);
+                handleProcessExit(mMetI[LauncherBridge.MET_I_EXIT_CODE], frames);
+            }
         }
     }
 

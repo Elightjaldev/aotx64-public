@@ -6,11 +6,16 @@ import java.util.Locale;
 
 /** Bounds-checked PE32/PE32+ RT_GROUP_ICON/RT_ICON extractor with OLED monogram fallback. */
 public final class PeIconExtractor {
-    private static final int RT_ICON = 3, RT_GROUP_ICON = 14, MAX_PE_BYTES = 32 * 1024 * 1024;
+    private static final int RT_ICON = 3, RT_GROUP_ICON = 14, MAX_RESOURCE_BYTES = 16 << 20;
     private static final int MAX_SECTIONS = 96, MAX_DIR_ENTRIES = 512, MAX_GRP_ENTRIES = 64, MAX_ICON_BYTES = 4 * 1024 * 1024;
     private PeIconExtractor() {}
 
     public static byte[] extractBestIconBytes(byte[] pe) {
+        try { return extract(pe, null); }
+        catch (IOException ignored) { return null; }
+    }
+
+    private static byte[] extract(byte[] pe, RandomAccessFile file) throws IOException {
         if (pe == null || pe.length < 64 || pe[0] != 'M' || pe[1] != 'Z') return null;
         long lfanew = u32(pe, 0x3C);
         if (lfanew < 0x40L || lfanew + 24L > pe.length) return null;
@@ -29,8 +34,23 @@ public final class PeIconExtractor {
         for (int i = 0; i < numSec; i++) {
             int o = secOff + i * 40; sVa[i] = u32(pe, o + 12); sRawSz[i] = u32(pe, o + 16); sRaw[i] = u32(pe, o + 20);
         }
-        int rsrcBase = rvaToOff(pe.length, rsrcRva, 16L, sVa, sRaw, sRawSz);
-        if (rsrcBase < 0) return null;
+        // Resolve once, then constrain all directory offsets and leaf RVAs to
+        // the declared resource span. Never read the game's code or overlay.
+        long length = file == null ? pe.length : file.length();
+        if (rsrcSize > MAX_RESOURCE_BYTES) return null;
+        int base = rvaToOff(length, rsrcRva, rsrcSize, sVa, sRaw, sRawSz);
+        if (base < 0) return null;
+        byte[] resources = new byte[(int) rsrcSize];
+        if (file != null) {
+            file.seek(base);
+            file.readFully(resources);
+        } else System.arraycopy(pe, base, resources, 0, resources.length);
+        return icon(resources, rsrcRva);
+    }
+
+    private static byte[] icon(byte[] pe, long rsrcRva) {
+        int rsrcBase = 0;
+        long[] sVa = {rsrcRva}, sRaw = {0}, sRawSz = {pe.length};
         int grpLang = walk3(pe, rsrcBase, RT_GROUP_ICON, 0, true);
         int[] grpLoc = grpLang >= 0 ? readDataEntry(pe, rsrcBase, grpLang, sVa, sRaw, sRawSz) : null;
         if (grpLoc == null || grpLoc[1] < 20) return null;
@@ -60,12 +80,11 @@ public final class PeIconExtractor {
 
     public static byte[] extractBestIconFromFile(File peFile) {
         if (peFile == null || !peFile.isFile()) return null;
-        long len = peFile.length();
-        if (len < 64L || len > MAX_PE_BYTES) return null;
-        byte[] buf = new byte[(int) len];
-        try (FileInputStream fis = new FileInputStream(peFile)) {
-            int off = 0, r; while (off < buf.length && (r = fis.read(buf, off, buf.length - off)) > 0) off += r;
-            return off >= 64 ? extractBestIconBytes(buf) : null;
+        try (RandomAccessFile file = new RandomAccessFile(peFile, "r")) {
+            // Includes DOS stub, optional header and section table, not .text.
+            byte[] header = new byte[(int)Math.min(65536L, file.length())];
+            file.readFully(header);
+            return extract(header, file);
         } catch (IOException ignored) { return null; }
     }
 
@@ -74,6 +93,11 @@ public final class PeIconExtractor {
         byte[] raw = extractBestIconFromFile(peFile);
         if (raw != null && raw.length > 0) {
             try {
+                BitmapFactory.Options info = new BitmapFactory.Options();
+                info.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(raw, 0, raw.length, info);
+                if (info.outWidth <= 0 || info.outHeight <= 0 || info.outWidth > 512 || info.outHeight > 512)
+                    return makeMonogram(fallbackTitle, sz);
                 Bitmap dec = BitmapFactory.decodeByteArray(raw, 0, raw.length);
                 if (dec != null) {
                     if (dec.getWidth() == sz && dec.getHeight() == sz) return dec;
@@ -143,10 +167,10 @@ public final class PeIconExtractor {
         return off >= 0 ? new int[]{ off, (int) sz } : null;
     }
 
-    private static int rvaToOff(int peLen, long rva, long sz, long[] sVa, long[] sRaw, long[] sRawSz) {
+    private static int rvaToOff(long peLen, long rva, long sz, long[] sVa, long[] sRaw, long[] sRawSz) {
         for (int i = 0; i < sVa.length; i++) if (rva >= sVa[i]) {
             long d = rva - sVa[i];
-            if (d + sz <= sRawSz[i] && sRaw[i] + d + sz <= peLen) return (int) (sRaw[i] + d);
+            if (sRaw[i] + d <= Integer.MAX_VALUE && d + sz <= sRawSz[i] && sRaw[i] + d + sz <= peLen) return (int) (sRaw[i] + d);
         }
         return -1;
     }

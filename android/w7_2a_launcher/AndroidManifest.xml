@@ -11,11 +11,14 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
 
     <application
+        android:appCategory="game"
         android:allowBackup="false"
         android:extractNativeLibs="true"
         android:hardwareAccelerated="true"
         android:label="aotx64 Launcher"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        <!-- The runtime owns the resolution and frame pacing in performance mode. -->
+        <meta-data android:name="com.android.app.gamemode.performance.enabled" android:value="true" />
 
         <activity
             android:name=".MainActivity"
