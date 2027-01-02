@@ -42,7 +42,7 @@ MAP
         "$native"/w4_1_interp.c "$native"/w4_2_vmem.c "$native"/w4_2_mt.c "$native"/w5_2_hodll64.c \
         -o "$out/libaotx_hodll64.so"
     clang "${opts[@]}" -shared -Wl,--gc-sections -Wl,--version-script="$work/unixlib.map" \
-        -Wl,-soname,aotx64ec.so "$native/w6_2_unixlib.c" "$native/w6_2_jit.c" "$native/w7_1_platform.c" -ldl -o "$out/aotx64ec.so"
+        -Wl,-soname,aotx64ec.so "$native/w6_2_unixlib.c" "$native/w6_2_jit.c" "$native/w7_1_platform.c" -ldl -lm -o "$out/aotx64ec.so"
     clang "${opts[@]}" "$native/w6_2_runner.c" "$native/w7_1_platform.c" -ldl -o "$out/w6_2_runner"
     export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 TSAN_OPTIONS=halt_on_error=1
     "$out/w6_2_runner" --host "$out/aotx64ec.so" "$out/libaotx_hodll64.so" "$probe_exe" "$probe_aot"
@@ -80,7 +80,7 @@ ldopts=(-Wl,-z,max-page-size=16384 -Wl,-z,noexecstack -Wl,-z,now -Wl,-z,defs -Wl
 "$cc" "${flags[@]}" -c "$native/w6_2_jit.c" -o "$arm/w6_2_jit.o"
 "$cc" "${flags[@]}" -c "$native/w6_2_unixlib.c" -o "$arm/w6_2_unixlib.o"
 "$cc" "${flags[@]}" "${ldopts[@]}" -shared -Wl,--version-script="$work/unixlib.map" \
-    -Wl,-soname,aotx64ec.so "$arm/w6_2_unixlib.o" "$arm/w6_2_jit.o" "$arm/w7_1_platform.o" -ldl -o "$arm/aotx64ec.so"
+    -Wl,-soname,aotx64ec.so "$arm/w6_2_unixlib.o" "$arm/w6_2_jit.o" "$arm/w7_1_platform.o" -ldl -lm -o "$arm/aotx64ec.so"
 
 "$cc" "${flags[@]}" -c "$native/w6_2_runner.c" -o "$arm/w6_2_runner.o"
 "$cc" "${flags[@]}" "${ldopts[@]}" -pie "$arm/w6_2_runner.o" "$arm/w7_1_platform.o" -ldl -o "$arm/w6_2_runner"

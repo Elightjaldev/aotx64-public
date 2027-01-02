@@ -2,12 +2,26 @@
  * ANativeWindow Live Presenter, AOTX_CACHE_KEY_V1 Cache Manager, and Telemetry.
  * DT_NEEDED <= {libc.so, libdl.so}, 0 x18/w18, 0 __emutls_get_address, 0 W+X. */
 #define _GNU_SOURCE
+#include "w10_va.h"
+#include "w10_prefix.h"
 #include "w7_2a_launcher_jni.h"
 #include "w5_maps.h"
-#include "w7_2b_audio.h"
+#include "w9_audio_aaudio.h"
+static _Atomic bool w9_selected, w9_ahb;
 #include "w7_2b_driver.h"
 #include "w7_2b_upscaler.h"
 #include "w8_2c_pixels.h"
+#include "w7_2a_ahb_sync.h"
+#ifdef __ANDROID__
+#include <android/hardware_buffer.h>
+int w72_present_ahb(aotx_w72b_upscaler_t *, AHardwareBuffer *, uint64_t, uint32_t, uint32_t, int *);
+static int (*recv_ahb)(int,AHardwareBuffer **);
+static void (*release_ahb)(AHardwareBuffer *);
+static void (*describe_ahb)(const AHardwareBuffer *,AHardwareBuffer_Desc *);
+static int (*id_ahb)(const AHardwareBuffer *,uint64_t *);
+#endif
+static _Atomic int game_hz;
+static int (*set_frame_rate)(void *,float,int8_t);
 #include "w7_2b_input.h"
 #include "w7_2b_metrics.h"
 
@@ -30,7 +44,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/eventfd.h>
 #include <sys/mman.h>
+#include <sys/prctl.h>
 #include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -86,10 +102,11 @@ static struct {
     bool enable_pin_topology, enable_adpf, presenter_pin_active, presenter_adpf_active;
     bool enable_pgo, enable_fast_fp, pdata_stack_opt, drive_d_mounted, last_maps_ok;
     bool probe_seen, probe_resize_buffers_ok, wine_telem_valid, wine_maps_scan_ok;
-    bool wine_adpf_active, wine_pin_enabled, cache_hit;
+    bool wine_adpf_active, wine_pin_enabled, cache_hit, active_game_fast, dcache_exec;
     int exit_code, listen_fd, shm_fd, wake_pipe[2], stdout_fd, stderr_fd;
     pid_t child_pid;
     int32_t surface_width, surface_height, render_width, render_height, launch_mode, tso_mode, fps_limit;
+    int32_t active_cpu_engine_kind, render_backend;
     uint32_t session_seq, surface_resize_count, frame_resize_count, pause_count, resume_count;
     uint32_t frame_width, frame_height, frame_ms_count, frame_ms_head, stderr_tail_head, stderr_tail_count;
     uint32_t last_frame_w, last_frame_h, last_frame_stride, probe_resize_count, probe_measured_frames;
@@ -97,6 +114,9 @@ static struct {
     uint64_t presenter_adpf_reports, frames_presented, last_frame_ts_ns, last_maps_ns;
     uint64_t wine_aot_hits, wine_stage1_steps, wine_stage1_fallbacks, wine_btcpu_sim_calls;
     uint64_t wine_jit_hits, wine_jit_blocks_compiled;
+    uint64_t wine_dcache_hits, wine_dcache_load_hits, wine_ec_exit_calls;
+    uint64_t ahb_staged_frames, ahb_frames;
+    float last_cpu_frame_ms;
     int wine_jit_has_prev_segv;
     uint64_t wine_adpf_reports, wine_pinned_threads;
     double probe_p50_ms, probe_p99_ms, probe_avg_ms, wine_maxrss_mb;
@@ -104,6 +124,8 @@ static struct {
     void *window;
     uint8_t *shm_ptr, *last_frame_rgba;
     size_t shm_size, last_frame_cap;
+    _Atomic bool have_frame;
+    bool staged_frame; /* frame bytes and dimensions protected by g_present_lock */
     pthread_t presenter_thread, monitor_thread;
     aotx_hwcap_info_t hwcap;
     aotx_cpu_topology_t topo;
@@ -112,7 +134,8 @@ static struct {
     char telemetry_path[W72A_PATH_MAX], stderr_log_path[W72A_PATH_MAX];
     char drive_d_path[W72A_PATH_MAX], ext_games_dir[W72A_PATH_MAX], stderr_tail[32][220];
     char surf_sock_name[96], selinux_ctx[192], cache_key[65], last_error[256], wine_user[64];
-} g_st = { .exit_code = -1, .listen_fd = -1, .shm_fd = -1, .wake_pipe = {-1, -1}, .stdout_fd = -1, .stderr_fd = -1 };
+    char cpu_engine[32];
+} g_st = { .exit_code = -1, .listen_fd = -1, .shm_fd = -1, .wake_pipe = {-1, -1}, .stdout_fd = -1, .stderr_fd = -1, .last_cpu_frame_ms = -1.0f };
 
 /* ---- Dynamic Android NDK Loader (zero extra DT_NEEDED) ---- */
 
@@ -124,6 +147,13 @@ static void anw_init_once(void) {
     void *libs[2] = { g_anw.lib_android, g_anw.lib_natwin };
     for (int i = 0; i < 2; ++i) {
         if (!libs[i]) continue;
+#ifdef __ANDROID__
+        if (!recv_ahb) *(void **)(&recv_ahb)=dlsym(libs[i],"AHardwareBuffer_recvHandleFromUnixSocket");
+        if (!release_ahb) *(void **)(&release_ahb)=dlsym(libs[i],"AHardwareBuffer_release");
+        if (!describe_ahb) *(void **)(&describe_ahb)=dlsym(libs[i],"AHardwareBuffer_describe");
+        if (!id_ahb) *(void **)(&id_ahb)=dlsym(libs[i],"AHardwareBuffer_getId");
+#endif
+        if (!set_frame_rate) *(void **)(&set_frame_rate)=dlsym(libs[i],"ANativeWindow_setFrameRate");
         if (!g_anw.acquire)         *(void **)(&g_anw.acquire)         = dlsym(libs[i], "ANativeWindow_acquire");
         if (!g_anw.release)         *(void **)(&g_anw.release)         = dlsym(libs[i], "ANativeWindow_release");
         if (!g_anw.get_width)       *(void **)(&g_anw.get_width)       = dlsym(libs[i], "ANativeWindow_getWidth");
@@ -156,6 +186,114 @@ __attribute__((destructor)) static void w72b_on_unload(void) {
     pthread_mutex_lock(&g_present_lock); if (g_w72b.upscaler) { aotx_w72b_upscaler_destroy(g_w72b.upscaler); g_w72b.upscaler = NULL; } pthread_mutex_unlock(&g_present_lock);
     aotx_w72b_metrics_destroy(&g_w72b.metrics);
 }
+#ifndef SYS_futex_waitv
+#if defined(__aarch64__) || defined(__x86_64__)
+#define SYS_futex_waitv 449
+#endif
+#endif
+
+static const char *w72a_probe_futex_waitv(bool *out_ok) {
+    *out_ok = false;
+#ifndef SYS_futex_waitv
+    return "unsupported";
+#else
+    /* Probe inside a short-lived child so strict seccomp (TRAP/KILL) cannot kill Wine. */
+    pid_t p = fork();
+    if (p < 0) return "fork_err";
+    if (p == 0) {
+        errno = 0;
+        long rc = syscall(SYS_futex_waitv, (void *)NULL, 0UL, 0U, (void *)NULL, 0);
+        if (rc == 0) _exit(1);
+        if (errno == EINVAL) _exit(0);
+        if (errno == ENOSYS) _exit(2);
+        if (errno == EPERM) _exit(3);
+        if (errno == EACCES) _exit(4);
+        _exit(5);
+    }
+    int status = 0;
+    pid_t wr;
+    do { wr = waitpid(p, &status, 0); } while (wr < 0 && errno == EINTR);
+    if (wr < 0) return "wait_err";
+    if (WIFSIGNALED(status)) {
+        return (WTERMSIG(status) == SIGSYS) ? "sigsys" : "killed";
+    }
+    if (!WIFEXITED(status)) return "unknown";
+    switch (WEXITSTATUS(status)) {
+        case 0: *out_ok = true; return "ok_einval";
+        case 1: return "unexpected_ok";
+        case 2: return "enosys";
+        case 3: return "eperm";
+        case 4: return "eacces";
+        default: return "other_err";
+    }
+#endif
+}
+
+static void w72a_apply_os_wine_boost(void) {
+    /* 1. Raise RLIMIT_NOFILE up to rlim_max (preserving rlim_cur if already >= rlim_max). */
+    unsigned long long cur_nofile = 0, max_nofile = 0;
+    struct rlimit rl;
+    if (prlimit(0, RLIMIT_NOFILE, NULL, &rl) == 0 || getrlimit(RLIMIT_NOFILE, &rl) == 0) {
+        if (rl.rlim_cur < rl.rlim_max) {
+            struct rlimit want = rl;
+            want.rlim_cur = rl.rlim_max;
+            if (prlimit(0, RLIMIT_NOFILE, &want, NULL) == 0) rl.rlim_cur = want.rlim_cur;
+        }
+        cur_nofile = (unsigned long long)rl.rlim_cur;
+        max_nofile = (unsigned long long)rl.rlim_max;
+    }
+    bool nofile_ok = (cur_nofile >= 4096ULL);
+
+    /* 2. Probe eventfd2(0, EFD_CLOEXEC | EFD_NONBLOCK); set WINEESYNC=1 if safe & unoverridden. */
+    bool efd_ok = false;
+#ifdef SYS_eventfd2
+    long efd = syscall(SYS_eventfd2, 0, EFD_CLOEXEC | EFD_NONBLOCK);
+    if (efd >= 0) { efd_ok = true; close((int)efd); }
+#endif
+    const char *esync_env = getenv("WINEESYNC");
+    const char *esync_state = "0";
+    if (esync_env && esync_env[0]) {
+        esync_state = (!strcmp(esync_env, "0")) ? "user_0" : "user_set";
+    } else if (efd_ok && nofile_ok) {
+        esync_state = (setenv("WINEESYNC", "1", 0) == 0) ? "1" : "err";
+    } else {
+        esync_state = efd_ok ? "low_nofile" : "no_efd";
+    }
+
+    /* 3. Safe runtime probe for futex_waitv (SYS_futex_waitv / 449); set WINEFSYNC=1 if safe. */
+    bool fsync_ok = false;
+    const char *fsync_probe = "skip";
+    const char *fsync_env = getenv("WINEFSYNC");
+    const char *fsync_state = "0";
+    if (fsync_env && fsync_env[0]) {
+        fsync_state = (!strcmp(fsync_env, "0")) ? "user_0" : "user_set";
+    } else {
+        fsync_probe = w72a_probe_futex_waitv(&fsync_ok);
+        if (fsync_ok) fsync_state = (setenv("WINEFSYNC", "1", 0) == 0) ? "1" : "err";
+    }
+
+    /* 4. Enable WINE_LARGE_ADDRESS_AWARE=1 if not explicitly overridden. */
+    const char *laa_env = getenv("WINE_LARGE_ADDRESS_AWARE");
+    const char *laa_state = "0";
+    if (laa_env && laa_env[0]) {
+        laa_state = (!strcmp(laa_env, "0")) ? "user_0" : "user_set";
+    } else {
+        laa_state = (setenv("WINE_LARGE_ADDRESS_AWARE", "1", 0) == 0) ? "1" : "err";
+    }
+
+    /* 5. Best-effort timer slack tuning (50 us); never fatal. */
+    errno = 0;
+    int ts_rc = prctl(PR_SET_TIMERSLACK, 50000UL, 0, 0, 0);
+    int ts_err = (ts_rc == 0) ? 0 : errno;
+    if (ts_rc == 0) {
+        dprintf(2, "W14_OS_BOOST rlimit_nofile=%llu/%llu esync=%s fsync=%s(%s) laa=%s timerslack=50000\n",
+                cur_nofile, max_nofile, esync_state, fsync_state, fsync_probe, laa_state);
+    } else {
+        dprintf(2, "W14_OS_BOOST rlimit_nofile=%llu/%llu esync=%s fsync=%s(%s) laa=%s timerslack=err:%d\n",
+                cur_nofile, max_nofile, esync_state, fsync_state, fsync_probe, laa_state, ts_err);
+    }
+}
+
 static void w72a_log(int prio, const char *fmt, ...) {
     anw_ensure_loaded();
     if (!g_anw.log_print) return;
@@ -385,7 +523,7 @@ static int mkdir_p(const char *path, mode_t mode) {
     return (mkdir(tmp, mode) == 0 || errno == EEXIST) ? 0 : -errno;
 }
 static int copy_file_atomic(const char *src, const char *dst, size_t max_bytes) {
-    int ifd = open(src, O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+    int ifd = open(src, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
     if (ifd < 0) return -errno;
     struct stat st;
     if (fstat(ifd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0 ||
@@ -550,6 +688,28 @@ int aotx_w72c_list_aot_cache_json(const char *cdir, char *out, size_t out_cap) {
     }
     closedir(d); out[pos++] = ']'; out[pos] = '\0'; return (int)pos;
 }
+/* Private profile tokens are consumed below, never exported as Wine variables.
+ * Do not turn this into a general WINEDLLOVERRIDES bypass. */
+static bool profile_dll_valid(const char *v) {
+    static const char *const names[] = { "d3dx9_36", "d3dx9_43", "d3dcompiler_43", "d3dcompiler_47",
+                                         "msvcp140", "vcruntime140", "xaudio2_7" };
+    if (!v || !*v || strlen(v) > 128) return false;
+    unsigned seen = 0;
+    while (true) {
+        size_t n = strcspn(v, "=;");
+        if (v[n] != '=') return false;
+        size_t i = 0;
+        while (i < sizeof(names)/sizeof(*names) && (strlen(names[i]) != n || memcmp(names[i], v, n))) ++i;
+        if (i == sizeof(names)/sizeof(*names) || (seen & (1u << i))) return false;
+        seen |= 1u << i;
+        v += n + 1;
+        if (!strncmp(v, "n,b", 3) || !strncmp(v, "b,n", 3)) v += 3;
+        else if (*v == 'b') ++v;
+        else return false;
+        if (!*v) return true;
+        if (*v++ != ';') return false;
+    }
+}
 int aotx_w72c_validate_env_line(const char *line, char *key_out, size_t kcap, char *val_out, size_t vcap) {
     if (!line || !*line) return -EINVAL;
     size_t len = strlen(line); while (len > 0u && line[len - 1u] == '\r') --len;
@@ -565,6 +725,13 @@ int aotx_w72c_validate_env_line(const char *line, char *key_out, size_t kcap, ch
     static const char *const k_eq[] = { "HODLL64","PATH","HOME","TMPDIR","TEMP","TMP","SHELL","IFS","ENV","BASH_ENV","GCONV_PATH","HOSTALIASES","LOCALDOMAIN","RES_OPTIONS" };
     for (size_t i = 0; i < sizeof(k_pfx)/sizeof(k_pfx[0]); ++i) if (!strncasecmp(key, k_pfx[i], strlen(k_pfx[i]))) return -EACCES;
     for (size_t i = 0; i < sizeof(k_eq)/sizeof(k_eq[0]); ++i) if (!strcasecmp(key, k_eq[i])) return -EACCES;
+    if (!strcmp(key, "W13_DLL") || !strcmp(key, "W13_GPU")) {
+        char token[129];
+        if (vlen >= sizeof(token)) return -EINVAL;
+        memcpy(token, eq + 1, vlen); token[vlen] = '\0';
+        if (!strcmp(key, "W13_DLL") ? !profile_dll_valid(token)
+                                    : strcmp(token, "4096") && strcmp(token, "8192")) return -EINVAL;
+    }
     if (key_out) { if (kcap <= klen) return -ENOBUFS; memcpy(key_out, key, klen + 1u); }
     if (val_out) { if (vcap <= vlen) return -ENOBUFS; memcpy(val_out, eq + 1, vlen); val_out[vlen] = '\0'; }
     return 0;
@@ -670,7 +837,7 @@ static int seed_wine_user_reg(const char *pf, const char *user) {
         if (fseek(rf, 0, SEEK_END) == 0) {
             long sz = ftell(rf);
             if (sz > 0 && sz <= (4L << 20) && fseek(rf, 0, SEEK_SET) == 0) {
-                existing = malloc((size_t)sz + 1u);
+                existing = w10_heap((size_t)sz + 1u);
                 if (existing) {
                     elen = fread(existing, 1, (size_t)sz, rf);
                     existing[elen] = '\0';
@@ -679,11 +846,12 @@ static int seed_wine_user_reg(const char *pf, const char *user) {
         }
         fclose(rf);
     }
+    bool has_wmi = existing && strcasestr(existing,"4590f811-1d3a-11d0-891f-00aa004b2e24");
     bool has_hdr  = existing && strstr(existing, "WINE REGISTRY Version 2") != NULL;
     bool has_ver  = existing && (strstr(existing, "[Software\\\\Wine]") != NULL);
     bool has_sf   = existing && (strstr(existing, "Explorer\\\\Shell Folders]") != NULL);
     bool has_usf  = existing && (strstr(existing, "Explorer\\\\User Shell Folders]") != NULL);
-    if (has_hdr && has_ver && has_sf && has_usf) { free(existing); return 0; }
+    if (has_hdr && has_ver && has_sf && has_usf && has_wmi) { free(existing); return 0; }
 
     int fd = open(tpath, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0600);
     if (fd < 0) { int e = errno; free(existing); return -e; }
@@ -699,6 +867,12 @@ static int seed_wine_user_reg(const char *pf, const char *user) {
     if (!has_ver) {
         fputs("\n[Software\\\\Wine] 1704067200\n\"Version\"=\"win10\"\n", wf);
     }
+    if (!has_ver) fputs("\n"
+        "[Software\\\\Wine\\\\Fonts\\\\Replacements]\n"
+        "\"Arial\"=\"Tahoma\"\n\"Segoe UI\"=\"Tahoma\"\n\"MS Shell Dlg\"=\"Tahoma\"\n\n", wf);
+    if (!has_wmi) fputs("\n"
+        "[Software\\\\Classes\\\\CLSID\\\\{4590F811-1D3A-11D0-891F-00AA004B2E24}\\\\InprocServer32]\n"
+        "@=\"wbemprox.dll\"\n\"ThreadingModel\"=\"Both\"\n\n", wf);
     if (!has_sf) {
         fprintf(wf,
             "\n[Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Explorer\\\\Shell Folders] 1704067200\n"
@@ -797,6 +971,59 @@ static int lushfoil_ini(int dir) {
     }
     close(fd);
     return rc;
+}
+
+/* Unity standalone PlayerPrefs: DJB2-XOR("UnityGraphicsQuality").
+ * Force just this value in the private TLD prefix. Never append a duplicate section,
+ * follow links, or replace a file changed while preparing the prefix. */
+static int tld_low_prefs(const char *prefix) {
+    static const char section[] = "[Software\\\\Hinterland\\\\TheLongDark]";
+    static const char quality[] = "\"UnityGraphicsQuality_h1669003810\"=dword:00000000\n";
+    int dir = open(prefix, O_DIRECTORY|O_CLOEXEC|O_RDONLY|O_NOFOLLOW);
+    if (dir < 0) return -errno;
+    int rc = -EINVAL, out = -1, fd = openat(dir,"user.reg",O_RDONLY|O_NOFOLLOW|O_CLOEXEC|O_NONBLOCK);
+    struct stat st, cur;
+    char *buf = NULL;
+    if (fd < 0 || fstat(fd,&st) || !S_ISREG(st.st_mode) || st.st_size < 24 || st.st_size > 4194304) goto done;
+    size_t n = st.st_size;
+    buf = w10_heap(n+1);
+    if (!buf || read(fd,buf,n)!=(ssize_t)n || memchr(buf,0,n)) goto done;
+    buf[n]=0;
+    if (strncmp(buf,"WINE REGISTRY Version 2\n",24)) goto done;
+    char *key = strcasestr(buf,section);
+    char *pos = key ? strchr(key,'\n') : buf+n;
+    if (!pos || (key && key[-1]!='\n')) goto done;
+    if (key) {
+        pos++;
+        if (*pos=='#') { pos=strchr(pos,'\n'); if (!pos) goto done; pos++; }
+    }
+    char *tail=pos;
+    int changed=1;
+    if (key) {
+        const size_t match=sizeof(quality)-10;
+        for (char *p=pos; *p && *p!='['; ) {
+            char *end=strchr(p,'\n');
+            if (!end) goto done;
+            if (!strncasecmp(p,quality,match)) {
+                if (end-p!=(ptrdiff_t)(match+8) || strspn(p+match,"0123456789abcdefABCDEF")!=8) goto done;
+                if (!memcmp(p+match,"00000000",8)) { rc=0; goto done; }
+                pos=p; tail=end+1; changed=2; break;
+            }
+            p=end+1;
+        }
+    }
+    out=openat(dir,".tld-low.tmp",O_EXCL|O_CREAT|O_WRONLY|O_NOFOLLOW|O_CLOEXEC,0600);
+    if (out<0) goto done;
+    size_t cut=pos-buf;
+    if (write(out,buf,cut)!=(ssize_t)cut || (!key && dprintf(out,"\n%s 1704067200\n",section)<0) ||
+        write(out,quality,sizeof(quality)-1)!=sizeof(quality)-1 || write(out,tail,buf+n-tail)!=buf+n-tail || fsync(out)) goto done;
+    if (fstatat(dir,"user.reg",&cur,AT_SYMLINK_NOFOLLOW) || st.st_ino!=cur.st_ino || st.st_size!=cur.st_size ||
+        st.st_mtim.tv_sec!=cur.st_mtim.tv_sec || st.st_mtim.tv_nsec!=cur.st_mtim.tv_nsec) goto done;
+    rc=renameat(dir,".tld-low.tmp",dir,"user.reg") ? -errno : changed;
+done:
+    if (out>=0) { close(out); if (rc<0) unlinkat(dir,".tld-low.tmp",0); }
+    if (fd>=0) close(fd);
+    free(buf); close(dir); return rc;
 }
 
 static int lushfoil_profile(const char *prefix) {
@@ -963,8 +1190,8 @@ static bool json_bool(const char *j, const char *k, bool *o) {
 }
 static bool json_u64(const char *j, const char *k, uint64_t *o) {
     const char *v; if (!json_find(j, k, &v) || !isdigit((unsigned char)*v)) return false;
-    char *ep = NULL; unsigned long long x = strtoull(v, &ep, 10);
-    if (!ep || ep == v) return false;
+    errno = 0; char *ep = NULL; unsigned long long x = strtoull(v, &ep, 10);
+    if (!ep || ep == v || errno == ERANGE) return false;
     *o = (uint64_t)x; return true;
 }
 static bool json_dbl(const char *j, const char *k, double *o) {
@@ -976,15 +1203,25 @@ static bool json_dbl(const char *j, const char *k, double *o) {
 static void refresh_wine_telemetry_locked(void) {
     if (!g_st.telemetry_path[0]) return;
     int fd = open(g_st.telemetry_path, O_RDONLY | O_CLOEXEC | O_NONBLOCK); if (fd < 0) return;
-    char buf[4096]; ssize_t n = read(fd, buf, sizeof(buf) - 1u); close(fd);
+    char buf[6144]; ssize_t n = read(fd, buf, sizeof(buf) - 1u); close(fd);
     if (n <= 0) return;
-    buf[n] = '\0'; uint64_t u = 0, ah = 0, sim = 0, awx = 0, twx = 0, jh = 0, jb = 0; bool b = false, mok = false;
-    bool has_ah = json_u64(buf, "aot_hits", &ah), has_sim = json_u64(buf, "btcpu_simulate_calls", &sim);
+    buf[n] = '\0';
+    uint64_t u = 0, ah = 0, s1 = 0, sim = 0, awx = 0, twx = 0, jh = 0, jb = 0;
+    uint64_t dh = 0, dlh = 0, ec_ex = 0;
+    bool b = false, mok = false;
+    bool has_ah = json_u64(buf, "aot_hits", &ah), has_s1 = json_u64(buf, "stage1_steps", &s1);
+    bool has_sim = json_u64(buf, "btcpu_simulate_calls", &sim);
     bool has_jh = json_u64(buf, "jit_hits", &jh), has_jb = json_u64(buf, "jit_blocks_compiled", &jb);
+    bool has_dh = json_u64(buf, "dcache_hits", &dh), has_dlh = json_u64(buf, "dcache_load_hits", &dlh);
+    bool has_ec = json_u64(buf, "ec_exit_calls", &ec_ex);
     bool has_mok = json_bool(buf, "maps_scan_ok", &mok);
     bool has_awx = json_u64(buf, "aotx_wx_count", &awx), has_twx = json_u64(buf, "total_wx_count", &twx);
     if (g_st.wine_telem_valid && ((g_st.wine_aot_hits > 0 && (!has_ah || ah < g_st.wine_aot_hits)) ||
+                                  (g_st.wine_stage1_steps > 0 && (!has_s1 || s1 < g_st.wine_stage1_steps)) ||
                                   (g_st.wine_jit_hits > 0 && (!has_jh || jh < g_st.wine_jit_hits)) ||
+                                  (g_st.wine_jit_blocks_compiled > 0 && (!has_jb || jb < g_st.wine_jit_blocks_compiled)) ||
+                                  (g_st.wine_dcache_hits > 0 && (!has_dh || dh < g_st.wine_dcache_hits)) ||
+                                  (g_st.wine_ec_exit_calls > 0 && (!has_ec || ec_ex < g_st.wine_ec_exit_calls)) ||
                                   (g_st.wine_btcpu_sim_calls > 0 && (!has_sim || sim < g_st.wine_btcpu_sim_calls)))) {
         if (has_mok && !mok) g_st.wine_maps_scan_ok = false;
         if (has_awx && (uint32_t)awx > g_st.wine_aotx_wx_count) g_st.wine_aotx_wx_count = (uint32_t)awx;
@@ -995,9 +1232,12 @@ static void refresh_wine_telemetry_locked(void) {
     if (json_u64(buf, "jit_has_prev_segv", &u)) g_st.wine_jit_has_prev_segv = (int)u;
     if (has_jh)                                       g_st.wine_jit_hits = jh;
     if (has_jb)                                       g_st.wine_jit_blocks_compiled = jb;
+    if (has_dh)                                       g_st.wine_dcache_hits = dh;
+    if (has_dlh)                                      g_st.wine_dcache_load_hits = dlh;
+    if (has_ec)                                       g_st.wine_ec_exit_calls = ec_ex;
     if (g_w72b.ready && (has_jh || has_jb))
         aotx_w72b_metrics_set_jit_stats(&g_w72b.metrics, g_st.wine_jit_hits, g_st.wine_jit_blocks_compiled);
-    if (json_u64(buf, "stage1_steps", &u))            g_st.wine_stage1_steps = u;
+    if (has_s1)                                       g_st.wine_stage1_steps = s1;
     if (json_u64(buf, "stage1_fallback_entries", &u)) g_st.wine_stage1_fallbacks = u;
     if (has_sim)                                      g_st.wine_btcpu_sim_calls = sim;
     if (has_mok)                                      g_st.wine_maps_scan_ok = mok;
@@ -1057,32 +1297,51 @@ static int blit_rgba_locked(void *win, const uint8_t *rgba, uint32_t w, uint32_t
     return g_anw.unlock_and_post(win) == 0 ? 0 : -EIO;
 }
 
-static int represent_last_frame_now(void) {
-    uint8_t *copy = NULL; uint32_t w = 0, h = 0, st = 0; int32_t rw = 0, rh = 0;
-    pthread_mutex_lock(&g_state_lock);
-    rw = g_st.render_width; rh = g_st.render_height;
-    if (!g_st.paused && g_st.last_frame_rgba && g_st.last_frame_w && g_st.last_frame_h) {
-        size_t bytes = (size_t)g_st.last_frame_stride * g_st.last_frame_h;
-        if ((copy = malloc(bytes))) {
-            memcpy(copy, g_st.last_frame_rgba, bytes);
-            w = g_st.last_frame_w; h = g_st.last_frame_h; st = g_st.last_frame_stride;
-        }
+extern const uint8_t *w72b_last_upload(aotx_w72b_upscaler_t *, uint32_t, uint32_t);
+
+static void save_frame_locked(const uint8_t *src) {
+    size_t bytes = (size_t)g_st.last_frame_stride * g_st.last_frame_h;
+    if (src && bytes > g_st.last_frame_cap) {
+        uint8_t *nb = w10_buffer("fallback.rgba",bytes);
+        if (nb) { w10_release(g_st.last_frame_rgba,g_st.last_frame_cap); g_st.last_frame_rgba = nb; g_st.last_frame_cap = bytes; }
     }
+    bool valid = src && bytes <= g_st.last_frame_cap;
+    if (valid) memcpy(g_st.last_frame_rgba, src, bytes);
+    g_st.staged_frame = false;
+    g_st.have_frame = valid;
+}
+
+/* A Vulkan upload is already an owned copy. Snapshot only for replay or
+ * before detaching its window. Never hold an IPC pointer after ACK. */
+static void snapshot_locked(void) {
+    if (g_st.staged_frame)
+        save_frame_locked(w72b_last_upload(g_w72b.upscaler, g_st.last_frame_w, g_st.last_frame_h));
+}
+
+static int represent_last_frame_now(void) {
+    pthread_mutex_lock(&g_state_lock);
+    int32_t rw = g_st.render_width, rh = g_st.render_height;
+    bool paused = g_st.paused;
     g_st.needs_represent = false;
     pthread_mutex_unlock(&g_state_lock);
-    if (!copy) return 0;
+    if (paused || !g_st.have_frame) return 0;
     int rc = -ENOENT;
     pthread_mutex_lock(&g_present_lock);
-    if (g_st.window) rc = blit_rgba_locked(g_st.window, copy, w, h, st, rw, rh, NULL);
+    snapshot_locked();
+    if (g_st.window && g_st.have_frame)
+        rc = blit_rgba_locked(g_st.window, g_st.last_frame_rgba, g_st.last_frame_w, g_st.last_frame_h,
+                              g_st.last_frame_stride, rw, rh, NULL);
     pthread_mutex_unlock(&g_present_lock);
-    free(copy);
     if (rc == 0) { pthread_mutex_lock(&g_state_lock); g_st.frames_presented++; pthread_mutex_unlock(&g_state_lock); }
     return rc;
 }
 
 static int submit_rgba(const uint8_t *rgba, uint32_t w, uint32_t h, uint32_t stride,
-                       uint64_t ts_ns, struct w82c_upload *probe) {
-    if (!rgba || !w || !h || w > AOTX_SURF_MAX_W || h > AOTX_SURF_MAX_H || stride < w * 4u) return -EINVAL;
+                       uint64_t ts_ns, struct w82c_upload *probe, void *ahb, uint64_t id, int *fd) {
+#ifndef __ANDROID__
+    (void)id; (void)fd;
+#endif
+    if ((!rgba && !ahb) || !w || !h || w > AOTX_SURF_MAX_W || h > AOTX_SURF_MAX_H || stride < w * 4u) return -EINVAL;
     size_t fbytes = (size_t)stride * h;
     if (fbytes > (size_t)AOTX_SURF_SLOT_BYTES) return -EINVAL;
     if (!ts_ns) ts_ns = now_mono_ns();
@@ -1101,28 +1360,35 @@ static int submit_rgba(const uint8_t *rgba, uint32_t w, uint32_t h, uint32_t str
         }
     }
     g_st.last_frame_ts_ns = ts_ns;
-    if (fbytes > g_st.last_frame_cap) {
-        uint8_t *nb = realloc(g_st.last_frame_rgba, fbytes);
-        if (nb) { g_st.last_frame_rgba = nb; g_st.last_frame_cap = fbytes; }
-    }
-    if (g_st.last_frame_rgba && fbytes <= g_st.last_frame_cap) {
-        memcpy(g_st.last_frame_rgba, rgba, fbytes);
-        g_st.last_frame_w = w; g_st.last_frame_h = h; g_st.last_frame_stride = stride;
-    }
     bool paused = g_st.paused; int32_t rw = g_st.render_width, rh = g_st.render_height;
     pthread_mutex_unlock(&g_state_lock);
-    if (paused) return 0;
-
     int rc = 0; bool pres = false;
     pthread_mutex_lock(&g_present_lock);
-    if (g_st.window) { rc = blit_rgba_locked(g_st.window, rgba, w, h, stride, rw, rh, probe); pres = (rc == 0); }
+#ifdef __ANDROID__
+    if (ahb && !paused && g_st.window) {
+        rc=w72_present_ahb(g_w72b.upscaler,ahb,id,w,h,fd); pres=rc==0;
+    } else
+#endif
+    if (rgba && !paused && g_st.window) { rc = blit_rgba_locked(g_st.window, rgba, w, h, stride, rw, rh, probe); pres = (rc == 0); }
+    g_st.last_frame_w = w; g_st.last_frame_h = h;
+    if (ahb) {
+        /* An imported image cannot be represented after returning it to Wine. */
+        g_st.have_frame=false; g_st.staged_frame=false;
+    } else if (pres && !g_test_present_cb && w72b_last_upload(g_w72b.upscaler, w, h)) {
+        g_st.last_frame_stride = w * 4;
+        g_st.staged_frame = true;
+        g_st.have_frame = true;
+    } else {
+        g_st.last_frame_stride = stride;
+        save_frame_locked(rgba); /* paused, CPU blit, or no active window */
+    }
     pthread_mutex_unlock(&g_present_lock);
     if (pres) { pthread_mutex_lock(&g_state_lock); g_st.frames_presented++; pthread_mutex_unlock(&g_state_lock); }
     return rc;
 }
 
 int aotx_w72a_submit_frame_rgba(const uint8_t *rgba, uint32_t w, uint32_t h, uint32_t stride, uint64_t ts_ns) {
-    return submit_rgba(rgba, w, h, stride, ts_ns, NULL);
+    return submit_rgba(rgba, w, h, stride, ts_ns, NULL, NULL, 0, NULL);
 }
 
 /* ---- Surface IPC Presenter Thread ---- */
@@ -1158,6 +1424,7 @@ static void *presenter_thread_main(void *arg) {
     if (g_st.topo_ready) topo = g_st.topo;
     int lfd = g_st.listen_fd, wake_r = g_st.wake_pipe[0], sfd = g_st.shm_fd;
     uint8_t *shm = g_st.shm_ptr; size_t shm_sz = g_st.shm_size;
+    uint32_t slot_bytes = (shm_sz - AOTX_SURF_HDR_BYTES) / AOTX_SURF_SLOTS;
     pthread_mutex_unlock(&g_state_lock);
 
     if (pin_en && topo.online_count && aotx_pin_thread_role(&topo, AOTX_ROLE_RENDER, NULL) == 0) {
@@ -1198,7 +1465,7 @@ static void *presenter_thread_main(void *arg) {
                 struct timeval tv = { 0, 200000 };
                 (void)setsockopt(nfd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
                 (void)setsockopt(nfd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
-                if (sfd >= 0 && send_shm_hello(nfd, sfd, (uint32_t)shm_sz, AOTX_SURF_SLOT_BYTES)) {
+                if (sfd >= 0 && send_shm_hello(nfd, sfd, (uint32_t)shm_sz, slot_bytes)) {
                     w72a_log(4, "surface IPC pid=%d previous=%d", peer.pid, cfd >= 0 ? peer_pid : -1);
                     if (cfd >= 0) close(cfd);
                     peer_pid = peer.pid; seen_sources = 0; vk_idx = 0; saw_color = false;
@@ -1212,13 +1479,52 @@ static void *presenter_thread_main(void *arg) {
                 close(cfd); cfd = -1; continue;
             }
             uint64_t t0 = now_mono_ns();
-            if (shm && fm.slot < AOTX_SURF_SLOTS && fm.width && fm.height && fm.stride_bytes >= fm.width * 4u &&
-                (uint64_t)fm.stride_bytes * fm.height <= AOTX_SURF_SLOT_BYTES) {
-                const uint8_t *src = shm + AOTX_SURF_HDR_BYTES + (size_t)fm.slot * AOTX_SURF_SLOT_BYTES;
+            int release=-1;
+            bool retry=false;
+            if (shm && fm.slot < AOTX_SURF_SLOTS && fm.width && fm.width <= AOTX_SURF_MAX_W && fm.height && fm.height <= AOTX_SURF_MAX_H && fm.stride_bytes >= fm.width * 4u &&
+                (uint64_t)fm.stride_bytes * fm.height <= slot_bytes) {
+                const uint8_t *src = shm + AOTX_SURF_HDR_BYTES + (size_t)fm.slot * slot_bytes;
                 unsigned source = (fm.flags & 1u) ? 1u : 2u;
                 struct w82c_upload p = {0};
+#ifdef __ANDROID__
+                if (fm.flags & W72_FRAME_AHB) {
+                    AHardwareBuffer *buf=NULL;
+                    if (!recv_ahb || !release_ahb || !describe_ahb || recv_ahb(cfd,&buf) || !buf) {
+                        close(cfd); cfd=-1; continue;
+                    }
+                    AHardwareBuffer_Desc desc={0}; uint64_t id=0;
+                    describe_ahb(buf,&desc);
+                    if (id_ahb && id_ahb(buf,&id)) id=0;
+                    int rc=-EINVAL;
+                    if (desc.width==fm.width && desc.height==fm.height && desc.layers==1 &&
+                        (desc.usage & AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE))
+                        rc=submit_rgba(NULL,fm.width,fm.height,fm.stride_bytes,fm.timestamp_ns,NULL,buf,id,&release);
+                    if (!rc) {
+                        atomic_store(&w9_ahb,true);
+                        pthread_mutex_lock(&g_state_lock); g_st.ahb_frames++; pthread_mutex_unlock(&g_state_lock);
+                    }
+                    else if (release>=0) {
+                        struct pollfd pfd = { release, POLLIN, 0 };
+                        int pr;
+                        do { pr = poll(&pfd, 1, 2000); } while (pr < 0 && errno == EINTR);
+                        close(release); release=-1;
+                    }
+                    release_ahb(buf);
+                    retry=rc && rc!=-EAGAIN && release==-1;
+                    if (w82c_probe_due(++vk_idx,true) || retry || rc==-EAGAIN)
+                        w72a_log(4,"upscaler frame_idx=%u seq=%u %ux%u staged=0 AHB id=%llu fmt=%u usage=%llx fence=%d submit=%d",
+                            vk_idx,fm.seq,fm.width,fm.height,(unsigned long long)id,desc.format,
+                            (unsigned long long)desc.usage,release>=0,rc);
+                    if (!rc) seen_sources|=source;
+                } else
+#endif
+                {
                 bool probe = source == 2 && w82c_probe_due(++vk_idx, saw_color);
-                int rc = submit_rgba(src, fm.width, fm.height, fm.stride_bytes, fm.timestamp_ns, probe ? &p : NULL);
+                int rc = submit_rgba(src, fm.width, fm.height, fm.stride_bytes, fm.timestamp_ns, probe ? &p : NULL, NULL, 0, NULL);
+                if (!rc && source==2) {
+                    atomic_store(&w9_ahb,false);
+                    pthread_mutex_lock(&g_state_lock); g_st.ahb_staged_frames++; pthread_mutex_unlock(&g_state_lock);
+                }
                 if (probe && (w82c_probe_due(vk_idx, true) || p.rgb.max_rgb || rc)) {
                     w72a_log(4, "upscaler frame_idx=%u seq=%u %ux%u staged=%u nonzero_rgb_pixels=%u "
                              "max_rgb=%u aspect_mode=%u upscaler_mode=%u submit=%d", vk_idx, fm.seq,
@@ -1230,6 +1536,7 @@ static void *presenter_thread_main(void *arg) {
                              source == 1 ? "GDI" : "Vulkan", fm.width, fm.height, rc);
                     seen_sources |= source;
                 }
+                }
             }
             uint64_t t1 = now_mono_ns();
             if (adpf.session_active) {
@@ -1237,6 +1544,7 @@ static void *presenter_thread_main(void *arg) {
                 pthread_mutex_lock(&g_state_lock); g_st.presenter_adpf_reports = adpf.reports_sent; pthread_mutex_unlock(&g_state_lock);
             }
             pthread_mutex_lock(&g_state_lock);
+            g_st.last_cpu_frame_ms = (t1 > t0) ? (float)((double)(t1 - t0) / 1000000.0) : 0.0f;
             w72b_sync_input_shm_locked();
             bool paused = g_st.paused; int32_t sw = g_st.surface_width, sh = g_st.surface_height, rp = g_w72b.render_preset;
             pthread_mutex_unlock(&g_state_lock);
@@ -1246,8 +1554,13 @@ static void *presenter_thread_main(void *arg) {
                 int32_t pw = 0, ph = 0; aotx_w72b_upscaler_preset_dims((aotx_render_preset_t)rp, &pw, &ph);
                 if (pw > 0 && ph > 0) { aw = (uint32_t)pw; ah = (uint32_t)ph; af = 1u; }
             }
+            if (retry) af|=W72_ACK_FALLBACK;
+            if (release>=0) af|=W72_ACK_RELEASE;
             aotx_surf_ack_msg_t ack = { AOTX_SURF_MAGIC, fm.seq, aw, ah, paused ? 1u : 0u, af };
-            if (!sock_io_all(cfd, &ack, sizeof(ack), true)) { close(cfd); cfd = -1; }
+            if (!sock_io_all(cfd,&ack,sizeof(ack),true) || (release>=0 && w72_sync_file(cfd,release))) {
+                close(cfd); cfd=-1;
+            }
+            if (release>=0) close(release);
         }
     }
     if (cfd >= 0) close(cfd);
@@ -1360,25 +1673,34 @@ static void *monitor_thread_main(void *arg) {
         player[0] = 0;
     uint64_t deadline = 0, next_player = 0;
     for (;;) {
-        if (*player && now_mono_ns() >= next_player) {
+        if (!reaped && *player && now_mono_ns() >= next_player) {
             forward_player_log(player, &player_offset, started_wall, false);
             next_player = now_mono_ns() + 1000000000ULL;
         }
         pthread_mutex_lock(&g_state_lock); bool stopping = g_st.stop_requested; pthread_mutex_unlock(&g_state_lock);
-        if (stopping && !deadline) {
+        if (!reaped && stopping && !deadline) {
             (void)kill(-pid, SIGTERM); (void)kill(pid, SIGTERM);
             deadline = now_mono_ns() + 500000000ULL;
         }
-        if (deadline && now_mono_ns() >= deadline) {
+        if (!reaped && deadline && now_mono_ns() >= deadline) {
             (void)kill(-pid, SIGKILL); (void)kill(pid, SIGKILL);
         }
-        pid_t done = wait4(pid, &st, WNOHANG, &ru);
-        if (done == pid) { reaped=true; break; }
-        if (done < 0 && errno != EINTR) break;
+        /* A quick exit can race the last diagnostic writes. Drain queued
+         * bytes without waiting for EOF from long-lived Wine descendants. */
+        if (!reaped) {
+            pid_t done = wait4(pid, &st, WNOHANG, &ru);
+            if (done < 0 && errno != EINTR) break;
+            if (done == pid) {
+                reaped = true;
+                deadline = now_mono_ns() + 100000000ULL;
+            }
+        }
+        if (reaped && now_mono_ns() >= deadline) break;
         struct pollfd pf[2]; nfds_t n = 0; int io = -1, ie = -1;
         if (ofd >= 0) { io = (int)n; pf[n++] = (struct pollfd){ ofd, POLLIN, 0 }; }
         if (efd >= 0) { ie = (int)n; pf[n++] = (struct pollfd){ efd, POLLIN, 0 }; }
-        int pr = poll(pf, n, 50);
+        int pr = poll(pf, n, reaped ? 0 : 50);
+        if (reaped && !pr) break;
         if (pr < 0) continue;
         if (io >= 0 && (pf[io].revents & (POLLIN | POLLHUP | POLLERR))) {
             char ch[512]; ssize_t r = read(ofd, ch, sizeof(ch));
@@ -1400,7 +1722,11 @@ static void *monitor_thread_main(void *arg) {
                     if (ch[k] == '\n' || epos + 1u >= sizeof(eline)) {
                         eline[epos] = '\0';
                         if (epos) {
-                            bool prio_diag = !strncmp(eline, "info:  ", 7) || !strncmp(eline, "warn:  ", 7) ||
+                            bool prio_diag = strstr(eline,":msgbox:") || strstr(eline,":d3d9:") ||
+                                strstr(eline,"PhysXCore") || strstr(eline,"PhysXDevice") || strstr(eline,"PhysXCooking") ||
+                                strstr(eline,"NxCharacter") || !strncmp(eline, "aotx_wow64:", 11) || strstr(eline,"W10 XInput") ||
+                                strstr(eline,"module:MODULE_InitDLL") || strstr(eline,"module:call_dll_entry") || strstr(eline,"load_wow64_ntdll") ||
+                                             !strncmp(eline, "W9 ", 3) || !strncmp(eline, "info:  ", 7) || !strncmp(eline, "warn:  ", 7) ||
                                              !strncmp(eline, "err:   ", 7) || strstr(eline, "set_window_text") != NULL ||
                                              strstr(eline, "WM_SETTEXT") != NULL ||
                                              strstr(eline, "WM_INITDIALOG") != NULL ||
@@ -1410,6 +1736,7 @@ static void *monitor_thread_main(void *arg) {
                                              strstr(eline, "EDIT_WM_SetText") != NULL ||
                                              strstr(eline, "w82_ro:") != NULL ||
                                              strstr(eline, "aotx_sb:") != NULL || strstr(eline, "aotx_sim:") != NULL ||
+                                             strstr(eline, "W11 ") ||
                                              strstr(eline, "aotx_timer:") != NULL;
                             bool is_msg = strstr(eline, ":trace:message:") != NULL;
                             bool is_win = strstr(eline, ":trace:win:") != NULL || strstr(eline, ":trace:dialog:") != NULL;
@@ -1435,7 +1762,7 @@ static void *monitor_thread_main(void *arg) {
                                 if (g_st.stderr_tail_count < 32u) g_st.stderr_tail_count++;
                                 pthread_mutex_unlock(&g_state_lock);
                             }
-                            if (prio_diag || ((!spam || ++spam_n <= 3u) && (elog_lines < 240u || (hot && !spam && elog_lines < 4096u)))) {
+                            if (prio_diag || strstr(eline,"W10.va ") || ((!spam || ++spam_n <= 3u) && (elog_lines < 240u || (hot && !spam && elog_lines < 4096u)))) {
                                 ++elog_lines; w72a_log(4, "wine_stderr: %s", eline);
                             }
                             if (!spam && (!first_err[0] || strstr(eline, "err:") || strstr(eline, "aotx_sb:") ||
@@ -1508,6 +1835,44 @@ void aotx_w72b_set_test_upscaler_bind_cb(aotx_w72b_upscaler_bind_cb_t cb) {
     pthread_mutex_lock(&g_present_lock); g_test_upscaler_bind_cb = cb; pthread_mutex_unlock(&g_present_lock);
 }
 
+/* WINEDLLPATH only accepts Wine builtins. Expose pinned native add-ons in
+ * the matching private system directory, never in the game or ELF path.
+ * Do not replace existing entries (including user-supplied symlinks). */
+static int w11_link_packs(const char *files, const char *prefix, bool cpu32) {
+    char src[PATH_MAX], dst[PATH_MAX];
+    if (snprintf(src,sizeof src,"%s/w11-packs/%s-windows",files,cpu32?"i386":"aarch64") >= (int)sizeof src ||
+        snprintf(dst,sizeof dst,"%s/drive_c/windows/%s",prefix,cpu32?"syswow64":"system32") >= (int)sizeof dst)
+        return -ENAMETOOLONG;
+    DIR *packs = opendir(src);
+    if (!packs) return errno == ENOENT ? 0 : -errno;
+    int rc = 0;
+    if (!canonical_in_dir(src,files,NULL,true,true) || !canonical_in_dir(dst,files,NULL,true,true)) {
+        closedir(packs); return -EACCES;
+    }
+    DIR *system = opendir(dst);
+    if (!system) { rc=-errno; closedir(packs); return rc; }
+    /* Remove only a stale link to our own matching filename. */
+    for (unsigned pass=0; pass<2 && !rc; ++pass) {
+        struct dirent *e;
+        while ((e=readdir(pass?packs:system))) {
+            const char *name=e->d_name;
+            size_t n=strlen(name);
+            if (n<5 || n>64 || strcmp(name+n-4,".dll") || strchr(name,'.')!=name+n-4) continue;
+            char path[PATH_MAX], target[PATH_MAX];
+            if (snprintf(path,sizeof path,"%s/%s",src,name)>=(int)sizeof path) { rc=-ENAMETOOLONG; break; }
+            int fd=dirfd(system);
+            if (!pass) {
+                ssize_t k=readlinkat(fd,name,target,sizeof target);
+                if (k==(ssize_t)strlen(path) && !memcmp(path,target,(size_t)k) &&
+                    access(path,F_OK) && errno==ENOENT && unlinkat(fd,name,0)) { rc=-errno; break; }
+            } else if (canonical_in_dir(path,src,".dll",false,false) && symlinkat(path,fd,name) && errno!=EEXIST) {
+                rc=-errno; break;
+            }
+        }
+    }
+    closedir(system); closedir(packs); return rc;
+}
+
 static int prepare_prefix(const char *fdir, const char *pf, const char *wuser, const char *drive_d) {
     char dd[W72A_PATH_MAX], s32[W72A_PATH_MAX], wd[W72A_PATH_MAX], lp[W72A_PATH_MAX], tp[W72A_PATH_MAX];
     if (snprintf(dd, sizeof(dd), "%s/dosdevices", pf) >= (int)sizeof(dd) - 3 ||
@@ -1519,8 +1884,12 @@ static int prepare_prefix(const char *fdir, const char *pf, const char *wuser, c
     snprintf(lp, sizeof(lp), "%s/c:", dd); if ((rc = ensure_symlink("../drive_c", lp))) return rc;
     snprintf(lp, sizeof(lp), "%s/d:", dd); if ((rc = ensure_symlink(drive_d, lp))) return rc;
     snprintf(lp, sizeof(lp), "%s/z:", dd); if ((rc = ensure_symlink("/", lp))) return rc;
-    snprintf(tp, sizeof(tp), "%s/dxvk/d3d11.dll", fdir); snprintf(lp, sizeof(lp), "%s/d3d11.dll", s32); stage_if_exists(tp, lp);
-    snprintf(tp, sizeof(tp), "%s/dxvk/dxgi.dll", fdir);  snprintf(lp, sizeof(lp), "%s/dxgi.dll", s32);  stage_if_exists(tp, lp);
+    const char *dx[] = { "d3d8.dll", "d3d9.dll", "d3d10core.dll", "d3d11.dll", "dxgi.dll" };
+    for (size_t i=0; i<sizeof dx/sizeof *dx; ++i) {
+        snprintf(tp, sizeof(tp), "%s/dxvk/%s", fdir, dx[i]);
+        snprintf(lp, sizeof(lp), "%s/%s", s32, dx[i]);
+        stage_if_exists(tp,lp);
+    }
     snprintf(tp, sizeof(tp), "%s/aotx64ec.dll", wd);     snprintf(lp, sizeof(lp), "%s/aotx64ec.dll", s32); stage_if_exists(tp, lp);
 
     return 0;
@@ -1530,7 +1899,7 @@ int aotx_w72a_init_env(const char *fdir, const char *cdir, const char *ndir) {
     if (!fdir || !*fdir || !cdir || !*cdir || !ndir || !*ndir) return -EINVAL;
     w72b_ensure_init();
     char wr[W72A_PATH_MAX], wb[W72A_PATH_MAX], wl[W72A_PATH_MAX], ud[W72A_PATH_MAX], wd[W72A_PATH_MAX];
-    char pf[W72A_PATH_MAX], hm[W72A_PATH_MAX];
+    char pf[W72A_PATH_MAX], hm[W72A_PATH_MAX], dcd[W72A_PATH_MAX];
     char td[W72A_PATH_MAX], dc[W72A_PATH_MAX], xd[W72A_PATH_MAX], ac[W72A_PATH_MAX];
     if (snprintf(wr, sizeof(wr), "%s/wine", fdir) >= (int)sizeof(wr) ||
         snprintf(wb, sizeof(wb), "%s/wine/bin", fdir) >= (int)sizeof(wb) ||
@@ -1539,11 +1908,12 @@ int aotx_w72a_init_env(const char *fdir, const char *cdir, const char *ndir) {
         snprintf(wd, sizeof(wd), "%s/wine/lib/wine/aarch64-windows", fdir) >= (int)sizeof(wd) ||
         snprintf(pf, sizeof(pf), "%s/prefix", fdir) >= (int)sizeof(pf) ||
         snprintf(hm, sizeof(hm), "%s/home", fdir) >= (int)sizeof(hm) ||
+        snprintf(dcd, sizeof(dcd), "%s/dcache", fdir) >= (int)sizeof(dcd) ||
         snprintf(td, sizeof(td), "%s/tmp", cdir) >= (int)sizeof(td) ||
         snprintf(dc, sizeof(dc), "%s/dxvk_cache", cdir) >= (int)sizeof(dc) ||
         snprintf(xd, sizeof(xd), "%s/xdg", cdir) >= (int)sizeof(xd) ||
         snprintf(ac, sizeof(ac), "%s/aot_cache", cdir) >= (int)sizeof(ac)) return -ENAMETOOLONG;
-    const char *dirs[] = { wb, wl, ud, wd, hm, td, dc, xd, ac };
+    const char *dirs[] = { wb, wl, ud, wd, hm, dcd, td, dc, xd, ac };
     for (size_t i = 0; i < sizeof(dirs) / sizeof(dirs[0]); ++i) { int rc = mkdir_p(dirs[i], 0700); if (rc) return rc; }
 
     char lp[W72A_PATH_MAX], tp[W72A_PATH_MAX], wuser[64];
@@ -1601,19 +1971,25 @@ static int setup_surface_ipc_locked(void) {
     if (pipe2(g_st.wake_pipe, O_CLOEXEC | O_NONBLOCK) != 0) return -errno;
     int sfd = (int)syscall(__NR_memfd_create, "aotx-w72a-fb", MFD_CLOEXEC);
     if (sfd < 0) return -errno;
-    if (ftruncate(sfd, (off_t)AOTX_SURF_SHM_TOTAL) != 0) { int e = errno; close(sfd); return -e; }
-    void *ptr = mmap(NULL, AOTX_SURF_SHM_TOTAL, PROT_READ | PROT_WRITE, MAP_SHARED, sfd, 0);
+    uint32_t slot = AOTX_SURF_SLOT_BYTES;
+    if ((uint32_t)g_st.render_width - 1 < AOTX_SURF_MAX_W && (uint32_t)g_st.render_height - 1 < AOTX_SURF_MAX_H)
+        slot = (uint32_t)g_st.render_width * g_st.render_height * 4u;
+    const size_t total = AOTX_SURF_HDR_BYTES + AOTX_SURF_SLOTS * slot;
+    if (ftruncate(sfd, (off_t)total) != 0) { int e = errno; close(sfd); return -e; }
+    void *ptr = w10_map("surface.launcher", total, PROT_READ | PROT_WRITE, MAP_SHARED, sfd);
     if (ptr == MAP_FAILED) { int e = errno; close(sfd); return -e; }
+    w72a_log(4,"W10.va surface.launcher %zu %p input=%p pcm=%p ring=%p",total,ptr,
+        &((aotx_surface_channels_t *)ptr)->input,&((aotx_surface_channels_t *)ptr)->pcm,g_w72b.audio.ring);
     int lfd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
-    if (lfd < 0) { int e = errno; munmap(ptr, AOTX_SURF_SHM_TOTAL); close(sfd); return -e; }
+    if (lfd < 0) { int e = errno; munmap(ptr, total); close(sfd); return -e; }
     snprintf(g_st.surf_sock_name, sizeof(g_st.surf_sock_name), "aotx_w72a_surf_%d_%u", (int)getpid(), g_st.session_seq);
     struct sockaddr_un a; memset(&a, 0, sizeof(a)); a.sun_family = AF_UNIX; a.sun_path[0] = '\0';
     size_t nl = strlen(g_st.surf_sock_name); memcpy(a.sun_path + 1, g_st.surf_sock_name, nl);
     socklen_t sl = (socklen_t)(offsetof(struct sockaddr_un, sun_path) + 1u + nl);
     if (bind(lfd, (struct sockaddr *)&a, sl) != 0 || listen(lfd, 4) != 0) {
-        int e = errno; close(lfd); munmap(ptr, AOTX_SURF_SHM_TOTAL); close(sfd); return -e;
+        int e = errno; close(lfd); munmap(ptr, total); close(sfd); return -e;
     }
-    g_st.shm_fd = sfd; g_st.shm_ptr = (uint8_t *)ptr; g_st.shm_size = AOTX_SURF_SHM_TOTAL; g_st.listen_fd = lfd;
+    g_st.shm_fd = sfd; g_st.shm_ptr = (uint8_t *)ptr; g_st.shm_size = total; g_st.listen_fd = lfd;
     return 0;
 }
 static void cleanup_surface_ipc_locked(void) {
@@ -1622,6 +1998,27 @@ static void cleanup_surface_ipc_locked(void) {
     g_st.shm_ptr = NULL; g_st.shm_size = 0;
     if (g_st.shm_fd >= 0) { close(g_st.shm_fd); g_st.shm_fd = -1; }
     for (int i = 0; i < 2; ++i) if (g_st.wake_pipe[i] >= 0) { close(g_st.wake_pipe[i]); g_st.wake_pipe[i] = -1; }
+}
+
+static int32_t classify_cpu_engine_kind(const char *engine_id) {
+    if (engine_id && (strcasestr(engine_id, "fex") != NULL)) return AOTX_MET_ENGINE_FEX;
+    if (engine_id && (strcasestr(engine_id, "box64") != NULL)) return AOTX_MET_ENGINE_BOX64;
+    return AOTX_MET_ENGINE_AOTX64;
+}
+static int32_t detect_render_backend(const char *fdir, bool cpu32, bool is_game) {
+    if (!is_game) return AOTX_MET_BACKEND_VK;
+    if (cpu32 && fdir && fdir[0]) {
+        char bp[W72A_PATH_MAX], buf[32] = {0};
+        if (snprintf(bp, sizeof(bp), "%s/w11-backend", fdir) < (int)sizeof(bp)) {
+            int fd = open(bp, O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+            if (fd >= 0) {
+                ssize_t n = read(fd, buf, sizeof(buf) - 1u);
+                close(fd);
+                if (n > 0 && strncmp(buf, "wined3d", 7) == 0) return AOTX_MET_BACKEND_D3D9;
+            }
+        }
+    }
+    return AOTX_MET_BACKEND_DXVK;
 }
 
 /* Start, rollback and stop must not reuse IPC state until both old threads have joined. */
@@ -1660,20 +2057,98 @@ static int start_session_ex_locked(const aotx_w72c_session_opts_t *opts) {
 
     const char *bn = (is_game && exe_path) ? strrchr(exe_path, '/') : NULL;
     bn = bn ? bn + 1 : (is_game ? exe_path : "explorer.exe");
-    const char *suffix = !direct ? "" : !strcasecmp(bn, "tld.exe") ? "_tld" :
+    const bool cpu32=is_game && w10_i386(exe_path);
+    const char *suffix = cpu32 ? "_x86" : !direct ? "" : !strcasecmp(bn, "tld.exe") ? "_tld" :
         !strcasecmp(bn, "LushfoilSim-Win64-Shipping.exe") ? "_lushfoil" : "";
-    const char *args = tld_profile(adreno810, suffix, opts->args, &render_width, &render_height);
+    const bool play=direct && atomic_load(&w9_selected);
+    const char *args = play ? opts->args : tld_profile(adreno810, suffix, opts->args, &render_width, &render_height);
     char arg_buf[1024] = {0}, *uargs[32] = {0};
     int uargc = is_game ? parse_user_args(args, arg_buf, sizeof(arg_buf), uargs) : 0;
     if (uargc < 0) return uargc;
 
     stop_session_locked();
+    /* The two built-in Adreno game presets start at 540p/Bilinear. The
+     * live configuration control can still select SGSR HQ afterwards. */
+    const bool mobile = adreno810 && *suffix && render_width == 960 && render_height == 540;
+    atomic_store(&w9_ahb,false);
+    if (mobile && !play) {
+        render_width = 960; render_height = 540;
+        aotx_w72b_upscaler_set_config(g_w72b.upscaler, AOTX_UPSCALE_OFF, 0.0f, AOTX_RENDER_540P);
+    }
     char dc[W72A_PATH_MAX];
     if (snprintf(wpref, sizeof(wpref), "%s/prefix%s", fdir, suffix) >= (int)sizeof(wpref) ||
         snprintf(dc, sizeof(dc), "%s/dxvk_cache%s", cdir, suffix) >= (int)sizeof(dc)) return -ENAMETOOLONG;
+    char dp[W72A_PATH_MAX*4];
+    int dll_len = cpu32 ? snprintf(dp,sizeof dp,"%s/lib/wine:%s/x86/lib/wine",wroot,wroot)
+                        : snprintf(dp,sizeof dp,"%s/lib/wine:%s/dxvk",wroot,fdir);
+    if (dll_len<0 || (size_t)dll_len>=sizeof dp) return -ENAMETOOLONG;
+    char req_cpu_engine[32] = {0};
+    pthread_mutex_lock(&g_state_lock);
+    snprintf(req_cpu_engine, sizeof(req_cpu_engine), "%s", g_st.cpu_engine[0] ? g_st.cpu_engine : "aotx64");
+    pthread_mutex_unlock(&g_state_lock);
+    char cpu_pack_dir[W72A_PATH_MAX];
+    cpu_pack_dir[0] = '\0';
+    int cpu_dn = snprintf(cpu_pack_dir, sizeof(cpu_pack_dir), "%s/compat_packs/cpu", fdir);
+    if (cpu_dn <= 0 || (size_t)cpu_dn >= sizeof(cpu_pack_dir)) cpu_pack_dir[0] = '\0';
+    w16_cpu_resolved_t cpu_res;
+    w16_cpu_resolve_engine(cpu_pack_dir, req_cpu_engine, cpu32, &cpu_res);
+
     int prc = mkdir_p(dc, 0700);
     if (!prc) prc = prepare_prefix(fdir, wpref, wuser, dpath);
+    if (!prc && cpu32) {
+        /* Never put CPU32 or its registry entry into the x64 game prefixes. */
+        char src[W72A_PATH_MAX], dst[W72A_PATH_MAX];
+        if (snprintf(src,sizeof src,"%s/wine/lib/wine/aarch64-windows/aotx_wow64cpu.dll",fdir)>=(int)sizeof src ||
+            snprintf(dst,sizeof dst,"%s/drive_c/windows/system32/aotx_wow64cpu.dll",wpref)>=(int)sizeof dst)
+            return -ENAMETOOLONG;
+        prc=copy_file_atomic(src,dst,4U<<20);
+        if (!prc) prc=w10_seed_x86(wpref);
+        if (!prc && cpu_res.use_external) {
+            char edst[W72A_PATH_MAX];
+            if (snprintf(edst, sizeof(edst), "%s/drive_c/windows/system32/%s", wpref, cpu_res.dll_name) >= (int)sizeof(edst) ||
+                w16_cpu_copy_verified_atomic(cpu_pack_dir, cpu_res.dll_name, cpu_res.sha256_hex, edst, W16_CPU_MAX_DLL_BYTES) != 0) {
+                cpu_res.use_external = false;
+                snprintf(cpu_res.engine_id, sizeof(cpu_res.engine_id), "aotx64");
+                snprintf(cpu_res.dll_name, sizeof(cpu_res.dll_name), "aotx_wow64cpu.dll");
+                snprintf(cpu_res.fallback_reason, sizeof(cpu_res.fallback_reason), "stage_copy_failed");
+            }
+        }
+        /* Compiled wow64.dll reads HKLM\Software\Microsoft\Wow64\x86 default REG_SZ (bare filename). */
+        if (!prc) (void)w16_set_wow64_reg_key(wpref, "x86", cpu_res.dll_name);
+        /* Wine resolves unixlibs beside the PE tree. Both architectures
+         * must share the very same ARM64 modules and their SHM state. */
+        if (snprintf(src,sizeof src,"%s/lib/wine/aarch64-unix",wroot)>=(int)sizeof src ||
+            snprintf(dst,sizeof dst,"%s/x86/lib/wine/aarch64-unix",wroot)>=(int)sizeof dst) return -ENAMETOOLONG;
+        if (!prc) prc=ensure_symlink(src,dst);
+        if (snprintf(dst,sizeof dst,"%s/drive_c/windows/syswow64",wpref)>=(int)sizeof dst) return -ENAMETOOLONG;
+        if (!prc) prc=mkdir_p(dst,0700);
+        const char *dx[]={"d3d8.dll","d3d9.dll","d3d10core.dll","d3d11.dll","dxgi.dll"};
+        for (size_t i=0; !prc && i<sizeof dx/sizeof *dx; ++i) {
+            if (snprintf(src,sizeof src,"%s/x86/lib/wine/i386-windows/%s",wroot,dx[i])>=(int)sizeof src ||
+                snprintf(dst,sizeof dst,"%s/drive_c/windows/syswow64/%s",wpref,dx[i])>=(int)sizeof dst) return -ENAMETOOLONG;
+            prc=copy_file_atomic(src,dst,32U<<20);
+        }
+    } else if (!prc) {
+        prc=w11_seed_system(wpref,0);
+        if (!prc && cpu_res.use_external) {
+            char edst[W72A_PATH_MAX];
+            if (snprintf(edst, sizeof(edst), "%s/drive_c/windows/system32/%s", wpref, cpu_res.dll_name) >= (int)sizeof(edst) ||
+                w16_cpu_copy_verified_atomic(cpu_pack_dir, cpu_res.dll_name, cpu_res.sha256_hex, edst, W16_CPU_MAX_DLL_BYTES) != 0) {
+                cpu_res.use_external = false;
+                snprintf(cpu_res.engine_id, sizeof(cpu_res.engine_id), "aotx64");
+                snprintf(cpu_res.dll_name, sizeof(cpu_res.dll_name), "aotx64ec.dll");
+                snprintf(cpu_res.fallback_reason, sizeof(cpu_res.fallback_reason), "stage_copy_failed");
+            }
+        }
+        /* Keep HKLM\Software\Microsoft\Wow64\amd64 aligned with HODLL64 (bare filename). */
+        if (!prc) (void)w16_set_wow64_reg_key(wpref, "amd64", cpu_res.dll_name);
+    }
+    if (!prc) prc=w11_link_packs(fdir,wpref,cpu32);
     if (prc) return prc;
+    if (adreno810 && !strcmp(suffix, "_tld")) {
+        int quality=tld_low_prefs(wpref);
+        w72a_log(4,"TLD UnityGraphicsQuality=0 (0=verified,1=insert,2=replace) status=%d", quality);
+    }
     if (adreno810 && !strcmp(suffix, "_lushfoil"))
         w72a_log(4, "Lushfoil UE profile: Adreno 810 status=%d", lushfoil_profile(wpref));
     char pe_sha[65] = {0}, raot[W72A_PATH_MAX] = {0}, rhwc[W72A_PATH_MAX] = {0}, ckey[65] = {0}, cerr[256] = {0};
@@ -1695,7 +2170,7 @@ static int start_session_ex_locked(const aotx_w72c_session_opts_t *opts) {
         } else {
             uint64_t rhw = AOTX_HWCAP_FP | AOTX_HWCAP_ASIMD | (tso_mode == 1 ? (AOTX_HWCAP_LRCPC | AOTX_HWCAP_ILRCPC) : 0ULL);
             aotx_cache_key_params_t kp = { pe_sha, AOTX_W72A_COMPILER_VER, tso_str, "none",
-                                           opts->enable_fast_fp ? 1u : 0u, opts->pdata_stack_opt ? 1u : 0u, 16384u, rhw, 0ULL };
+                                           ((mobile && !play) || opts->enable_fast_fp) ? 1u : 0u, opts->pdata_stack_opt ? 1u : 0u, 16384u, rhw, 0ULL };
             if ((aotx_w72a_cache_key_v1(&kp, ckey) == 0 &&
                  aotx_w72a_cache_lookup(cdir, ckey, pe_sha, raot, sizeof(raot), rhwc, sizeof(rhwc), cerr, sizeof(cerr)) == 0) ||
                 aot_cache_find_by_pe_sha(cdir, pe_sha, raot, sizeof(raot), rhwc, sizeof(rhwc), ckey, sizeof(ckey), cerr, sizeof(cerr)) == 0) {
@@ -1712,7 +2187,11 @@ static int start_session_ex_locked(const aotx_w72c_session_opts_t *opts) {
         (void)aotx_w72b_upscaler_set_aspect(g_w72b.upscaler, (aotx_aspect_mode_t)opts->aspect_mode);
     (void)unlink(tpath);
     char sname[96];
+    const bool session_game_fast = (mobile && !play) || opts->enable_fast_fp;
+    const int32_t session_eng_kind = classify_cpu_engine_kind(cpu_res.engine_id);
+    const int32_t session_backend = detect_render_backend(fdir, cpu32, is_game);
     pthread_mutex_lock(&g_state_lock);
+    const bool session_dcache_exec = session_game_fast && g_st.dcache_exec;
     snprintf(g_st.wine_prefix, sizeof(g_st.wine_prefix), "%s", wpref);
     g_st.paused = false; g_st.pause_count = g_st.resume_count = g_st.surface_resize_count = 0;
     if ((render_width <= 0 || render_height <= 0) && g_w72b.render_preset > AOTX_RENDER_NATIVE)
@@ -1721,17 +2200,21 @@ static int start_session_ex_locked(const aotx_w72c_session_opts_t *opts) {
     g_st.session_seq++; g_st.stop_requested = false; g_st.session_active = g_st.running = true;
     g_st.exit_code = -1; g_st.child_pid = -1; g_st.render_width = render_width; g_st.render_height = render_height;
     g_st.launch_mode = opts->launch_mode; g_st.tso_mode = tso_mode; g_st.fps_limit = opts->fps_limit;
+    g_st.active_game_fast = session_game_fast; g_st.active_cpu_engine_kind = session_eng_kind; g_st.render_backend = session_backend;
     g_st.enable_pgo = opts->enable_pgo; g_st.enable_fast_fp = opts->enable_fast_fp;
     g_st.pdata_stack_opt = opts->pdata_stack_opt;
     g_st.enable_pin_topology = opts->enable_pin_topology; g_st.enable_adpf = opts->enable_adpf;
     g_st.stderr_tail_head = g_st.stderr_tail_count = 0;
     g_st.presenter_pin_active = g_st.presenter_adpf_active = false; g_st.presenter_adpf_reports = 0;
     g_st.frames_presented = g_st.last_frame_ts_ns = 0;
+    g_st.ahb_staged_frames = g_st.ahb_frames = 0;
+    g_st.last_cpu_frame_ms = -1.0f;
     g_st.frame_width = g_st.frame_height = g_st.frame_resize_count = g_st.frame_ms_count = g_st.frame_ms_head = 0;
     g_st.probe_seen = g_st.probe_resize_buffers_ok = g_st.wine_telem_valid = g_st.wine_maps_scan_ok = false;
     g_st.probe_resize_count = g_st.probe_measured_frames = g_st.wine_aotx_wx_count = g_st.wine_total_wx_count = 0;
     g_st.wine_aot_hits = g_st.wine_stage1_steps = g_st.wine_stage1_fallbacks = g_st.wine_btcpu_sim_calls = 0;
     g_st.wine_jit_hits = g_st.wine_jit_blocks_compiled = 0;
+    g_st.wine_dcache_hits = g_st.wine_dcache_load_hits = g_st.wine_ec_exit_calls = 0;
     g_st.wine_jit_has_prev_segv = -1;
     g_st.wine_adpf_active = g_st.wine_pin_enabled = false; g_st.wine_adpf_reports = g_st.wine_pinned_threads = 0;
     g_st.probe_p50_ms = g_st.probe_p99_ms = g_st.probe_avg_ms = g_st.wine_maxrss_mb = 0.0;
@@ -1765,27 +2248,28 @@ static int start_session_ex_locked(const aotx_w72c_session_opts_t *opts) {
         stop_session_locked(); return -saved;
     }
     char wlink[W72A_PATH_MAX], wdir[W72A_PATH_MAX], bso[W72A_PATH_MAX], hso[W72A_PATH_MAX], ws[W72A_PATH_MAX];
-    char dp[W72A_PATH_MAX], ldl[W72A_PATH_MAX*2], td[W72A_PATH_MAX], xd[W72A_PATH_MAX], hm[W72A_PATH_MAX];
+    char ldl[W72A_PATH_MAX*2], td[W72A_PATH_MAX], xd[W72A_PATH_MAX], hm[W72A_PATH_MAX], dcd[W72A_PATH_MAX];
     char mspec[W72A_PATH_MAX + 256] = {0};
     snprintf(wlink, sizeof(wlink), "%s/lib/wine/aarch64-unix/wine", wroot);
     snprintf(wdir,  sizeof(wdir),  "%s/libwine_bin.so", ndir);
     snprintf(bso,   sizeof(bso),   "%s/libaotx_surface_bridge.so", ndir);
     snprintf(hso,   sizeof(hso),   "%s/libaotx_hodll64.so", ndir);
     snprintf(ws,    sizeof(ws),    "%s/bin/wineserver", wroot);
-    snprintf(dp,    sizeof(dp),    "%s/lib/wine", wroot);
     snprintf(ldl,   sizeof(ldl),   "%s/lib/wine/aarch64-unix:%s/lib:%s", wroot, wroot, ndir);
     snprintf(td,    sizeof(td),    "%s/tmp", cdir);
     snprintf(xd,    sizeof(xd),    "%s/xdg", cdir);
     snprintf(hm,    sizeof(hm),    "%s/home", fdir);
+    snprintf(dcd,   sizeof(dcd),   "%s/dcache", fdir);
+    (void)mkdir_p(dcd, 0700);
     if (raot[0]) snprintf(mspec, sizeof(mspec), "%s=%s", bn, raot);
     char desk_arg[64] = {0};
-    if (!is_game || (!mspec[0] && !direct)) {
+    if (!is_game || (!mspec[0] && !direct && !cpu32)) {
         int dw = render_width > 0 ? render_width : 1280, dh = render_height > 0 ? render_height : 720;
         snprintf(desk_arg, sizeof(desk_arg), "/desktop=aotx,%dx%d", dw, dh);
     }
     struct { char k[65]; char v[1025]; } *uenv = NULL; int uenv_n = 0;
     if (opts->env_kv && opts->env_kv[0]) {
-        uenv = calloc(32u, sizeof(*uenv));
+        uenv = w10_calloc(32u, sizeof(*uenv));
         if (uenv) {
             const char *p = opts->env_kv;
             while (*p && uenv_n < 32) {
@@ -1811,7 +2295,15 @@ static int start_session_ex_locked(const aotx_w72c_session_opts_t *opts) {
         int dn = open("/dev/null", O_RDONLY); if (dn >= 0) { dup2(dn, 0); if (dn > 2) close(dn); }
         dup2(op[1], 1); dup2(ep[1], 2);
         close(op[0]); close(op[1]); close(ep[0]); close(ep[1]);
-        for (int i = 0; i < uenv_n; ++i) setenv(uenv[i].k, uenv[i].v, 1);
+        const char *gpu_cap = NULL, *dll = NULL;
+        for (int i = 0; i < uenv_n; ++i) {
+            const char *k = uenv[i].k, *v = uenv[i].v;
+            if (!strcmp(k, "W13_GPU")) {
+                gpu_cap = v;
+            } else if (!strcmp(k, "W13_DLL")) {
+                dll = v;
+            } else setenv(k, v, 1);
+        }
         setenv("WINEPREFIX", wpref, 1); setenv("HOME", hm, 1); setenv("TMPDIR", td, 1);
         setenv("USER", "xuser", 1); setenv("USERNAME", "xuser", 1); setenv("LOGNAME", "xuser", 1);
         setenv("XDG_RUNTIME_DIR", td, 1); setenv("XDG_CACHE_HOME", xd, 1);
@@ -1824,25 +2316,60 @@ static int start_session_ex_locked(const aotx_w72c_session_opts_t *opts) {
         if (access(bso, R_OK) == 0) { setenv("LD_PRELOAD", bso, 1); setenv("AOTX_SURFACE_BRIDGE_PATH", bso, 1); }
         setenv("AOTX_WINE_ROOT", wroot, 1); setenv("AOTX_NATIVE_LIB_DIR", ndir, 1);
         setenv("AOTX_SURFACE_SOCK", sname, 1);
-        setenv("HODLL64", "aotx64ec.dll", 1); /* PE selector; registry fallback is libarm64ecfex.dll. */
-        if (direct) unsetenv("AOTX_HODLL64");
+        setenv("AOTX_VA_TRACE", "1", 1);
+        /* Compiled proton-11.0-3 ntdll.dll reads HODLL64 (bare filename in system32).
+         * External CPU engine never disables Zero-Copy AHB, AAudio, XInput, or DXVK_CONFIG. */
+        setenv("HODLL64", (!cpu32 && cpu_res.use_external) ? cpu_res.dll_name : "aotx64ec.dll", 1);
+        if (direct || cpu32 || cpu_res.use_external) unsetenv("AOTX_HODLL64");
         else setenv("AOTX_HODLL64", hso, 1);
         setenv("AOTX_W62_TELEMETRY_PATH", tpath, 1);
         setenv("AOTX_PIN_TOPOLOGY", opts->enable_pin_topology ? "1" : "0", 1);
         setenv("AOTX_ENABLE_ADPF", opts->enable_adpf ? "1" : "0", 1);
         setenv("AOTX_TSO_MODE", tso_str, 1);
-        setenv("AOTX_FAST_FP", opts->enable_fast_fp ? "1" : "0", 1);
+        const bool game = session_game_fast;
+        setenv("AOTX_ADPF_TARGET_NS", (mobile || play) && !game ? "33333333" : "16666667",1);
+        setenv("AOTX_AHB", (mobile || play) ? "1" : "0", 1);
+        /* Retain short worker slices outside the measured Unity profile. */
+        setenv("AOTX_GAME_WORKER_REFILL", game && !strcmp(suffix,"_tld") ? "1" : "0",1);
+        setenv("AOTX_GAME_FAST", game ? "1" : "0", 1);
+        setenv("AOTX_FAST_FP", game ? "1" : "0", 1);
+        setenv("AOTX_DISK_CACHE_DIR", dcd, 1);
+        setenv("AOTX_DCACHE_EXEC", (game && session_dcache_exec) ? "1" : "0", 1);
         setenv("AOTX_PDATA_STACK_OPT", opts->pdata_stack_opt ? "1" : "0", 1);
         setenv("AOTX_ENABLE_PGO", opts->enable_pgo ? "1" : "0", 1);
-        setenv("WINEDLLOVERRIDES", "d3d11,dxgi=n;mscoree,mshtml=", 1);
+        /* Only shipped PE modules live on WINEDLLPATH. Never prefer a game's
+         * own XInput, audio or graphics shim. Wine expands names, not globs. */
+        static const char builtin_dlls[] =
+               "xinput1_3,xinput1_4,xinput9_1_0,winepulse.drv,d3d8,d3d9,d3d10core,d3d11,dxgi=b;"
+               "vcruntime140,vcruntime140_1,msvcp140,msvcp140_1,msvcp140_2,concrt140,"
+               "msvcr100,msvcr110,msvcr120,msvcp100,msvcp110,msvcp120,"
+               "d3dcompiler_39,d3dcompiler_42,d3dcompiler_43,d3dcompiler_46,d3dcompiler_47,"
+               "d3dx9_36,d3dx9_37,d3dx9_38,d3dx9_39,d3dx9_40,d3dx9_41,d3dx9_42,d3dx9_43,"
+               "d3dx10_43,d3dx11_43,xaudio2_7,xaudio2_8,xaudio2_9,xactengine3_7,"
+               "physxloader,physxcore,physxcooking,physxdevice,physxextensions=n,b;mscoree,mshtml=";
+        char overrides[sizeof(builtin_dlls) + 130];
+        snprintf(overrides, sizeof(overrides), "%s%s%s", builtin_dlls, dll ? ";" : "", dll ? dll : "");
+        setenv("WINEDLLOVERRIDES", overrides, 1);
         setenv("DXVK_STATE_CACHE_PATH", dc, 1); setenv("DXVK_LOG_PATH", dc, 1);
         setenv("DXVK_LOG_LEVEL", "info", 1);
         const char *wdbg = "fixme-all";
-        if (direct) wdbg = "+loaddll,err+all";
+        if (cpu32) {
+            setenv("AOTX_WOW64_VULKAN", "1", 1);
+            wdbg = exe_path && strstr(exe_path,"/mafia2.exe")
+                ? "-all,err+all,+msgbox,+win,+d3d9,+loaddll,warn+module"
+                : "-all,err+all,+loaddll,+module";
+        }
+        else if (direct) wdbg = "+loaddll,err+all";
+        if (is_game && exe_path && strstr(exe_path,"/preset/compat_probe_")) wdbg = "-all,err+all,+loaddll,warn+module";
         setenv("WINEDEBUG", wdbg, 1);
-        if (direct) {
+        if (direct || cpu32) {
             setenv("DXVK_SHADER_CACHE_PATH", dc, 1);
-            setenv("DXVK_CONFIG", "dxgi.maxDeviceMemory = 2048; dxgi.maxSharedMemory = 2048; dxvk.numCompilerThreads = 3", 1);
+            char config[384];
+            // DXVK clamps reported memory, it does not allocate or guarantee this amount.
+            snprintf(config, sizeof(config), "dxgi.maxDeviceMemory = %s; dxgi.maxSharedMemory = 2048; dxvk.numCompilerThreads = 3%s",
+                     gpu_cap ? gpu_cap : "2048", gpu_cap ? "; dxgi.customVendorId = 1002; dxgi.customDeviceId = 67df; "
+                     "d3d9.customVendorId = 1002; d3d9.customDeviceId = 67df" : "");
+            setenv("DXVK_CONFIG", config, 1);
             dprintf(2, "W82 exec=%s cwd=%s args=%s WINEDEBUG=%s cache=%s WINEPREFIX=%s DXVK_LOG_LEVEL=%s\n", exe_path,
                     opts->cwd ? opts->cwd : "auto", args ? args : "", getenv("WINEDEBUG"), dc, wpref, getenv("DXVK_LOG_LEVEL"));
         }
@@ -1862,6 +2389,11 @@ static int start_session_ex_locked(const aotx_w72c_session_opts_t *opts) {
             snprintf(nb, sizeof(nb), "%d", render_width);  setenv("AOTX_RENDER_WIDTH", nb, 1);
             snprintf(nb, sizeof(nb), "%d", render_height); setenv("AOTX_RENDER_HEIGHT", nb, 1);
         }
+        w72a_apply_os_wine_boost();
+        dprintf(2, "W16_CPU_ENGINE req=%s resolved=%s dll=%s ext=%d arch=%s ahb=%s fallback=%s\n",
+                req_cpu_engine, cpu_res.engine_id, cpu_res.dll_name, cpu_res.use_external ? 1 : 0,
+                cpu_res.arch, (mobile || play) ? "1" : "0",
+                cpu_res.fallback_reason[0] ? cpu_res.fallback_reason : "none");
         if (opts->cwd && opts->cwd[0]) { if (chdir(opts->cwd)) _exit(126); }
         else if (is_game) {
             char wd_buf[W72A_PATH_MAX]; snprintf(wd_buf, sizeof(wd_buf), "%s", exe_path);
@@ -1930,7 +2462,11 @@ static void stop_session_locked(void) {
     if (jm) (void)pthread_join(tm, NULL);
     if (jp) (void)pthread_join(tp, NULL);
     if (g_w72b.ready) {
-        pthread_mutex_lock(&g_audio_prod_lock); aotx_w72b_audio_stop(&g_w72b.audio); g_w72b.audio.pcm = NULL; pthread_mutex_unlock(&g_audio_prod_lock);
+        pthread_mutex_lock(&g_audio_prod_lock);
+        aotx_w72b_audio_stop(&g_w72b.audio);
+        if (g_w72b.audio.pcm) w72a_log(4,"W9 AAudio CLOSED");
+        g_w72b.audio.pcm = NULL;
+        pthread_mutex_unlock(&g_audio_prod_lock);
     }
 
     pthread_mutex_lock(&g_state_lock);
@@ -1938,9 +2474,12 @@ static void stop_session_locked(void) {
     if (g_st.stdout_fd >= 0) { close(g_st.stdout_fd); g_st.stdout_fd = -1; }
     if (g_st.stderr_fd >= 0) { close(g_st.stderr_fd); g_st.stderr_fd = -1; }
     g_st.running = g_st.session_active = false; g_st.child_pid = -1;
-    free(g_st.last_frame_rgba); g_st.last_frame_rgba = NULL;
-    g_st.last_frame_cap = 0; g_st.last_frame_w = g_st.last_frame_h = g_st.last_frame_stride = 0;
     pthread_mutex_unlock(&g_state_lock);
+    pthread_mutex_lock(&g_present_lock);
+    g_st.have_frame = g_st.staged_frame = false;
+    w10_release(g_st.last_frame_rgba,g_st.last_frame_cap); g_st.last_frame_rgba = NULL;
+    g_st.last_frame_cap = 0; g_st.last_frame_w = g_st.last_frame_h = g_st.last_frame_stride = 0;
+    pthread_mutex_unlock(&g_present_lock);
 }
 
 int aotx_w82_mount_games(const char *app_games, bool manager) {
@@ -1990,7 +2529,7 @@ int aotx_w72c_set_aspect_mode(int aspect_mode) {
     int rc = aotx_w72b_upscaler_set_aspect(g_w72b.upscaler, (aotx_aspect_mode_t)aspect_mode);
     if (rc == 0) {
         pthread_mutex_lock(&g_state_lock);
-        g_st.needs_represent = (g_st.last_frame_rgba != NULL);
+        g_st.needs_represent = g_st.have_frame;
         bool hp = g_st.presenter_started; if (hp) wake_presenter_locked();
         pthread_mutex_unlock(&g_state_lock);
         if (!hp) (void)represent_last_frame_now();
@@ -2051,11 +2590,17 @@ static void attach_window_locked_swap(void *win, int32_t w, int32_t h) {
     pthread_mutex_unlock(&g_state_lock);
     int vrc = 0; bool reinit_ok = false;
     pthread_mutex_lock(&g_present_lock);
+    snapshot_locked();
     void *old = g_st.window;
+    int hz = atomic_load(&game_hz);
+    if (win && !g_test_present_cb && set_frame_rate)
+        w72a_log(4,"Surface rate=%d compatibility=default rc=%d",hz ? hz : 60,set_frame_rate(win,hz ? (float)hz : 60.0f,0));
     if ((!g_test_present_cb || g_test_upscaler_bind_cb) && g_w72b.upscaler) {
         if (old && old != win) aotx_w72b_upscaler_detach_window(g_w72b.upscaler);
         g_st.window = win;
+        aotx_w72b_game_present(g_w72b.upscaler, hz != 0);
         vrc = bind_upscaler_with_fallback_locked(win, w, h, vklib, using_turnip, &reinit_ok);
+        if (hz && !vrc) w72a_log(4,"TSO17 Present: %s",aotx_w72b_present_info(g_w72b.upscaler));
     } else g_st.window = win;
     pthread_mutex_unlock(&g_present_lock);
     if (old) release_anw(old);
@@ -2083,7 +2628,7 @@ int aotx_w72a_set_surface_handle(void *win, int width, int height) {
     attach_window_locked_swap(win, w, h);
     pthread_mutex_lock(&g_state_lock);
     g_st.surface_width = w; g_st.surface_height = h;
-    g_st.needs_represent = (win != NULL && g_st.last_frame_rgba != NULL);
+    g_st.needs_represent = (win != NULL && g_st.have_frame);
     bool hp = g_st.presenter_started; if (hp) wake_presenter_locked();
     pthread_mutex_unlock(&g_state_lock);
     if (!hp && win) (void)represent_last_frame_now();
@@ -2104,7 +2649,7 @@ int aotx_w72a_surface_changed_handle(void *win, int width, int height) {
         (w != g_st.surface_width || h != g_st.surface_height)) g_st.surface_resize_count++;
     if (w > 0) g_st.surface_width = w;
     if (h > 0) g_st.surface_height = h;
-    g_st.needs_represent = (g_st.last_frame_rgba != NULL);
+    g_st.needs_represent = g_st.have_frame;
     bool hp = g_st.presenter_started; if (hp) wake_presenter_locked();
     pthread_mutex_unlock(&g_state_lock);
     if (!hp) (void)represent_last_frame_now();
@@ -2113,6 +2658,7 @@ int aotx_w72a_surface_changed_handle(void *win, int width, int height) {
 
 void aotx_w72a_surface_destroyed(void) {
     pthread_mutex_lock(&g_present_lock);
+    snapshot_locked();
     void *old = g_st.window; g_st.window = NULL;
     if (g_w72b.upscaler) aotx_w72b_upscaler_detach_window(g_w72b.upscaler);
     pthread_mutex_unlock(&g_present_lock);
@@ -2130,7 +2676,7 @@ void aotx_w72a_on_pause(void) {
 void aotx_w72a_on_resume(void) {
     if (g_w72b.ready) (void)aotx_w72b_audio_resume(&g_w72b.audio);
     pthread_mutex_lock(&g_state_lock);
-    g_st.paused = false; g_st.resume_count++; g_st.needs_represent = (g_st.last_frame_rgba != NULL);
+    g_st.paused = false; g_st.resume_count++; g_st.needs_represent = g_st.have_frame;
     bool hp = g_st.presenter_started; if (hp) wake_presenter_locked();
     pthread_mutex_unlock(&g_state_lock);
     if (!hp) (void)represent_last_frame_now();
@@ -2144,7 +2690,7 @@ int aotx_w72b_set_upscaler_config(int mode, float sharpness, int render_preset) 
         int32_t pw = 0, ph = 0; aotx_w72b_upscaler_preset_dims((aotx_render_preset_t)render_preset, &pw, &ph);
         pthread_mutex_lock(&g_state_lock);
         g_w72b.render_preset = render_preset; g_st.render_width = pw; g_st.render_height = ph;
-        g_st.needs_represent = (g_st.last_frame_rgba != NULL);
+        g_st.needs_represent = g_st.have_frame;
         bool hp = g_st.presenter_started; if (hp) wake_presenter_locked();
         pthread_mutex_unlock(&g_state_lock);
         if (!hp) (void)represent_last_frame_now();
@@ -2171,6 +2717,7 @@ int aotx_w72b_run_driver_fallback_selftest(const char *files_dir) {
     if (rc == 0 && snprintf(bad_win, sizeof(bad_win), "%s/drivers/bad_turnip_win.so", fdir) < (int)sizeof(bad_win)) {
         pthread_mutex_lock(&g_present_lock);
         if (g_st.window && (!g_test_present_cb || g_test_upscaler_bind_cb) && g_w72b.upscaler) {
+            snapshot_locked();
             had_win = true;
             if (bind_upscaler_with_fallback_locked(g_st.window, sw, sh, bad_win, true, &reinit_ok) != 0) rc = -EIO;
         }
@@ -2181,7 +2728,7 @@ int aotx_w72b_run_driver_fallback_selftest(const char *files_dir) {
     if (reinit_ok) g_w72b.driver_window_reinit_ok = true;
     if (rc == 0) { g_w72b.drv = di; g_w72b.drv_probed = true; }
     bool hp = g_st.presenter_started;
-    if (reinit_ok) { g_st.needs_represent = (g_st.last_frame_rgba != NULL); if (hp) wake_presenter_locked(); }
+    if (reinit_ok) { g_st.needs_represent = g_st.have_frame; if (hp) wake_presenter_locked(); }
     pthread_mutex_unlock(&g_state_lock);
     if (had_win && reinit_ok && !hp) (void)represent_last_frame_now();
     return rc;
@@ -2266,20 +2813,31 @@ int aotx_w72b_ipc_selftest(void) {
     }
     return -ETIMEDOUT;
 }
-int aotx_w72b_get_metrics_snapshot(float *out_f, size_t fcap, int32_t *out_i, size_t icap) {
+static inline int64_t u64_to_i64_sat(uint64_t v) {
+    return v > (uint64_t)INT64_MAX ? INT64_MAX : (int64_t)v;
+}
+static inline bool f32_is_finite_jni(float v) {
+    uint32_t b = 0u;
+    memcpy(&b, &v, sizeof(b));
+    return (b & 0x7f800000u) != 0x7f800000u;
+}
+int aotx_w72b_get_metrics_snapshot64(float *out_f, size_t fcap, int32_t *out_i, size_t icap,
+                                     int64_t *out_l, size_t lcap) {
     if (!out_f || !out_i || fcap < 8u || icap < 72u) return -EINVAL;
     w72b_ensure_init();
     aotx_w72b_metrics_snapshot_t ms; aotx_w72b_metrics_snapshot(&g_w72b.metrics, &ms);
     aotx_upscaler_stats_t us; memset(&us, 0, sizeof(us)); if (g_w72b.upscaler) aotx_w72b_upscaler_get_stats(g_w72b.upscaler, &us);
     aotx_audio_status_t as; aotx_w72b_audio_get_status(&g_w72b.audio, &as);
     bool want_ex = (fcap >= 14u && icap >= 84u);
+    bool want_l = (out_l != NULL && lcap > 0u);
+    bool want_telem = (want_ex || want_l || icap >= 90u || fcap >= 16u);
     uint64_t now = want_ex ? now_mono_ns() : 0ULL;
     bool need_scan = false;
     pthread_mutex_lock(&g_state_lock); aotx_input_stats_t is; aotx_w72b_input_get_stats(&g_w72b.input, &is);
     bool turnip = g_w72b.drv.using_turnip;
-    if (want_ex) {
+    if (want_telem) {
         refresh_wine_telemetry_locked();
-        need_scan = (!g_st.last_maps_ns || (now > g_st.last_maps_ns && now - g_st.last_maps_ns >= 1000000000ULL));
+        if (want_ex) need_scan = (!g_st.last_maps_ns || (now > g_st.last_maps_ns && now - g_st.last_maps_ns >= 1000000000ULL));
     }
     pthread_mutex_unlock(&g_state_lock);
     if (need_scan) {
@@ -2293,37 +2851,113 @@ int aotx_w72b_get_metrics_snapshot(float *out_f, size_t fcap, int32_t *out_i, si
     out_i[5] = !as.running ? 0 : (as.virtual_mode ? 1 : (as.low_latency_active ? 3 : 2));
     out_i[6] = (int32_t)is.preset; out_i[7] = (int32_t)ms.graph_count;
     for (uint32_t i = 0; i < AOTX_W72B_GRAPH_POINTS; ++i) out_i[8u + i] = i < ms.graph_count ? (int32_t)ms.frame_ms_x10[i] : 0;
-    if (want_ex) {
+    if (want_telem) {
         pthread_mutex_lock(&g_state_lock);
         bool run = g_st.running, wval = g_st.wine_telem_valid, wmok = g_st.wine_maps_scan_ok, amok = g_st.last_maps_ok;
+        bool gfast = g_st.active_game_fast;
         pid_t cpid = g_st.child_pid; double wrss = g_st.wine_maxrss_mb;
         uint64_t ah = g_st.wine_aot_hits, s1 = g_st.wine_stage1_steps, fp = g_st.frames_presented;
         uint64_t jh = g_st.wine_jit_hits, jb = g_st.wine_jit_blocks_compiled;
+        uint64_t dh = g_st.wine_dcache_hits, dlh = g_st.wine_dcache_load_hits, ecex = g_st.wine_ec_exit_calls;
+        uint64_t ahb_st = g_st.ahb_staged_frames, ahb_fr = g_st.ahb_frames, sim = g_st.wine_btcpu_sim_calls;
+        float cpu_ms = g_st.last_cpu_frame_ms;
         uint32_t fw = g_st.frame_width, fh = g_st.frame_height, twx = g_st.last_app_wx + (wval ? g_st.wine_total_wx_count : 0u);
-        int32_t ec = g_st.exit_code, lm = g_st.launch_mode;
+        int32_t ec = g_st.exit_code, lm = g_st.launch_mode, eng_kind = g_st.active_cpu_engine_kind, rbackend = g_st.render_backend;
         int32_t fmask = (g_st.tso_mode == 1 ? 1 : 0) | (g_st.enable_pgo ? 2 : 0) | (g_st.enable_fast_fp ? 4 : 0) |
             ((g_st.enable_adpf || g_st.presenter_adpf_active || g_st.wine_adpf_active) ? 8 : 0) |
             ((g_st.enable_pin_topology || g_st.presenter_pin_active || g_st.wine_pin_enabled) ? 16 : 0) |
             (g_st.pdata_stack_opt ? 32 : 0) | ((amok && (!wval || wmok)) ? 64 : 0);
         pthread_mutex_unlock(&g_state_lock);
-        double rss = read_proc_rss_mb(0) + ((run && cpid > 0) ? read_proc_rss_mb(cpid) : wrss);
-        out_f[8]  = (float)rss;
-        out_f[9]  = (ah + s1 > 0u) ? (float)(100.0 * (double)ah / (double)(ah + s1)) : -1.0f;
-        out_f[10] = (float)s1; out_f[11] = (float)fw; out_f[12] = (float)fh; out_f[13] = (float)us.dst_width;
-        out_i[72] = (int32_t)us.dst_height; out_i[73] = (int32_t)us.active_aspect;
-        out_i[74] = (int32_t)twx; out_i[75] = fmask;
-        out_i[76] = (int32_t)(ah > INT32_MAX ? INT32_MAX : ah);
-        out_i[77] = (int32_t)(s1 > INT32_MAX ? INT32_MAX : s1);
-        out_i[78] = run ? 1 : 0; out_i[79] = ec;
-        out_i[80] = (int32_t)(fp > INT32_MAX ? INT32_MAX : fp);
-        out_i[81] = (int32_t)(us.swapchain_recreates > INT32_MAX ? INT32_MAX : us.swapchain_recreates);
-        out_i[82] = as.buffer_mult > 0 ? as.buffer_mult : 1; out_i[83] = lm;
-        if (icap >= 86u) {
-            out_i[84] = (int32_t)(jh > INT32_MAX ? INT32_MAX : jh);
-            out_i[85] = (int32_t)(jb > INT32_MAX ? INT32_MAX : jb);
+        if (want_ex) {
+            double rss = read_proc_rss_mb(0) + ((run && cpid > 0) ? read_proc_rss_mb(cpid) : wrss);
+            out_f[8]  = (float)rss;
+            out_f[9]  = (ah + s1 > 0u) ? (float)(100.0 * (double)ah / (double)(ah + s1)) : -1.0f;
+            out_f[10] = (float)s1; out_f[11] = (float)fw; out_f[12] = (float)fh; out_f[13] = (float)us.dst_width;
+            out_i[72] = (int32_t)us.dst_height; out_i[73] = (int32_t)us.active_aspect;
+            out_i[74] = (int32_t)twx; out_i[75] = fmask;
+            out_i[76] = (int32_t)(ah > INT32_MAX ? INT32_MAX : ah);
+            out_i[77] = (int32_t)(s1 > INT32_MAX ? INT32_MAX : s1);
+            out_i[78] = run ? 1 : 0; out_i[79] = ec;
+            out_i[80] = (int32_t)(fp > INT32_MAX ? INT32_MAX : fp);
+            out_i[81] = (int32_t)(us.swapchain_recreates > INT32_MAX ? INT32_MAX : us.swapchain_recreates);
+            out_i[82] = as.buffer_mult > 0 ? as.buffer_mult : 1; out_i[83] = lm;
+            if (icap >= 86u) {
+                out_i[84] = (int32_t)(jh > INT32_MAX ? INT32_MAX : jh);
+                out_i[85] = (int32_t)(jb > INT32_MAX ? INT32_MAX : jb);
+            }
+        }
+        if (fcap >= AOTX_MET_F_LEN_64) {
+            out_f[14] = cpu_ms;
+            out_f[15] = -1.0f; /* No Vulkan GPU timestamp queries in presenter yet. */
+        }
+        if (icap >= AOTX_MET_I_LEN_64) {
+            out_i[86] = eng_kind;
+            out_i[87] = rbackend != AOTX_MET_BACKEND_UNKNOWN ? rbackend : (us.vulkan_active ? AOTX_MET_BACKEND_VK : AOTX_MET_BACKEND_UNKNOWN);
+            out_i[88] = atomic_load(&w9_ahb) ? 1 : 0;
+            out_i[89] = gfast ? 1 : 0;
+        }
+        if (want_l) {
+            int64_t tmp_l[AOTX_MET_L_LEN] = {
+                u64_to_i64_sat(ah), u64_to_i64_sat(s1), u64_to_i64_sat(fp),
+                u64_to_i64_sat(us.swapchain_recreates), u64_to_i64_sat(jh), u64_to_i64_sat(jb),
+                u64_to_i64_sat(dh), u64_to_i64_sat(dlh), u64_to_i64_sat(ecex),
+                u64_to_i64_sat(ahb_st), u64_to_i64_sat(as.underrun_count),
+                u64_to_i64_sat(sim), u64_to_i64_sat(ahb_fr)
+            };
+            size_t cn = lcap < AOTX_MET_L_LEN ? lcap : AOTX_MET_L_LEN;
+            memcpy(out_l, tmp_l, cn * sizeof(int64_t));
         }
     }
     return 0;
+}
+int aotx_w72b_get_metrics_snapshot(float *out_f, size_t fcap, int32_t *out_i, size_t icap) {
+    return aotx_w72b_get_metrics_snapshot64(out_f, fcap, out_i, icap, NULL, 0u);
+}
+int aotx_w72b_format_metrics_csv_row64(char *out, size_t out_cap, int64_t ts_ms,
+                                       const float *f, size_t fcap,
+                                       const int32_t *iv, size_t icap,
+                                       const int64_t *lv, size_t lcap,
+                                       float watts, float temp_c) {
+    if (!out || out_cap < 64u) return -EINVAL;
+    float fps = (f && fcap > 0u && f32_is_finite_jni(f[0])) ? f[0] : 0.0f;
+    float low1 = (f && fcap > 1u && f32_is_finite_jni(f[1])) ? f[1] : 0.0f;
+    float low01 = (f && fcap > 2u && f32_is_finite_jni(f[2])) ? f[2] : 0.0f;
+    float p50 = (f && fcap > 3u && f32_is_finite_jni(f[3])) ? f[3] : 0.0f;
+    float p99 = (f && fcap > 4u && f32_is_finite_jni(f[4])) ? f[4] : 0.0f;
+    float avg = (f && fcap > 5u && f32_is_finite_jni(f[5])) ? f[5] : 0.0f;
+    float thm = (f && fcap > 6u && f32_is_finite_jni(f[6])) ? f[6] : -1.0f;
+    float rss = (f && fcap > 8u && f32_is_finite_jni(f[8])) ? f[8] : 0.0f;
+    float aot_pct = (f && fcap > 9u && f32_is_finite_jni(f[9])) ? f[9] : -1.0f;
+    float cpu_ms = (f && fcap > 14u && f32_is_finite_jni(f[14])) ? f[14] : -1.0f;
+    float gpu_ms = (f && fcap > 15u && f32_is_finite_jni(f[15])) ? f[15] : -1.0f;
+    float wf = f32_is_finite_jni(watts) ? watts : 0.0f;
+    float tf = f32_is_finite_jni(temp_c) ? temp_c : 0.0f;
+    int32_t wx = (iv && icap > 74u) ? iv[74] : 0;
+    int32_t up = (iv && icap > 3u) ? iv[3] : 0;
+    int32_t asp = (iv && icap > 73u) ? iv[73] : 0;
+    int64_t s1 = (lv && lcap > AOTX_MET_L_STAGE1_STEPS) ? lv[AOTX_MET_L_STAGE1_STEPS] : ((iv && icap > 77u) ? (int64_t)iv[77] : 0);
+    int64_t sw = (lv && lcap > AOTX_MET_L_SWAPCHAIN_RECR) ? lv[AOTX_MET_L_SWAPCHAIN_RECR] : ((iv && icap > 81u) ? (int64_t)iv[81] : 0);
+    int64_t jh = (lv && lcap > AOTX_MET_L_JIT_HITS) ? lv[AOTX_MET_L_JIT_HITS] : ((iv && icap > 84u) ? (int64_t)iv[84] : 0);
+    int64_t jb = (lv && lcap > AOTX_MET_L_JIT_BLOCKS) ? lv[AOTX_MET_L_JIT_BLOCKS] : ((iv && icap > 85u) ? (int64_t)iv[85] : 0);
+    int64_t ah = (lv && lcap > AOTX_MET_L_AOT_HITS) ? lv[AOTX_MET_L_AOT_HITS] : ((iv && icap > 76u) ? (int64_t)iv[76] : 0);
+    int64_t fp = (lv && lcap > AOTX_MET_L_FRAMES) ? lv[AOTX_MET_L_FRAMES] : ((iv && icap > 80u) ? (int64_t)iv[80] : 0);
+    int64_t dh = (lv && lcap > AOTX_MET_L_DCACHE_HITS) ? lv[AOTX_MET_L_DCACHE_HITS] : 0;
+    int64_t dlh = (lv && lcap > AOTX_MET_L_DCACHE_LOAD_HITS) ? lv[AOTX_MET_L_DCACHE_LOAD_HITS] : 0;
+    int64_t ecex = (lv && lcap > AOTX_MET_L_EC_EXITS) ? lv[AOTX_MET_L_EC_EXITS] : 0;
+    int64_t ahb_st = (lv && lcap > AOTX_MET_L_AHB_STAGED) ? lv[AOTX_MET_L_AHB_STAGED] : 0;
+    int64_t xruns = (lv && lcap > AOTX_MET_L_AAUDIO_XRUNS) ? lv[AOTX_MET_L_AAUDIO_XRUNS] : 0;
+    int64_t sim = (lv && lcap > AOTX_MET_L_BTCPU_SIM_CALLS) ? lv[AOTX_MET_L_BTCPU_SIM_CALLS] : 0;
+    int64_t ahb_fr = (lv && lcap > AOTX_MET_L_AHB_FRAMES) ? lv[AOTX_MET_L_AHB_FRAMES] : 0;
+    int n = snprintf(out, out_cap,
+        "%" PRId64 ",%.1f,%.1f,%.1f,%.2f,%.2f,%.2f,%.2f,%.2f,%.1f,%.1f,%.1f,"
+        "%" PRId64 ",%d,%d,%d,%" PRId64 ",%" PRId64 ",%" PRId64 ","
+        "%" PRId64 ",%" PRId64 ",%" PRId64 ",%" PRId64 ",%" PRId64 ","
+        "%" PRId64 ",%" PRId64 ",%" PRId64 ",%" PRId64 ",%.2f,%.2f",
+        ts_ms, (double)fps, (double)low1, (double)low01, (double)p50, (double)p99, (double)avg, (double)thm,
+        (double)wf, (double)tf, (double)rss, (double)aot_pct,
+        s1, wx, up, asp, sw, jh, jb, ah, fp, dh, dlh, ecex, ahb_st, xruns, sim, ahb_fr,
+        (double)cpu_ms, (double)gpu_ms);
+    return (n > 0 && (size_t)n < out_cap) ? n : -ENOBUFS;
 }
 
 /* ---- Thread-safe Telemetry & Runtime Info JSON ---- */
@@ -2354,6 +2988,11 @@ int aotx_w72a_get_telemetry_json(char *out, size_t out_cap) {
     uint64_t fpres = g_st.frames_presented, ahits = g_st.wine_aot_hits, s1s = g_st.wine_stage1_steps;
     int prev_segv = g_st.wine_telem_valid ? g_st.wine_jit_has_prev_segv : -1;
     uint64_t jhits = g_st.wine_jit_hits, jblks = g_st.wine_jit_blocks_compiled;
+    uint64_t dhits = g_st.wine_dcache_hits, dlhits = g_st.wine_dcache_load_hits, ecex = g_st.wine_ec_exit_calls;
+    uint64_t ahb_st = g_st.ahb_staged_frames, ahb_fr = g_st.ahb_frames;
+    int32_t eng_kind = g_st.active_cpu_engine_kind, rbackend = g_st.render_backend;
+    bool gfast = g_st.active_game_fast;
+    float cpu_ms = g_st.last_cpu_frame_ms;
     uint64_t sims = g_st.wine_btcpu_sim_calls, adpf_rep = g_st.presenter_adpf_reports + g_st.wine_adpf_reports;
     uint64_t wpinned = g_st.wine_pinned_threads;
     double wrss = g_st.wine_maxrss_mb, pp50 = g_st.probe_p50_ms, pp99 = g_st.probe_p99_ms, pavg = g_st.probe_avg_ms;
@@ -2434,6 +3073,9 @@ int aotx_w72a_get_telemetry_json(char *out, size_t out_cap) {
         "\"pause_count\":%u,\"resume_count\":%u,\"surface_width\":%d,\"surface_height\":%d,"
         "\"frame_width\":%u,\"frame_height\":%u,\"aot_hits\":%" PRIu64 ",\"stage1_steps\":%" PRIu64 ","
         "\"jit_has_prev_segv\":%d,\"jit_hits\":%" PRIu64 ",\"jit_blocks_compiled\":%" PRIu64 ","
+        "\"dcache_hits\":%" PRIu64 ",\"dcache_load_hits\":%" PRIu64 ",\"ec_exit_calls\":%" PRIu64 ","
+        "\"ahb_active\":%s,\"ahb_staged_frames\":%" PRIu64 ",\"ahb_frames\":%" PRIu64 ","
+        "\"cpu_engine_kind\":%d,\"render_backend\":%d,\"jit_fast\":%s,\"cpu_frame_ms\":%.3f,"
         "\"btcpu_simulate_calls\":%" PRIu64 ",\"adpf_active\":%s,\"adpf_reports_sent\":%" PRIu64 ","
         "\"pin_topology_active\":%s,\"wine_pinned_threads\":%" PRIu64 ","
         "\"hwcap\":\"0x%016" PRIx64 "\",\"hwcap2\":\"0x%016" PRIx64 "\",\"rss_mb\":%.2f,"
@@ -2457,7 +3099,9 @@ int aotx_w72a_get_telemetry_json(char *out, size_t out_cap) {
         is.preset, is.mouse_mode, is.enqueued, is.dropped,
         is.physical_gamepad_detected?"true":"false", is.touch_overlay_hidden?"true":"false", (unsigned)is.connected_slots_mask,
         fpres, rcnt, rb_ok?"true":"false", sres, fres,
-        pc, rc, sw, sh, fw, fh, ahits, s1s, prev_segv, jhits, jblks, sims, adpf_act?"true":"false", adpf_rep,
+        pc, rc, sw, sh, fw, fh, ahits, s1s, prev_segv, jhits, jblks,
+        dhits, dlhits, ecex, atomic_load(&w9_ahb)?"true":"false", ahb_st, ahb_fr,
+        eng_kind, rbackend, gfast?"true":"false", (double)cpu_ms, sims, adpf_act?"true":"false", adpf_rep,
         pin_act?"true":"false", wpinned, hwc.hwcap, hwc.hwcap2, rss_mb, mok?"true":"false", awx, twx,
         wvalid?"true":"false", wmok?"true":"false", wtot_wx, pp50, pp99, pavg,
         chit?"true":"false", ckey, eerr, dd_ok?"true":"false", eddp, edds, lmode,
@@ -2483,6 +3127,13 @@ int aotx_w72a_get_runtime_info_json(char *out, size_t out_cap) {
         tok?topo.prime_mask:UINT64_C(0), tok?topo.perf_mask:UINT64_C(0), tok?topo.eff_mask:UINT64_C(0),
         (int)getpid(), ectx);
     return (n > 0 && (size_t)n < out_cap) ? n : -ENOBUFS;
+}
+
+int aotx_w72c_set_dcache_exec(bool enable) {
+    pthread_mutex_lock(&g_state_lock);
+    g_st.dcache_exec = enable;
+    pthread_mutex_unlock(&g_state_lock);
+    return 0;
 }
 
 /* ---- JNI Exports (dev.aotx64.launcher.LauncherBridge) ---- */
@@ -2523,7 +3174,8 @@ JNI_EXP void JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativeStopSession(J
     (void)e; (void)c; aotx_w72a_stop_session();
 }
 JNI_EXP jint JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativeSetSurface(
-        JNIEnv *e, jclass c, jobject s, jint w, jint h) {
+        JNIEnv *e, jclass c, jobject s, jint w, jint h, jint hz) {
+    atomic_store(&game_hz, hz);
     (void)c; anw_ensure_loaded();
     void *win = (s && g_anw.from_surface && g_anw.release) ? g_anw.from_surface(e, s) : NULL;
     return (jint)aotx_w72a_set_surface_handle(win, (int)w, (int)h);
@@ -2580,6 +3232,22 @@ JNI_EXP jint JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativeGetMetricsSna
     if (rc == 0) { (*e)->SetFloatArrayRegion(e, jf, 0, (jsize)fn, f); (*e)->SetIntArrayRegion(e, ji, 0, (jsize)in, (const jint *)iv); }
     return (jint)rc;
 }
+JNI_EXP jint JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativeGetMetricsSnapshot64(JNIEnv *e, jclass c, jfloatArray jf, jintArray ji, jlongArray jl) {
+    (void)c; if (!jf || !ji || !jl) return -EINVAL;
+    jsize fl = (*e)->GetArrayLength(e, jf), il = (*e)->GetArrayLength(e, ji), ll = (*e)->GetArrayLength(e, jl);
+    if (fl < 8 || il < 72 || ll < 1) return -EINVAL;
+    size_t fn = fl >= 16 ? 16u : fl >= 14 ? 14u : 8u;
+    size_t in = il >= 90 ? 90u : il >= 86 ? 86u : il >= 84 ? 84u : 72u;
+    size_t ln = ll >= (jsize)AOTX_MET_L_LEN ? AOTX_MET_L_LEN : (size_t)ll;
+    float f[AOTX_MET_F_LEN_64] = {0}; int32_t iv[AOTX_MET_I_LEN_64] = {0}; int64_t lv[AOTX_MET_L_LEN] = {0};
+    int rc = aotx_w72b_get_metrics_snapshot64(f, fn, iv, in, lv, ln);
+    if (rc == 0) {
+        (*e)->SetFloatArrayRegion(e, jf, 0, (jsize)fn, f);
+        (*e)->SetIntArrayRegion(e, ji, 0, (jsize)in, (const jint *)iv);
+        (*e)->SetLongArrayRegion(e, jl, 0, (jsize)ln, (const jlong *)lv);
+    }
+    return (jint)rc;
+}
 JNI_EXP jint JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativeSetDriveD(JNIEnv *e, jclass c, jobject app) {
     char dir[W72A_PATH_MAX];
     jmethodID app_dir = (*e)->GetStaticMethodID(e, c, "appGamesPath", "(Landroid/content/Context;)Ljava/lang/String;");
@@ -2593,17 +3261,102 @@ JNI_EXP jint JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativeSetDriveD(JNI
     return aotx_w82_mount_games(dir, manager == JNI_TRUE);
 }
 JNI_EXP jint JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativeSetAspectMode(JNIEnv *e, jclass c, jint a) { (void)e; (void)c; return (jint)aotx_w72c_set_aspect_mode((int)a); }
+JNI_EXP void JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativePlaySettings(JNIEnv *e,jclass c,jboolean explicit_profile,jint volume) {
+    (void)e; (void)c; w72b_ensure_init();
+    atomic_store(&w9_selected,explicit_profile==JNI_TRUE);
+    atomic_store(&g_w72b.audio.volume,volume<0?0:volume>100?100:volume);
+}
+JNI_EXP jint JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativePlayStatus(JNIEnv *e,jclass c,jboolean report) {
+    (void)e; (void)c;
+    if (report) {
+        char info[320]; pthread_mutex_lock(&g_audio_prod_lock);
+        w9_audio_report(&g_w72b.audio,info,sizeof info);
+        pthread_mutex_unlock(&g_audio_prod_lock);
+        w72a_log(4,"W9 %s",info);
+    }
+    return atomic_load(&w9_ahb) | (atomic_load(&g_w72b.audio.stream_active)<<1);
+}
 JNI_EXP jint JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativeSetAudioConfig(JNIEnv *e, jclass c, jboolean s, jint m) { (void)e; (void)c; return (jint)aotx_w72c_set_audio_config(s == JNI_TRUE, (int32_t)m); }
 JNI_EXP jstring JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativeGetLastStderrTail(JNIEnv *e, jclass c, jint ml) {
-    (void)c; char *b = calloc(1u, 8192u); if (!b) return (*e)->NewStringUTF(e, "");
+    (void)c; char *b = w10_calloc(1u, 8192u); if (!b) return (*e)->NewStringUTF(e, "");
     (void)aotx_w72c_get_stderr_tail(b, 8192u, (int)ml); jstring r = (*e)->NewStringUTF(e, b); free(b); return r;
 }
 JNI_EXP jstring JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativeListAotCacheJson(JNIEnv *e, jclass c, jstring ca) {
-    (void)c; char cd[W72A_PATH_MAX]; char *b = jstr_copy(e, ca, cd, sizeof(cd)) ? calloc(1u, 32768u) : NULL;
+    (void)c; char cd[W72A_PATH_MAX]; char *b = jstr_copy(e, ca, cd, sizeof(cd)) ? w10_calloc(1u, 32768u) : NULL;
     if (!b) return (*e)->NewStringUTF(e, "[]");
     if (aotx_w72c_list_aot_cache_json(cd, b, 32768u) < 0) snprintf(b, 32768u, "[]");
     jstring r = (*e)->NewStringUTF(e, b); free(b); return r;
 }
+static int w16_set_cpu_engine_internal(const char *engine) {
+    pthread_mutex_lock(&g_state_lock);
+    if (!engine || !engine[0] || strcmp(engine, "aotx64") == 0) {
+        snprintf(g_st.cpu_engine, sizeof(g_st.cpu_engine), "aotx64");
+        pthread_mutex_unlock(&g_state_lock);
+        return 0;
+    }
+    if (w16_cpu_is_allowed_name(engine, NULL)) {
+        snprintf(g_st.cpu_engine, sizeof(g_st.cpu_engine), "%s", engine);
+        pthread_mutex_unlock(&g_state_lock);
+        return 0;
+    }
+    /* Fail closed back to built-in aotx64 on invalid or traversal input. */
+    snprintf(g_st.cpu_engine, sizeof(g_st.cpu_engine), "aotx64");
+    pthread_mutex_unlock(&g_state_lock);
+    return -EINVAL;
+}
+
+static int w16_list_cpu_engines_json_internal(const char *files_dir, char *out, size_t out_cap) {
+    if (!out || out_cap < 8u) return -EINVAL;
+    int pos = snprintf(out, out_cap,
+        "[{\"id\":\"aotx64\",\"label\":\"aotx64 (Встроенный)\",\"arch\":\"both\",\"verified\":true}");
+    if (pos <= 0 || (size_t)pos + 4u >= out_cap) return -ENOBUFS;
+    if (files_dir && files_dir[0]) {
+        char cpu_dir[W72A_PATH_MAX];
+        if (snprintf(cpu_dir, sizeof(cpu_dir), "%s/compat_packs/cpu", files_dir) < (int)sizeof(cpu_dir)) {
+            w16_cpu_mod_t mods[4];
+            size_t n = w16_cpu_list_verified(cpu_dir, mods, 4u);
+            for (size_t i = 0; i < n; ++i) {
+                const char *arch_lbl = strcmp(mods[i].arch, "wow64") == 0 ? "WoW64" : "ARM64EC";
+                int w = snprintf(out + pos, out_cap - (size_t)pos,
+                    ",{\"id\":\"%s\",\"label\":\"%s (%s)\",\"arch\":\"%s\",\"verified\":true,\"sha256\":\"%s\"}",
+                    mods[i].name, mods[i].name, arch_lbl, mods[i].arch, mods[i].sha256_hex);
+                if (w <= 0 || (size_t)pos + (size_t)w + 2u >= out_cap) break;
+                pos += w;
+            }
+        }
+    }
+    if ((size_t)pos + 2u >= out_cap) return -ENOBUFS;
+    out[pos++] = ']';
+    out[pos] = '\0';
+    return pos;
+}
+
+JNI_EXP jstring JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativeListCpuEnginesJson(JNIEnv *e, jclass c, jstring fdir) {
+    (void)c;
+    char fd[W72A_PATH_MAX] = {0};
+    if (fdir && !jstr_copy(e, fdir, fd, sizeof(fd))) fd[0] = '\0';
+    char buf[2048];
+    if (w16_list_cpu_engines_json_internal(fd[0] ? fd : NULL, buf, sizeof(buf)) < 0) {
+        return (*e)->NewStringUTF(e, "[{\"id\":\"aotx64\",\"label\":\"aotx64 (Встроенный)\",\"arch\":\"both\",\"verified\":true}]");
+    }
+    return (*e)->NewStringUTF(e, buf);
+}
+JNI_EXP jint JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativeSetDcacheExec(JNIEnv *e, jclass c, jboolean enabled) {
+    (void)e; (void)c;
+    return (jint)aotx_w72c_set_dcache_exec(enabled == JNI_TRUE);
+}
+
+JNI_EXP jint JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativeSetCpuEngine(JNIEnv *e, jclass c, jstring engine) {
+    (void)c;
+    char en[64] = {0};
+    if (!engine) return (jint)w16_set_cpu_engine_internal("aotx64");
+    if (!jstr_copy(e, engine, en, sizeof(en))) {
+        (void)w16_set_cpu_engine_internal("aotx64");
+        return -EINVAL;
+    }
+    return (jint)w16_set_cpu_engine_internal(en);
+}
+
 JNI_EXP jint JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativeFinishImportAny(JNIEnv *e, jclass c, jstring dir, jstring tmp, jstring name, jlong sz, jstring ext) {
     (void)c; char d[W72A_PATH_MAX], t[256], n[256], x[16];
     if (!jstr_copy(e, dir, d, sizeof(d)) || !jstr_copy(e, tmp, t, sizeof(t)) || !jstr_copy(e, name, n, sizeof(n)) || !jstr_copy(e, ext, x, sizeof(x))) return -EINVAL;
@@ -2616,7 +3369,7 @@ JNI_EXP jint JNICALL Java_dev_aotx64_launcher_LauncherBridge_nativeStartSessionE
     (void)c; char ex[W72A_PATH_MAX] = {0}, ao[W72A_PATH_MAX] = {0}, cw[W72A_PATH_MAX] = {0}, ar[1024] = {0}; char *ev = NULL;
     if ((exe && !jstr_copy(e, exe, ex, sizeof(ex))) || (aot && !jstr_copy(e, aot, ao, sizeof(ao))) ||
         (cwd && !jstr_copy(e, cwd, cw, sizeof(cw))) || (args && !jstr_copy(e, args, ar, sizeof(ar)))) return -EINVAL;
-    if (env && (!(ev = calloc(1u, 4096u)) || !jstr_copy(e, env, ev, 4096u))) { free(ev); return ev ? -EINVAL : -ENOMEM; }
+    if (env && (!(ev = w10_calloc(1u, 4096u)) || !jstr_copy(e, env, ev, 4096u))) { free(ev); return ev ? -EINVAL : -ENOMEM; }
     aotx_w72c_session_opts_t o = { (int32_t)lm, ex[0]?ex:NULL, ao[0]?ao:NULL, cw[0]?cw:NULL, ar[0]?ar:NULL, (ev&&ev[0])?ev:NULL,
         pgo==JNI_TRUE, (int32_t)tso, ffp==JNI_TRUE, pdata==JNI_TRUE, pin==JNI_TRUE, adpf==JNI_TRUE,
         (int32_t)rw, (int32_t)rh, (int32_t)fps, (int32_t)asp, asafe==JNI_TRUE, amult>0?(int32_t)amult:1 };

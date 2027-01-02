@@ -39,7 +39,7 @@ ensure_presets() {
     [[ -f "$probe_pgo" ]] || { echo "Missing $probe_pgo" >&2; exit 1; }
     "$cli" compile "$pdir/dx11_window_probe.exe" --compact-map --preserve-flags --pgo-profile "$probe_pgo" --pdata-stack-opt --emit-hwcap-meta "$pdir/dx11_window_probe.pgo.aot.hwcap" -o "$pdir/dx11_window_probe.pgo.aot" --stats-json > "$pdir/pgo.stats.json"; "$cli" verify-map "$pdir/dx11_window_probe.pgo.aot" --format json > "$pdir/pgo.verify.json"
 }
-common=(-std=gnu11 -Wall -Wextra -Werror -fvisibility=hidden -fPIC -ffunction-sections -fdata-sections -pthread); jni_srcs=(w7_2a_launcher_jni w7_1_platform w7_2b_audio w7_2b_driver w7_2b_upscaler w7_2b_input w7_2b_metrics)
+common=(-std=gnu11 -Wall -Wextra -Werror -fvisibility=hidden -fPIC -ffunction-sections -fdata-sections -pthread); jni_srcs=(w9_audio_aaudio w7_2a_launcher_jni w7_1_platform w7_2b_audio w7_2b_driver w7_2b_upscaler w7_2b_input w7_2b_metrics)
 if [[ $mode == --host-* ]]; then
     [[ $mode == --host-asan ]] && san=address,undefined || san=thread; out="$work/host-$san"; mkdir -p "$out"; compile_shaders
     cfiles=("$native/w7_2a_surface_bridge.c"); for s in "${jni_srcs[@]}"; do [[ $s == w7_2b_upscaler ]] || cfiles+=("$native/$s.c"); done
@@ -144,7 +144,7 @@ fi
 if [[ $mode == --dev-apk ]] && current "$work/w7_2b_shaders_spv.h" "$native"/shaders/w7_2b_*; then
     echo 'Reusing shaders'
 else compile_shaders; fi
-if ! current "$arm/aotx64ec.so" "$native"/{w6_2_jit,w6_2_unixlib,w7_1_platform}.{c,h} "$native"/{w5_maps.h,w5_2_hodll64.h,build_w6_2_runner.sh} ||
+if ! current "$arm/aotx64ec.so" "$native"/{w6_2_jit,w6_2_unixlib,w7_1_platform}.{c,h} "$native"/{w5_maps.h,w5_2_hodll64.h,w10_va.h,w10_wow64.h,w10_i386_step.h,w10_fp.h,w10_fp_step.h,w10_fp_jit.h,w10_i386_run.h,build_w6_2_runner.sh} ||
    ! current "$arm/aotx64ec.dll" "$native"/{w6_2_aotx64ec_dll.c,w6_2_aotx64ec.def,w6_2_unixlib.h,build_w6_2_runner.sh} ||
    ! current "$arm/w6_2_runner.o" "$native/w6_2_runner.c" || [[ ! -s $arm/w6_2_jit.o || ! -s $arm/libaotx_hodll64.so ]]; then
     bash "$native/build_w6_2_runner.sh" "$w62_mode" > "$work/w62-build.log" 2>&1 || { tail -n 40 "$work/w62-build.log"; exit 1; }
@@ -160,7 +160,7 @@ if [[ $mode == --dev-apk ]] && presets_current; then echo 'Reusing presets'; els
 sdk=$(find_sdk_root); android_jar="$sdk/platforms/android-35/android.jar"; bt=$(find_build_tools "$sdk"); ndk_bin=$(find_ndk_bin); cc="$ndk_bin/clang"
 flags=(--target=aarch64-linux-android29 -ffixed-x18 -O2 "${common[@]}"); ldopts=(-Wl,-z,max-page-size=16384 -Wl,-z,noexecstack -Wl,-z,now -Wl,-z,defs -Wl,--gc-sections); mkdir -p "$work/arm64"; jni_objs=()
 for s in "${jni_srcs[@]}"; do "$cc" "${flags[@]}" -I"$native" -I"$work" -c "$native/$s.c" -o "$work/arm64/$s.o"; jni_objs+=("$work/arm64/$s.o"); done
-"$cc" "${flags[@]}" "${ldopts[@]}" -shared -Wl,-soname,libaotx_launcher_jni.so "${jni_objs[@]}" -ldl -o "$arm/libaotx_launcher_jni.so"
+"$cc" "${flags[@]}" "${ldopts[@]}" -shared -Wl,-soname,libaotx_launcher_jni.so "${jni_objs[@]}" -laaudio -lm -ldl -o "$arm/libaotx_launcher_jni.so"
 "$cc" "${flags[@]}" -I"$native" -c "$native/w8_2_readonly.c" -o "$work/arm64/w8_2_readonly.o"
 "$cc" "${flags[@]}" -I"$native" -c "$native/w7_2a_surface_bridge.c" -o "$work/arm64/w7_2a_surface_bridge.o"
 "$cc" "${flags[@]}" "${ldopts[@]}" -shared -Wl,-soname,libaotx_surface_bridge.so "$work/arm64/w7_2a_surface_bridge.o" "$work/arm64/w8_2_readonly.o" -ldl -o "$arm/libaotx_surface_bridge.so"
@@ -173,12 +173,12 @@ import re, subprocess, sys; ndk_bin, sep = sys.argv[1], sys.argv.index('--objs')
 for path in sos:
     info = out('readelf','-lWd',path); loads = [s.split() for s in info.splitlines() if s.strip().startswith('LOAD ')]; stack = [s.split() for s in info.splitlines() if s.strip().startswith('GNU_STACK ')]
     assert loads and all(s[-1]=='0x4000' and not set('WE').issubset(''.join(s[6:-1])) for s in loads) and len(stack)==1 and stack[0][6:-1]==['RW'], (path, loads, stack)
-    deps = set(re.findall(r'\(NEEDED\).*?\[(.*?)\]', info)); assert deps and deps <= {'libc.so','libdl.so'}, (path, deps)
+    deps = set(re.findall(r'\(NEEDED\).*?\[(.*?)\]', info)); assert deps and deps <= ({'libc.so','libdl.so','libaaudio.so','libm.so'} if path == sos[0] else {'libc.so','libdl.so'}), (path, deps)
 assert '__emutls_get_address' not in out('readelf','-rW',*(sos+objs)) and '__emutls_get_address' not in out(ndk_bin+'/llvm-objdump','-dr',*(sos+objs))
 syms = {r.split()[-1] for r in out(ndk_bin+'/llvm-nm','-D','--defined-only',sos[0]).splitlines()}
 for m in ('nativeSetUpscalerConfig','nativeConfigureVulkanDriver','nativeRunDriverFallbackSelfTest','nativeIpcSelfTest','nativeAudioSelfTest','nativeSendMouseEvent','nativeSendKeyEvent','nativeSendGamepadState','nativeSetInputPreset','nativeGetMetricsSnapshot','nativeSetDriveD','nativeStartSessionEx','nativeSetAspectMode','nativeSetAudioConfig','nativeGetLastStderrTail','nativeListAotCacheJson','nativeFinishImportAny'):
     assert f'Java_dev_aotx64_launcher_LauncherBridge_{m}' in syms, f'Missing JNI: {m}'
-print(f'PASS W7-2c ELF: {len(sos)} sos + {len(objs)} objs, LOAD=0x4000, GNU_STACK=RW, NEEDED<=libc+libdl, emutls=0')
+print(f'PASS W7-2c ELF: {len(sos)} sos + {len(objs)} objs, LOAD=0x4000, GNU_STACK=RW, NEEDED checked per library, emutls=0')
 PY
 scan=(); for p in "${jni_objs[@]}" "$work/arm64/w7_2a_surface_bridge.o" "$work/arm64/w8_2_readonly.o" "${w62_objs[@]}" "$arm/libaotx_launcher_jni.so" "$arm/libaotx_surface_bridge.so" "$arm/aotx64ec.so" "$arm/libaotx_hodll64.so"; do scan+=(--scan "$p"); done
 if [[ $work == target/w82b ]]; then scan+=(--scan "$work/ntdll.so"); fi
@@ -186,6 +186,10 @@ if [[ $work == target/w8[12] || $work == target/w82b ]]; then scan+=(--scan "$wo
 bash scripts/gates/g2_abi_audit.sh --self-test --require-scan "${scan[@]}" | tee "$work/g2.log"
 fi
 
+if [[ $work == target/w82b ]]; then
+    python3 "$native/w9_wine.py" "$stage" "$work/w9"
+    bash "$native/w10_pe.sh" "$stage" "$work/w10"
+fi
 # 4. Compile Java -> dex, package wine_runtime.zip (incl. explorer/winecfg/taskmgr + transitive DLLs), align & sign APK.
 ui_dir=android/w7_2a_launcher
 mapfile -t jinputs < <(find "$ui_dir/src" -name '*.java' -type f | sort)
@@ -202,8 +206,8 @@ else
 fi
 aapt_ver=(); [[ $work != target/w82b ]] || aapt_ver=(--version-name 0.8.2b --replace-version)
 "$bt/aapt2" link "${aapt_ver[@]}" --manifest "$ui_dir/AndroidManifest.xml" -I "$android_jar" -o "$work/base.apk"
-python3 - "$stage/out" "$arm" "$work" "$arm/libaotx_surface_bridge.so" "$mode" "$prebuilt" <<'PY'
-import hashlib, pathlib, struct, subprocess, sys, zipfile
+python3 - "$stage/out" "$arm" "$work" "$arm/libaotx_surface_bridge.so" "$mode" "$prebuilt" "$ndk_bin/llvm-objdump" <<'PY'
+import hashlib, pathlib, re, struct, subprocess, sys, zipfile
 stage_out, arm, work, bridge_so = map(pathlib.Path, sys.argv[1:5]); wine_out, dxvk_out = stage_out/'wine', stage_out/'dxvk'; w_win, w_unix = wine_out/'lib/wine/aarch64-windows', wine_out/'lib/wine/aarch64-unix'
 curated = set('advapi32.dll advpack.dll apisetschema.dll atl100.dll avicap32.dll bcrypt.dll bcryptprimitives.dll cabinet.dll cfgmgr32.dll cmd.exe colorcnv.dll combase.dll comctl32.dll comctl32_v6.dll comdlg32.dll coml2.dll compstui.dll concrt140.dll conhost.exe control.exe crypt32.dll cryptbase.dll cryptdlg.dll cryptnet.dll cryptsp.dll cryptui.dll d3dcompiler_47.dll dbghelp.dll devenum.dll dhcpcsvc.dll dinput8.dll dnsapi.dll dsound.dll dwmapi.dll dwrite.dll explorer.exe explorerframe.dll gdi32.dll gdiplus.dll hid.dll hidclass.sys hidparse.sys ieframe.dll iexplore.exe imaadp32.acm imagehlp.dll imm32.dll iphlpapi.dll kernel32.dll kernelbase.dll l3codeca.acm l3codecx.ax localspl.dll mfasfsrcsnk.dll mfh264enc.dll mfmp4srcsnk.dll mfplat.dll mlang.dll mmdevapi.dll mountmgr.sys mp3dmod.dll mpr.dll msacm32.dll msadp32.acm msauddecmft.dll msdmo.dll msg711.acm msgsm32.acm msimg32.dll msisip.dll msmpeg2vdec.dll msvcp120.dll msvcp140.dll msvcr120.dll msvcrt.dll msvdsp.dll msvfw32.dll msvproc.dll ndis.sys netapi32.dll netutils.dll newdev.dll nsi.dll nsiproxy.sys ntdll.dll ntoskrnl.exe ole32.dll oleacc.dll oleaut32.dll openal32.dll opengl32.dll plugplay.exe powrprof.dll propsys.dll psapi.dll qcap.dll qedit.dll quartz.dll resampledmo.dll rpcrt4.dll rpcss.exe rsaenh.dll rtworkq.dll rundll32.exe sechost.dll secur32.dll services.exe setupapi.dll shcore.dll shdocvw.dll shell32.dll shlwapi.dll spoolss.dll start.exe svchost.exe taskmgr.exe ucrtbase.dll urlmon.dll user32.dll userenv.dll uxtheme.dll vcruntime140.dll vcruntime140_1.dll version.dll vidreszr.dll wevtsvc.dll win32u.dll windowscodecs.dll wineboot.exe winebth.sys winebus.sys winecfg.exe winedevice.exe winedmo.dll winefile.exe winehid.sys wineps.drv winevulkan.dll winhttp.dll wininet.dll winmm.dll winprint.dll winspool.drv wintrust.dll wmvdecod.dll ws2_32.dll wsock32.dll wtsapi32.dll xaudio2_7.dll xinput1_3.dll xinput1_4.dll'.split())
 dx11_23 = set('wined3d.dll pdh.dll avrt.dll msvcp140_1.dll ncrypt.dll vcomp140.dll msvcp140_2.dll d3d10core.dll d3d9.dll d3dcompiler_43.dll d3dx11_43.dll vulkan-1.dll xaudio2_8.dll x3daudio1_7.dll xapofx1_5.dll xinput9_1_0.dll evr.dll wmvcore.dll schannel.dll wer.dll ddraw.dll glu32.dll dxva2.dll'.split())
@@ -215,6 +219,7 @@ if work.name in ('w82', 'w82b'):
     curated.update('wintypes.dll xaudio2_9.dll jsproxy.dll uiautomationcore.dll mf.dll mfreadwrite.dll mfplat.dll d3dcompiler_47.dll xinput1_4.dll xinput1_3.dll dinput8.dll bcrypt.dll winhttp.dll dbghelp.dll ucrtbase.dll vcruntime140.dll vcruntime140_1.dll'.split())
 if work.name == 'w82b':
     curated.update(dx11_23)
+    curated.update(("wow64.dll", "wow64win.dll"))
     assert 'd3d11.dll' not in curated and 'dxgi.dll' not in curated, 'Wine d3d11/dxgi must never overwrite DXVK'
     miss_23 = sorted(n for n in dx11_23 if not (w_win/n).is_file())
     assert not miss_23, f'Missing DX11 staging DLLs: {miss_23}'
@@ -225,18 +230,53 @@ if pathlib.Path('crates/runtime-core/native/build_w8_2b_apk.sh').is_file(): trig
 sw = wine_out/'share/wine'
 triggers += [sw/'wine.inf', *sorted((sw/'nls').iterdir()), *sorted((sw/'fonts').iterdir())]
 triggers += sorted(p for p in w_win.iterdir() if p.name.lower() in curated or p.name.lower().startswith(('api-ms-', 'ext-ms-')))
+w9 = work/'w9'
+if work.name=='w82b':
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, 'crates/runtime-core/native')
+    import w10_i386
+    import os
+    pe_root, pe_manifest = w10_i386.verify(stage_out.parent, out=work/'w10/i386_manifest.json')
+    dxvk_out = w10_i386.graphics(stage_out.parent)/'arm'
+    media = pathlib.Path(os.environ.get('AOTX_W10_I386_DIR', stage_out.parent.parent/'w10_i386'))/'w11-media/aarch64.dll'
+    curated.update(w10_i386.COMPAT | {'d3dcompiler_39.dll', 'd3dxof.dll'})
+    curated.difference_update(w10_i386.DXVK)
+    triggers += [media] + sorted(dxvk_out/d for d in w10_i386.DXVK)
+    triggers += sorted(p for p in w_win.iterdir() if p.name.lower() in curated)
+    triggers += [pathlib.Path(f.get('source',pe_root/f['name'])) for f in pe_manifest['files']]
+    cpu32 = work/"w10/aotx_wow64cpu.dll"
+    triggers += [cpu32,w_win/"wow64.dll",w_win/"wow64win.dll"]
+    triggers += [w9/n for n in ('winepulse.drv','xinput1_3.dll','xinput1_4.dll','xinput9_1_0.dll')]
 stamp = rz.with_suffix('.inputs')
 sig = hashlib.sha256(repr([(str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in triggers]).encode()).hexdigest()
+if work.name=='w82b': sig += ''.join(f['sha256'] for f in pe_manifest['files'])
 if not rz.is_file() or not stamp.is_file() or stamp.read_text() != sig:
     tmp = work/'wine_runtime.zip.tmp'
     with zipfile.ZipFile(tmp, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        if work.name=='w82b':
+            # Separate WINEDLLPATH root: never expose PE32 to 64-bit wineboot.
+            for row in pe_manifest['files']:
+                data = pathlib.Path(row.get('source',pe_root/row['name'])).read_bytes()
+                if hashlib.sha256(data).hexdigest()!=row['sha256']: raise SystemExit('i386 stage changed')
+                wbytes(z,'wine/x86/lib/wine/i386-windows/'+row['name'],data,zipfile.ZIP_DEFLATED)
+            wfile(z,cpu32,'wine/lib/wine/aarch64-windows/aotx_wow64cpu.dll',zipfile.ZIP_DEFLATED)
+        if work.name=='w82b': wfile(z,w9/'winepulse.drv','wine/lib/wine/aarch64-windows/winepulse.drv',zipfile.ZIP_DEFLATED)
         for p in sorted(w_win.iterdir()):
+            if work.name=='w82b' and p.name in ('xinput1_3.dll','xinput1_4.dll','xinput9_1_0.dll'): p=w9/p.name
             if p.is_file() and (p.name.lower() in curated or p.name.lower().startswith(('api-ms-','ext-ms-'))): wfile(z, p, f'wine/lib/wine/aarch64-windows/{p.name}', zipfile.ZIP_DEFLATED)
         wfile(z, adll, 'wine/lib/wine/aarch64-windows/aotx64ec.dll', zipfile.ZIP_DEFLATED)
-        for d in ('d3d11.dll','dxgi.dll'): wfile(z, dxvk_out/d, f'dxvk/{d}', zipfile.ZIP_DEFLATED)
+        if work.name == 'w82b':
+            wfile(z, media, 'wine/lib/wine/aarch64-windows/winegstreamer.dll', zipfile.ZIP_DEFLATED)
+            wbytes(z, 'w11-backend', pe_manifest['d3d9'].encode(), zipfile.ZIP_DEFLATED)
+        for d in (sorted(w10_i386.DXVK) if work.name == 'w82b' else ('d3d11.dll','dxgi.dll')): wfile(z, dxvk_out/d, f'dxvk/{d}', zipfile.ZIP_DEFLATED)
         sw = wine_out/'share/wine'
         winf = ((sw/'wine.inf').read_text(encoding='utf-8').replace('RegisterDlls=RegisterDllsSection', ';RegisterDlls=RegisterDllsSection').replace('CopyFiles=ColorFiles,EtcFiles,InfFiles,NlsFiles,SortFiles,WinmdFiles', 'CopyFiles=NlsFiles,SortFiles').replace('CopyFiles=NlsFiles,WinmdFiles', 'CopyFiles=NlsFiles').replace('[Misc]\n', '[Misc]\nHKCU,Software\\Wine\\Drivers,"Graphics",,"null"\n', 1))
-        wbytes(z, 'wine/share/wine/wine.inf', winf.encode('utf-8'), zipfile.ZIP_DEFLATED)
+        if work.name=='w82b':
+            # Preserve a seeded HKLM default; untouched prefixes keep Wine's own default.
+            key = r'HKLM,Software\Microsoft\Wow64\x86,,,' + '"libwow64fex.dll"'
+            assert winf.count(key)==1
+            winf=winf.replace(key,key.replace(',,,',',,2,'))
+        wbytes(z, 'wine/share/wine/wine.inf' , winf.encode('utf-8'), zipfile.ZIP_DEFLATED)
         reg = b'WINE REGISTRY Version 2\n;; All keys relative to \\\\User\\\\S-1-5-21-0-0-0-1000\n#arch=win64\n\n[Software\\\\Wine\\\\Drivers] 1704067200\n"Graphics"="null"\n'
         if w81: reg += b'\n[Software\\\\Wine\\\\Explorer\\\\Desktops\\\\aotx] 1704067200\n"EnableShell"=dword:00000001\n'
         wbytes(z, 'prefix/user.reg', reg, zipfile.ZIP_DEFLATED)
@@ -293,7 +333,7 @@ if work.name == 'w82b' and sys.argv[5] != '--dev-apk':
         infos = {i.filename: i for i in z.infolist()}
         for bad in ('wine/lib/wine/aarch64-windows/d3d11.dll', 'wine/lib/wine/aarch64-windows/dxgi.dll'):
             assert bad not in infos, f'Wine {bad} must not be packed over DXVK'
-        for d in ('d3d11.dll', 'dxgi.dll'):
+        for d in sorted(w10_i386.DXVK):
             want = hashlib.sha256((dxvk_out/d).read_bytes()).hexdigest()
             got = hashlib.sha256(z.read(f'dxvk/{d}')).hexdigest()
             assert got == want, f'DXVK {d} mismatch: {got} != {want}'
@@ -347,25 +387,43 @@ if work.name == 'w82b' and sys.argv[5] != '--dev-apk':
 libs = [('libaotx_launcher_jni.so',arm/'libaotx_launcher_jni.so'),('libaotx_surface_bridge.so',bridge_so),('libaotx_hodll64.so',arm/'libaotx_hodll64.so'),('libaotx64ec.so',arm/'aotx64ec.so'),('aotx64ec.so',arm/'aotx64ec.so'),('libandroid-shmem.so',wine_out/'lib/libandroid-shmem.so'),('libfreetype.so',wine_out/'lib/libfreetype.so'),('libwine_bin.so',w_unix/'wine'),('libwine_preloader.so',w_unix/'wine-preloader'),('libwine_wineserver.so',wine_out/'bin/wineserver')] + [(f'libwine_unix_{p.name}',p) for p in sorted(w_unix.iterdir()) if p.is_file() and p.suffix=='.so']
 patched = w_unix if sys.argv[6] == '1' else work
 if work.name == 'w82b':
+    libs += [('libwine_unix_winepulse.so',w9/'winepulse.so')]
+    libs += [('libwine_unix_'+n+'.so', w9/'xinput1_3.so') for n in ('xinput1_3','xinput1_4','xinput9_1_0')]
     assert any(n == 'libwine_unix_ntdll.so' for n, _ in libs)
     libs = [(n, patched/'ntdll.so' if n == 'libwine_unix_ntdll.so' else p) for n,p in libs]
 if w81: libs = [(n, patched/'win32u.so' if n == 'libwine_unix_win32u.so' else p) for n,p in libs]
 for name, src in libs:
-    loads = [l.split() for l in subprocess.check_output(['readelf','-lW',str(src)], text=True).splitlines() if l.strip().startswith('LOAD ')]
+    elf = subprocess.check_output(['readelf','-lWs',str(src)], text=True)
+    loads = [l.split() for l in elf.splitlines() if l.strip().startswith('LOAD ')]
+    if work.name == 'w82b':
+        assert '__emutls_get_address' not in elf, name
+        if name.startswith(('libaotx', 'libwine_unix_xinput', 'libwine_unix_winepulse')):
+            asm = subprocess.check_output([sys.argv[7],'-d','--no-show-raw-insn',str(src)])
+            assert not re.search(rb'\b[wx]18\b',asm), name
     assert loads and all(s[-1]=='0x4000' and not set('WE').issubset(''.join(s[6:-1])) for s in loads), (name, loads)
 asm = work/'assembled.apk'; asm.write_bytes((work/'base.apk').read_bytes())
 with zipfile.ZipFile(asm, 'a') as z:
     wfile(z, work/'dex/classes.dex', 'classes.dex', zipfile.ZIP_DEFLATED)
     for p in sorted((work/'preset').iterdir()):
         if p.is_file() and p.name.startswith('dx11_window_probe.') and not p.name.endswith('.json'): wfile(z, p, f'assets/preset/{p.name}', zipfile.ZIP_DEFLATED)
+    if work.name=='w82b': wfile(z,work/'w10/hello_x86.exe','assets/preset/hello_x86.exe',zipfile.ZIP_DEFLATED)
+    if work.name=='w82b': wfile(z,work/'w10/x87_probe.exe','assets/preset/x87_probe.exe',zipfile.ZIP_DEFLATED)
+    if work.name=='w82b': wfile(z,work/'w10/seh_x86.exe','assets/preset/seh_x86.exe',zipfile.ZIP_DEFLATED)
+    if work.name=="w82b":
+        for probe in ("compat_probe_x86.exe", "compat_probe_x64.exe"):
+            wfile(z,work/"w10"/probe,"assets/preset/"+probe,zipfile.ZIP_DEFLATED)
     wfile(z, rz, 'assets/wine_runtime.zip', zipfile.ZIP_STORED)
     for name, src in libs: wfile(z, src, f'lib/arm64-v8a/{name}', zipfile.ZIP_STORED)
 print(f'Assembled W7-2c APK: {len(libs)} libs, size={asm.stat().st_size/1048576:.2f} MiB')
 PY
+if [[ $work == target/w82b ]]; then
+    python3 tests/mre/w11-compat-audit.py "$work/wine_runtime.zip" --json "$work/w11-symbols.json"
+fi
 "$bt/zipalign" -f -P 16 4 "$work/assembled.apk" "$work/aligned.apk"; keystore="$work/debug.keystore"
 [[ -f $keystore ]] || keytool -genkeypair -keystore "$keystore" -storetype PKCS12 -storepass aotx64debug -keypass aotx64debug -alias aotxdebug -dname 'CN=aotx64 local debug,O=aotx64' -keyalg RSA -keysize 2048 -validity 3650 >&2
 "$bt/apksigner" sign --ks "$keystore" --ks-key-alias aotxdebug --ks-pass pass:aotx64debug --key-pass pass:aotx64debug --out "$apk" "$work/aligned.apk"
 "$bt/zipalign" -c -P 16 4 "$apk"; "$bt/apksigner" verify --verbose "$apk" | tee "$work/apksigner.verify.log"
+if [[ $work == target/w82b ]]; then grep -q '^Verified using v3 scheme .*: true$' "$work/apksigner.verify.log"; fi
 python3 - "$bt/aapt2" "$apk" "$work" <<'PY'
 import subprocess, sys; aapt2, apk, work = sys.argv[1:4]
 perms = [l for l in subprocess.check_output([aapt2,'dump','permissions',apk], text=True).splitlines() if l.strip().startswith('uses-permission:')]

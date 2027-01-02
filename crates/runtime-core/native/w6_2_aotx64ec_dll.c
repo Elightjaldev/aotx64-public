@@ -15,8 +15,10 @@
 #define MEM_COMMIT         0x00001000U
 #define MEM_RESERVE        0x00002000U
 #define MEM_RELEASE        0x00008000U
+#define PAGE_NOACCESS      0x00000001U
 #define PAGE_READWRITE     0x00000004U
 #define PAGE_EXECUTE_READ  0x00000020U
+#define PAGE_GUARD         0x00000100U
 #define MEMORY_WINE_LOAD_UNIX_LIB_BY_NAME 1002U
 #define NT_CURRENT_PROCESS ((void *)(intptr_t)-1)
 
@@ -40,6 +42,16 @@ typedef struct {
     uint16_t ProcessorArchitecture, ProcessorLevel, ProcessorRevision, MaximumProcessors;
     uint32_t ProcessorFeatureBits;
 } W62_SYSTEM_CPU_INFO;
+
+typedef struct {
+    void  *BaseAddress;
+    void  *AllocationBase;
+    DWORD  AllocationProtect;
+    USHORT PartitionId, _pad0;
+    SIZE_T RegionSize;
+    DWORD  State, Protect, Type, _pad1;
+} W62_MEMORY_BASIC_INFORMATION;
+_Static_assert(sizeof(W62_MEMORY_BASIC_INFORMATION) == 48, "Win64 MEMORY_BASIC_INFORMATION");
 
 /* Exact Wine CHPE_V2_CPU_AREA_INFO (include/winternl.h, TEB+0x1788). */
 typedef struct {
@@ -91,15 +103,25 @@ static inline uint8_t *w62_peb(void) { return RtlGetCurrentPeb(); }
 struct w62_teb_slot { uintptr_t key; uint8_t *teb; };
 static struct w62_teb_slot w62_tebs[256] __asm__("w62_tebs") __attribute__((used));
 _Static_assert(sizeof(struct w62_teb_slot) == 16, "W62_AREA stride");
+/* Direct-mapped hints contain only stable addresses in w62_tebs. An
+ * acquire tag check covers both thread termination and slot reuse. Hash
+ * collisions must never silently select another thread's CPU area. */
+static struct w62_teb_slot *w62_teb_hint[4096] __asm__("w62_teb_hint") __attribute__((used));
+static inline unsigned w62_tid_hash(uintptr_t key) {
+    return ((key >> 12) ^ (key >> 24)) & 4095;
+}
 static struct w62_teb_slot *w62_teb_slot(int create) {
     uintptr_t key;
     __asm__("mrs %0, tpidr_el0" : "=r"(key));
     if (!key) return NULL;
+    struct w62_teb_slot **hint = &w62_teb_hint[w62_tid_hash(key)];
+    struct w62_teb_slot *cached = __atomic_load_n(hint, __ATOMIC_ACQUIRE);
+    if (cached && __atomic_load_n(&cached->key, __ATOMIC_ACQUIRE) == key) return cached;
     struct w62_teb_slot *empty = NULL;
     for (unsigned i = 0; i < 256; ++i) {
         struct w62_teb_slot *slot = &w62_tebs[((key >> 12) + i) & 255];
         uintptr_t tag = __atomic_load_n(&slot->key, __ATOMIC_ACQUIRE);
-        if (tag == key) return slot;
+        if (tag == key) { __atomic_store_n(hint,slot,__ATOMIC_RELEASE); return slot; }
         if (!tag && !empty) empty = slot;
     }
     if (!create || !empty) return NULL;
@@ -111,6 +133,7 @@ static struct w62_teb_slot *w62_teb_slot(int create) {
         if (__atomic_compare_exchange_n(&slot->key, &zero, UINTPTR_MAX, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED)) {
             slot->teb = info.teb;
             __atomic_store_n(&slot->key, key, __ATOMIC_RELEASE);
+            __atomic_store_n(hint,slot,__ATOMIC_RELEASE);
             return slot;
         }
     }
@@ -166,24 +189,121 @@ static void w62_dos_to_unix_path(const W62_UNICODE_STRING *us, char *out, size_t
     out[o] = '\0';
 }
 
+/* ARM64 FPCR/FPSR <-> x64 MXCSR translation across ARM64EC boundaries.
+ * FPCR: RMode[23:22] (00=RN,01=RP,10=RM,11=RZ), FZ[24], DN[25],
+ *       trap enables IOE[8],DZE[9],OFE[10],UFE[11],IXE[12],IDE[15].
+ * FPSR: IOC[0],DZC[1],OFC[2],UFC[3],IXC[4],IDC[7], QC[27].
+ * MXCSR: IE[0],DE[1],ZE[2],OE[3],UE[4],PE[5], DAZ[6],
+ *        IM[7],DM[8],ZM[9],OM[10],UM[11],PM[12],
+ *        RC[14:13] (00=RN,01=RM,10=RP,11=RZ), FTZ[15]. */
+static inline __attribute__((unused)) uint32_t w62_fpcr_fpsr_to_mxcsr(uint64_t fpcr, uint64_t fpsr) {
+    uint32_t mx = 0u;
+    mx |= (uint32_t)(fpsr & 1u);
+    mx |= (uint32_t)(((fpsr >> 7) & 1u) << 1);
+    mx |= (uint32_t)(((fpsr >> 1) & 0xfu) << 2);
+    if (fpcr & (1ULL << 24)) mx |= (1u << 6) | (1u << 15);
+    if (!(fpcr & (1ULL << 8)))  mx |= (1u << 7);
+    if (!(fpcr & (1ULL << 15))) mx |= (1u << 8);
+    if (!(fpcr & (1ULL << 9)))  mx |= (1u << 9);
+    if (!(fpcr & (1ULL << 10))) mx |= (1u << 10);
+    if (!(fpcr & (1ULL << 11))) mx |= (1u << 11);
+    if (!(fpcr & (1ULL << 12))) mx |= (1u << 12);
+    uint32_t rm0 = (uint32_t)((fpcr >> 22) & 1u);
+    uint32_t rm1 = (uint32_t)((fpcr >> 23) & 1u);
+    mx |= (((rm0 << 1) | rm1) << 13);
+    return mx;
+}
+static inline __attribute__((unused)) uint64_t w62_mxcsr_to_fpcr(uint32_t mxcsr, uint64_t cur_fpcr) {
+    uint64_t fpcr = cur_fpcr & ~((3ULL << 22) | (1ULL << 24));
+    uint32_t rc0 = (mxcsr >> 13) & 1u;
+    uint32_t rc1 = (mxcsr >> 14) & 1u;
+    fpcr |= ((uint64_t)((rc0 << 1) | rc1) << 22);
+    if (mxcsr & ((1u << 15) | (1u << 6))) fpcr |= (1ULL << 24);
+    return fpcr;
+}
+static inline __attribute__((unused)) uint64_t w62_mxcsr_to_fpsr(uint32_t mxcsr, uint64_t cur_fpsr) {
+    uint64_t fpsr = cur_fpsr & ~0x9fULL;
+    fpsr |= (uint64_t)(mxcsr & 1u);
+    fpsr |= (uint64_t)(((mxcsr >> 2) & 0xfu) << 1);
+    fpsr |= (uint64_t)(((mxcsr >> 1) & 1u) << 7);
+    return fpsr;
+}
+static inline __attribute__((unused)) uint32_t w62_ec_read_doorbell(const uint32_t *doorbell) {
+    return doorbell ? __atomic_load_n(doorbell, __ATOMIC_ACQUIRE) : 0u;
+}
+static inline __attribute__((unused)) int w62_ec_target_safe(uint64_t target) {
+    return target >= 0x10000ULL && target <= 0x00007fffffffffffULL && (target & 3ULL) == 0ULL;
+}
+static inline __attribute__((unused)) void w62_ec_calc_entry_frame(uint64_t guest_rsp, uint64_t ret_page,
+                                           uint64_t *call_sp_out, uint64_t *call_x4_out,
+                                           uint64_t *call_lr_out) {
+    uint64_t call_sp, call_lr;
+    if (guest_rsp & 8ULL) {
+        call_lr = *(const uint64_t *)(uintptr_t)guest_rsp;
+        call_sp = guest_rsp + 8ULL;
+    } else {
+        call_lr = ret_page;
+        call_sp = guest_rsp;
+    }
+    *call_sp_out = call_sp;
+    *call_x4_out = call_sp;
+    *call_lr_out = call_lr;
+}
+
 #ifndef W62_DLL_HOST_TEST
 /* Shared asm macros + raw DATA transition stubs exported without x64 redirection. */
 __asm__(
     ".text\n\t.p2align 2\n\t"
     /* x10-x12, x15 and x17 are not guest registers. Return CPU area in x15. */
     ".macro W62_AREA\n\t"
-    "  mrs x10, tpidr_el0\n\tubfx x11, x10, #12, #8\n\tadd x12, x11, #256\n\t"
+    "  mrs x10, tpidr_el0\n\teor x11, x10, x10, lsr #12\n\tubfx x11, x11, #12, #12\n\t"
+    "  adrp x15, w62_teb_hint\n\tadd x15, x15, :lo12:w62_teb_hint\n\t"
+    "  add x15, x15, x11, lsl #3\n\tldar x15, [x15]\n\tcbz x15, 3f\n\t"
+    "  ldar x17, [x15]\n\tcmp x17, x10\n\tb.eq 4f\n"
+    /* Cold collision recovery only, no calls or stack spill. */
+    "3: ubfx x11, x10, #12, #8\n\tadd x12, x11, #256\n\t"
     "  adrp x15, w62_tebs\n\tadd x15, x15, :lo12:w62_tebs\n"
     "1: and x17, x11, #255\n\tadd x17, x15, x17, lsl #4\n\tldar x17, [x17]\n\t"
     "  cmp x17, x10\n\tb.eq 2f\n\tadd x11, x11, #1\n\tcmp x11, x12\n\tb.lo 1b\n\t"
     "  brk #0\n" /* no successful ThreadInit */
-    "2: and x11, x11, #255\n\tadd x15, x15, x11, lsl #4\n\tldr x15, [x15, #8]\n\t"
+    "2: and x11, x11, #255\n\tadd x15, x15, x11, lsl #4\n4: ldr x15, [x15, #8]\n\t"
     "  ldr x15, [x15, #0x1788]\n\t.endm\n\t"
     ".macro W62_XMM op\n\t"
     "  \\op q0,  q1,  [x17, #0x1a0]\n\t\\op q2,  q3,  [x17, #0x1c0]\n\t"
     "  \\op q4,  q5,  [x17, #0x1e0]\n\t\\op q6,  q7,  [x17, #0x200]\n\t"
     "  \\op q8,  q9,  [x17, #0x220]\n\t\\op q10, q11, [x17, #0x240]\n\t"
     "  \\op q12, q13, [x17, #0x260]\n\t\\op q14, q15, [x17, #0x280]\n\t"
+    ".endm\n\t"
+    /* Translate ARM64 FPCR/FPSR -> x64 MXCSR using x10-x12, x16 (preserves x15, x17, x18). */
+    ".macro W62_SAVE_MXCSR\n\t"
+    "  mrs x10, fpcr\n\tmrs x11, fpsr\n\t"
+    "  and w16, w11, #1\n\t"
+    "  ubfx w12, w11, #7, #1\n\torr w16, w16, w12, lsl #1\n\t"
+    "  ubfx w12, w11, #1, #4\n\torr w16, w16, w12, lsl #2\n\t"
+    "  tst x10, #(1 << 24)\n\tmov w12, #0x8040\n\tcsel w12, w12, wzr, ne\n\torr w16, w16, w12\n\t"
+    "  mov w12, #0x1f80\n\t"
+    "  ubfx w11, w10, #8, #1\n\tbic w12, w12, w11, lsl #7\n\t"
+    "  ubfx w11, w10, #15, #1\n\tbic w12, w12, w11, lsl #8\n\t"
+    "  ubfx w11, w10, #9, #4\n\tbic w12, w12, w11, lsl #9\n\t"
+    "  orr w16, w16, w12\n\t"
+    "  ubfx w11, w10, #22, #1\n\tubfx w12, w10, #23, #1\n\t"
+    "  orr w16, w16, w11, lsl #14\n\torr w16, w16, w12, lsl #13\n\t"
+    "  str w16, [x17, #0x34]\n\tstr w16, [x17, #0x118]\n\t"
+    ".endm\n\t"
+    /* Restore FPCR (RMode/FZ only, never enabling traps) & FPSR sticky bits using x10, x11, x15. */
+    ".macro W62_RESTORE_FP\n\t"
+    "  ldr w10, [x17, #0x118]\n\tcbnz w10, 9f\n\tldr w10, [x17, #0x34]\n"
+    "9: mrs x11, fpcr\n\tbic x11, x11, #0x01c00000\n\t"
+    "  ubfx w15, w10, #13, #1\n\torr x11, x11, x15, lsl #23\n\t"
+    "  ubfx w15, w10, #14, #1\n\torr x11, x11, x15, lsl #22\n\t"
+    "  mov w15, #0x8040\n\ttst w10, w15\n\t"
+    "  mov x15, #0x01000000\n\tcsel x15, x15, xzr, ne\n\torr x11, x11, x15\n\t"
+    "  msr fpcr, x11\n\t"
+    "  mrs x11, fpsr\n\tmov x15, #0x9f\n\tbic x11, x11, x15\n\t"
+    "  and w15, w10, #1\n\torr x11, x11, x15\n\t"
+    "  ubfx w15, w10, #2, #4\n\torr x11, x11, x15, lsl #1\n\t"
+    "  ubfx w15, w10, #1, #1\n\torr x11, x11, x15, lsl #7\n\t"
+    "  msr fpsr, x11\n\t"
     ".endm\n\t"
 
     ".globl ExitToX64\nExitToX64:\n\t"
@@ -202,7 +322,7 @@ __asm__(
     "  stp x19, x20, [x17, #0xd8]\n\tstp x21, x22, [x17, #0xe8]\n\t"
     "  str x9,       [x17, #0xf8]\n\tW62_XMM stp\n\t"
     "  mov w16, #0x0202\n\tstr w16, [x17, #0x44]\n\t"
-    "  mov w16, #0x1f80\n\tstr w16, [x17, #0x34]\n\tstr w16, [x17, #0x118]\n\tb .Lw62_have_area\n"
+    "  W62_SAVE_MXCSR\n\tb .Lw62_have_area\n"
 
     ".globl BeginSimulation\nBeginSimulation:\n\t"
     "  W62_AREA\n.Lw62_have_area:\n\tmov x0, x15\n\tmov w1, #1\n\tstrb w1, [x0, #0]\n\t"
@@ -216,6 +336,7 @@ w62_leave_to_exit_thunk(W62_CHPE_CPU_AREA *a __attribute__((unused)),
     __asm__(
         ".seh_proc \"#w62_leave_to_exit_thunk\"\n\t.seh_endprologue\n\t"
         "strb wzr, [x0, #0]\n\tldr x17, [x0, #0x18]\n\tmov x16, x1\n\t"
+        "W62_RESTORE_FP\n\t"
         "W62_XMM ldp\n\tldr x12, [x17, #0x98]\n\tmov sp, x12\n\t"
         "ldp x8,  x0,  [x17, #0x78]\n\tldp x1,  x27, [x17, #0x88]\n\t"
         "ldr x29,      [x17, #0xa0]\n\tldp x25, x26, [x17, #0xa8]\n\t"
@@ -236,6 +357,7 @@ w62_leave_to_entry_thunk(W62_CHPE_CPU_AREA *a __attribute__((unused)),
         ".seh_proc \"#w62_leave_to_entry_thunk\"\n\t.seh_endprologue\n\t"
         "strb wzr, [x0, #0]\n\tldr x17, [x0, #0x18]\n\t"
         "mov x9, x1\n\tmov x16, x2\n\tmov sp, x3\n\tmov x12, x4\n\tmov x30, x5\n\t"
+        "W62_RESTORE_FP\n\t"
         "W62_XMM ldp\n\t"
         "ldp x8,  x0,  [x17, #0x78]\n\tldp x1,  x27, [x17, #0x88]\n\t"
         "ldr x29,      [x17, #0xa0]\n\tldp x25, x26, [x17, #0xa8]\n\t"
@@ -251,7 +373,7 @@ static void __attribute__((used, noreturn)) w62_sim_driver(W62_CHPE_CPU_AREA *ar
     ctx->ContextFlags = AOTX_W62_CTX_FULL;
 
     for (;;) {
-        if (area->SuspendDoorbell && *area->SuspendDoorbell) {
+        if (w62_ec_read_doorbell(area->SuspendDoorbell)) {
             area->InSimulation = 0;
             NtContinue(ctx, 0);
         }
@@ -266,19 +388,31 @@ static void __attribute__((used, noreturn)) w62_sim_driver(W62_CHPE_CPU_AREA *ar
             continue;
         if (st == AOTX_NTSTATUS_SUCCESS && args.stop_reason == AOTX_SIM_STOP_CALL_EC) {
             uint64_t target = args.target_ec_va;
-            int32_t prev = *(const int32_t *)(uintptr_t)(target - 4ULL);
-            if ((uint32_t)prev == 0xd63f0200U || (prev & 3) != 1)
-                w62_leave_to_exit_thunk(area, target);
-            uint64_t entry_thunk = target + (uint64_t)(int64_t)(prev & ~3);
-            uint64_t guest_rsp = ctx->Rsp, call_x4 = guest_rsp + 8ULL, call_sp, call_lr;
-            if (guest_rsp & 8ULL) {
-                call_lr = *(const uint64_t *)(uintptr_t)guest_rsp;
-                call_sp = guest_rsp + 8ULL;
+            if (!w62_ec_target_safe(target)) {
+                args.ntstatus = AOTX_NTSTATUS_ACCESS_VIOLATION;
+                args.fault_va = target;
             } else {
-                call_lr = (uint64_t)(uintptr_t)g_x64_ret_page;
-                call_sp = guest_rsp;
+                int can_read_prev = 1;
+                if ((target & 0xfffULL) == 0ULL) {
+                    W62_MEMORY_BASIC_INFORMATION mbi;
+                    w62_zero(&mbi, sizeof(mbi));
+                    if (NtQueryVirtualMemory(NT_CURRENT_PROCESS, (const void *)(uintptr_t)(target - 4ULL),
+                                             0u, &mbi, sizeof(mbi), NULL) != AOTX_NTSTATUS_SUCCESS ||
+                        mbi.State != MEM_COMMIT || (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD))) {
+                        can_read_prev = 0;
+                    }
+                }
+                if (!can_read_prev)
+                    w62_leave_to_exit_thunk(area, target);
+                int32_t prev = *(const int32_t *)(uintptr_t)(target - 4ULL);
+                if ((uint32_t)prev == 0xd63f0200U || (prev & 3) != 1)
+                    w62_leave_to_exit_thunk(area, target);
+                uint64_t entry_thunk = target + (uint64_t)(int64_t)(prev & ~3);
+                uint64_t call_sp, call_x4, call_lr;
+                w62_ec_calc_entry_frame(ctx->Rsp, (uint64_t)(uintptr_t)g_x64_ret_page,
+                                        &call_sp, &call_x4, &call_lr);
+                w62_leave_to_entry_thunk(area, target, entry_thunk, call_sp, call_x4, call_lr);
             }
-            w62_leave_to_entry_thunk(area, target, entry_thunk, call_sp, call_x4, call_lr);
         }
         area->InSimulation = 0;
         W62_EXCEPTION_RECORD rec;

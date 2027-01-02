@@ -64,6 +64,13 @@ static int test_aspect_and_env(void) {
     for (size_t i = 0; i < sizeof(deny)/sizeof(deny[0]); ++i) CHECK(aotx_w72c_validate_env_line(deny[i], k, sizeof(k), v, sizeof(v)) == -EACCES, deny[i]);
     CHECK(aotx_w72c_validate_env_line("", k, sizeof(k), v, sizeof(v)) == -EINVAL && aotx_w72c_validate_env_line("NOEQ", k, sizeof(k), v, sizeof(v)) == -EINVAL &&
           aotx_w72c_validate_env_line("1BAD=x", k, sizeof(k), v, sizeof(v)) == -EINVAL && aotx_w72c_validate_env_line("OK=bad\x01val", k, sizeof(k), v, sizeof(v)) == -EINVAL, "bad env");
+    const char *profiles[] = { "W13_DLL=d3dx9_43=n,b;msvcp140=b", "W13_GPU=4096", "W13_GPU=8192" };
+    const char *malformed[] = { "W13_DLL=ntdll=n,b", "W13_DLL=msvcp140=b;msvcp140=b", "W13_DLL=xaudio2_7=b;",
+                                "W13_DLL=xaudio2_7=b,", "W13_GPU=0", "W13_GPU=4096; dxvk.numCompilerThreads=12" };
+    for (size_t i = 0; i < sizeof(profiles)/sizeof(*profiles); ++i)
+        CHECK(!aotx_w72c_validate_env_line(profiles[i], k, sizeof(k), v, sizeof(v)), profiles[i]);
+    for (size_t i = 0; i < sizeof(malformed)/sizeof(*malformed); ++i)
+        CHECK(aotx_w72c_validate_env_line(malformed[i], k, sizeof(k), v, sizeof(v)) == -EINVAL, malformed[i]);
     CHECK(!aotx_w72c_validate_env_line("DXVK_ASYNC=1", k, sizeof(k), v, sizeof(v)) && !strcmp(k,"DXVK_ASYNC") && !strcmp(v,"1"), "DXVK_ASYNC");
     CHECK(!aotx_w72c_validate_env_line("GAME_OPT=a=b=c\r", k, sizeof(k), v, sizeof(v)) && !strcmp(k,"GAME_OPT") && !strcmp(v,"a=b=c"), "val=");
     return 0;

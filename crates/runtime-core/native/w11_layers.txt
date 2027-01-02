@@ -1,0 +1,6 @@
+d3dcompiler_42 d3dcompiler_43 d3dcompiler_46 d3dcompiler_47 d3dx9_36 d3dx9_37 d3dx9_38 d3dx9_39 d3dx9_40 d3dx9_41 d3dx9_42 d3dx9_43 d3dx10_43 d3dx11_43 d3d10 d3d10_1 ddraw winevulkan vulkan-1 opengl32 glu32
+vcruntime140 vcruntime140_1 msvcp140 msvcp140_1 concrt140 vcomp140 msvcr100 msvcr110 msvcr120 msvcp100 msvcp110 msvcp120 atl100
+mmdevapi dsound xaudio2_7 xaudio2_8 xaudio2_9 x3daudio1_7 xapofx1_5 xactengine3_7 avrt mfplat mfreadwrite mf evr quartz wmvcore amstream devenum
+wtsapi32 wbemprox wbemdisp dbghelp psapi dwmapi uxtheme powrprof pdh bcrypt ncrypt crypt32 winhttp wininet wintrust imagehlp sensapi netapi32 urlmon
+xinput1_3 xinput1_4 xinput9_1_0 winepulse.drv
+d3d8 d3d9 d3d10core d3d11 dxgi

@@ -1,0 +1,15 @@
+LIBRARY aotx_wow64cpu.dll
+EXPORTS
+    BTCpuGetBopCode
+    BTCpuGetContext
+    BTCpuIsProcessorFeaturePresent
+    BTCpuProcessInit
+    BTCpuProcessTerm
+    BTCpuThreadInit
+    BTCpuResetToConsistentState
+    BTCpuSetContext
+    BTCpuSimulate
+    BTCpuFlushInstructionCache2
+    BTCpuFlushInstructionCacheHeavy
+    BTCpuTurboThunkControl
+    __wine_get_unix_opcode

@@ -10,6 +10,7 @@
 #include <errno.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #ifdef __cplusplus
@@ -42,7 +43,8 @@ static inline int aotx_recv_hello(int fd, aotx_surf_hello_t *h) {
     if (n<0) return -1;
     bool ok = n==(ssize_t)sizeof(*h) && !(m.msg_flags & (MSG_TRUNC|MSG_CTRUNC)) &&
               h->magic==AOTX_SURF_MAGIC && h->version==AOTX_SURF_PROTO_VER &&
-              h->slot_bytes==AOTX_SURF_SLOT_BYTES && h->shm_total_bytes==AOTX_SURF_SHM_TOTAL;
+              h->slot_bytes && !(h->slot_bytes & 3) && h->slot_bytes <= AOTX_SURF_SLOT_BYTES &&
+              h->shm_total_bytes == AOTX_SURF_HDR_BYTES + AOTX_SURF_SLOTS * h->slot_bytes;
     int received = -1;
     for (struct cmsghdr *c=CMSG_FIRSTHDR(&m); c; c=CMSG_NXTHDR(&m,c)) {
         if (c->cmsg_level!=SOL_SOCKET || c->cmsg_type!=SCM_RIGHTS) continue;
@@ -52,6 +54,8 @@ static inline int aotx_recv_hello(int fd, aotx_surf_hello_t *h) {
             else { close(right); ok=false; }
         }
     }
+    struct stat st;
+    if (ok && received >= 0 && (fstat(received, &st) || st.st_size != h->shm_total_bytes)) ok = false;
     if (!ok && received>=0) { close(received); return -1; }
     return received;
 }
@@ -124,6 +128,39 @@ int  aotx_w72b_send_gamepad_state(int slot, bool connected, int buttons_mask, in
 int  aotx_w72b_set_input_preset(int preset, int mouse_mode, float sens_x, float sens_y, float deadzone, bool rmb_toggle);
 int  aotx_w72b_get_metrics_snapshot(float *out_floats, size_t float_cap, int32_t *out_ints, size_t int_cap);
 
+#define AOTX_MET_F_LEN_64           16U
+#define AOTX_MET_I_LEN_64           90U
+#define AOTX_MET_L_LEN              13U
+#define AOTX_MET_ENGINE_AOTX64      0
+#define AOTX_MET_ENGINE_FEX         1
+#define AOTX_MET_ENGINE_BOX64       2
+#define AOTX_MET_BACKEND_UNKNOWN    0
+#define AOTX_MET_BACKEND_DXVK       1
+#define AOTX_MET_BACKEND_D3D9       2
+#define AOTX_MET_BACKEND_VK         3
+#define AOTX_MET_L_AOT_HITS         0U
+#define AOTX_MET_L_STAGE1_STEPS     1U
+#define AOTX_MET_L_FRAMES           2U
+#define AOTX_MET_L_SWAPCHAIN_RECR   3U
+#define AOTX_MET_L_JIT_HITS         4U
+#define AOTX_MET_L_JIT_BLOCKS       5U
+#define AOTX_MET_L_DCACHE_HITS      6U
+#define AOTX_MET_L_DCACHE_LOAD_HITS 7U
+#define AOTX_MET_L_EC_EXITS         8U
+#define AOTX_MET_L_AHB_STAGED       9U
+#define AOTX_MET_L_AAUDIO_XRUNS     10U
+#define AOTX_MET_L_BTCPU_SIM_CALLS  11U
+#define AOTX_MET_L_AHB_FRAMES       12U
+
+int  aotx_w72b_get_metrics_snapshot64(float *out_floats, size_t float_cap,
+                                      int32_t *out_ints, size_t int_cap,
+                                      int64_t *out_longs, size_t long_cap);
+int  aotx_w72b_format_metrics_csv_row64(char *out, size_t out_cap, int64_t ts_ms,
+                                        const float *f, size_t fcap,
+                                        const int32_t *iv, size_t icap,
+                                        const int64_t *lv, size_t lcap,
+                                        float watts, float temp_c);
+
 /* W7-2c Standalone Launcher Extensions (Launch modes, D:\, Env filter, Aspect, Audio, Diagnostics). */
 typedef enum aotx_launch_mode {
     AOTX_LAUNCH_MODE_GAME = 0, AOTX_LAUNCH_MODE_EXPLORER = 1,
@@ -159,6 +196,7 @@ int  aotx_w72c_validate_env_line(const char *line, char *key_out, size_t kcap, c
 int  aotx_w72c_start_session_ex(const aotx_w72c_session_opts_t *opts);
 int  aotx_w72c_set_aspect_mode(int aspect_mode);
 int  aotx_w72c_set_audio_config(bool safe_mode, int32_t buf_mult);
+int  aotx_w72c_set_dcache_exec(bool enable);
 int  aotx_w72c_get_stderr_tail(char *out, size_t out_cap, int max_lines);
 int  aotx_w72c_list_aot_cache_json(const char *cache_dir, char *out, size_t out_cap);
 

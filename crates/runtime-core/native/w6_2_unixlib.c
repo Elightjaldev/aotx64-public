@@ -1,5 +1,7 @@
 #define _GNU_SOURCE
+#include "w10_va.h"
 #include "w6_2_unixlib.h"
+#include "w10_wow64.h"
 #include "w6_2_jit.h"
 #include "w5_2_hodll64.h"
 #include "w5_maps.h"
@@ -57,8 +59,11 @@ struct w62_wx_code { int fd; size_t size; void *rw_base; const void *rx_base; };
 struct w62_retired_code { struct w62_wx_code code; struct w62_retired_code *next; };
 struct w62_aot_fn  { uint64_t guest_va; const void *rx_pc; uint32_t guest_size, arm64_size; };
 struct w62_module  {
-    uint64_t base, size, exec_lo, exec_hi;
+    uint64_t base, size, exec_lo, exec_hi, rx_lo, rx_hi;
     uint8_t  in_arena, is_aot, is_ec, valid;
+    uint8_t  pe_sha256[32];
+    uint8_t  has_pe_sha256, dcache_loaded, dcache_dirty, has_volatile_meta;
+    uint32_t dcache_entries;
     struct w62_wx_code code;
     struct w62_retired_code *retire_node;
     struct w62_aot_fn *fns;
@@ -68,7 +73,9 @@ struct w62_module  {
 struct w62_map_rule { char key[256], aot_path[W62_PATH_MAX]; uint64_t hex_base; int has_hex; };
 struct w62_thread {
     struct aotx_thread_context ctx; /* offset 0, align 64 */
-    uint64_t adpf_wall_ns, adpf_cpu_ns;
+    struct w10_fp fp32;
+    uint16_t seg32[6];
+    uint64_t adpf_wall_ns, adpf_cpu_ns, adpf_frame;
     unsigned progress_skip;
     struct aotx_w3_2_l1_slot l1[W62_L1_SLOTS];
     struct aotx_thread_context *hodll_ctx;
@@ -76,14 +83,21 @@ struct w62_thread {
     int32_t  tls_slot;
     unsigned module_hint, op_depth;
     /* Numeric snapshots only. No module or reallocatable gap pointer escapes. */
-    struct { uint64_t page, epoch, lo, hi; } hints[64];
+    struct { uint64_t page, epoch, lo, hi, rx_lo, rx_hi; } hints[64];
 #ifdef __ANDROID__
     uint64_t timer_sample_ns, timer_returns;
 #endif
+    const uint8_t *fetch32;
     uint16_t x87_cw, x87_sw;
+    bool write32;
+    uint64_t s1a32;
+    uint32_t entry32, hot32[768];
+    struct w10_run fault32;
+    bool pending32;
     struct w62_jit_thread_state jit;
 };
 _Static_assert(offsetof(struct w62_thread, ctx) == 0, "w62_thread starts with ctx");
+_Static_assert(offsetof(struct w62_thread, fp32)==W62_FP32_OFFSET && offsetof(struct w62_thread,seg32)==W62_FP32_OFFSET+sizeof(struct w10_fp), "fp emitter layout");
 
 struct w62_tls_slot {
     _Alignas(64) _Atomic pid_t tid;
@@ -120,6 +134,12 @@ static struct {
     aotx_cpu_topology_t topo;
     aotx_adpf_t adpf;
     pid_t adpf_tid;
+    bool game, worker_refill;
+    bool disk_cache_enabled, tso18_multiblock, tso18_peephole;
+    bool w14_volatile_meta, w14_fastnan, w14_fastround, w14_hotpage_smc, w14_x87_no80bits;
+    int  tso18_callret_mode, tso18_flagm_mode;
+    char disk_cache_dir[W62_PATH_MAX];
+    const _Atomic uint64_t *frames;
     _Atomic uint64_t module_epoch;
     _Atomic uint32_t attached_threads;
     _Atomic uint64_t btcpu_thread_init_calls, btcpu_thread_term_calls, btcpu_simulate_calls;
@@ -127,6 +147,8 @@ static struct {
     _Atomic uint64_t flush_icache_calls, notify_dirty_calls, notify_protect_calls;
     _Atomic uint64_t notify_unmap_calls, rwx_reject_count, l1_hits, l1_misses;
     _Atomic uint64_t hwcap_reject_count, pinned_threads_count, last_pin_mask;
+    _Atomic uint64_t dcache_load_hits, dcache_load_misses, dcache_save_ok, dcache_save_fail, dcache_invals;
+    _Atomic uint64_t volatile_meta_modules, volatile_meta_accesses, volatile_meta_ranges;
 } g_proc;
 
 #define W62_LOAD(x)  atomic_load_explicit(&(x), memory_order_relaxed)
@@ -341,9 +363,9 @@ static int w62_wx_create_and_publish(struct w62_wx_code *out, const uint8_t *cod
     if (fd < 0) return -errno;
     struct w62_wx_code c = {fd, size, MAP_FAILED, MAP_FAILED};
     if (ftruncate(fd, (off_t)size) < 0) goto fail;
-    c.rw_base = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    c.rw_base = w10_map("aot.rw", size, PROT_READ | PROT_WRITE, MAP_SHARED, fd);
     if (c.rw_base == MAP_FAILED) goto fail;
-    c.rx_base = mmap(NULL, size, PROT_READ | PROT_EXEC, MAP_SHARED, fd, 0);
+    c.rx_base = w10_map("aot.rx", size, PROT_READ | PROT_EXEC, MAP_SHARED, fd);
     if (c.rx_base == MAP_FAILED) goto fail;
     memcpy(c.rw_base, code, len);
     w62_icache_sync(c.rw_base, c.rx_base, len);
@@ -614,7 +636,7 @@ static bool w62_pe_inspect(uint64_t base, size_t max_len, uint64_t *size_out,
     if (opt_sz < 112u || secs + (uint64_t)nsec * 40u > max_len || rd16(opt) != 0x20bu) return false;
     uint32_t imgsz = rd32(opt + 56);
     if (!imgsz) return false;
-    bool is_ec = (mach == 0xAA64u || mach == 0xA641u);
+    bool is_ec = (mach == 0xAA64u || mach == 0xA641u || mach == 0xA64Eu);
     if (!is_ec && mach == 0x8664u && opt_sz >= 200u && rd32(opt + 108) > 10u) {
         uint32_t lr = rd32(opt + 192), ls = rd32(opt + 196);
         if (lr && ls >= 208u && (uint64_t)lr + 208u <= max_len) {
@@ -650,7 +672,7 @@ static uint8_t *w62_read_file(const char *path, size_t max_bytes, size_t *len_ou
     struct stat st; uint8_t *buf = NULL;
     if (fstat(fd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0 && (uint64_t)st.st_size <= max_bytes) {
         size_t n = (size_t)st.st_size;
-        buf = malloc(n);
+        buf = w10_heap(n);
         if (buf) {
             for (size_t pos = 0; pos < n;) {
                 ssize_t got = read(fd, buf + pos, n - pos);
@@ -935,6 +957,10 @@ static void w62_write_telemetry_json_impl(const char *path_override, bool is_rea
     s1_prof_format_top20(top20, sizeof(top20));
     uint64_t p[JPF_COUNT];
     w62_jit_get_profile(p);
+    struct w62_jit_tso18_stats t18;
+    w62_jit_get_tso18_stats(&t18);
+    struct w62_jit_w14_stats w14;
+    w62_jit_get_w14_stats(&w14);
 #ifdef __ANDROID__
     /* Same cadence as the telemetry snapshot. Keep each line under the
      * launcher's 512-byte stderr limit, without growing the telemetry ABI. */
@@ -942,20 +968,51 @@ static void w62_write_telemetry_json_impl(const char *path_override, bool is_rea
         fprintf(stderr, "aotx_sim: jit=%" PRIu64 " s1=%" PRIu64 " ret=%" PRIu64 " ind=%" PRIu64
                 " unlinked=%" PRIu64 " special=%" PRIu64 " budget=%" PRIu64 " ret_c=%" PRIu64
                 " ind_c=%" PRIu64 " entry=%" PRIu64 " direct_c=%" PRIu64
-                " ras=%" PRIu64 " ic=%" PRIu64 " words=%" PRIu64 " sample=%" PRIu64 "\n",
+                " ras=%" PRIu64 " ic=%" PRIu64 " words=%" PRIu64 " sample=%" PRIu64 " rxskip=%" PRIu64 "\n",
                 t.jit_hits, t.stage1_steps, p[JPF_RET], p[JPF_IND], p[JPF_UNLINKED], p[JPF_SPECIAL],
                 p[JPF_BUDGET], p[JPF_RET_C], p[JPF_IND_C], p[JPF_ENTRY], p[JPF_DIRECT_C],
-                p[JPF_RAS], p[JPF_IC], p[JPF_WORDS], p[JPF_SAMPLE]);
+                p[JPF_RAS], p[JPF_IC], p[JPF_WORDS], p[JPF_SAMPLE], p[JPF_RX_SKIP]);
+        fprintf(stderr,"aotx_sim: leaf tls=%llu finite=%llu copy=%llu move=%llu set=%llu cmp=%llu acq=%llu rel=%llu sin=%llu cos=%llu acos=%llu sqrt=%llu isnan=%llu tid=%llu addref=%llu release=%llu refill=%llu\n",
+                (unsigned long long)p[JPF_TLS],(unsigned long long)p[JPF_FINITE],
+                (unsigned long long)p[JPF_COPY],(unsigned long long)p[JPF_MOVE],
+                (unsigned long long)p[JPF_SET],(unsigned long long)p[JPF_CMP],
+                (unsigned long long)p[JPF_SRW_ACQ],(unsigned long long)p[JPF_SRW_REL],
+                (unsigned long long)p[JPF_SIN],(unsigned long long)p[JPF_COS],
+                (unsigned long long)p[JPF_ACOS],(unsigned long long)p[JPF_SQRT],
+                (unsigned long long)p[JPF_ISNAN],(unsigned long long)p[JPF_TID],
+                (unsigned long long)p[JPF_ADDREF],(unsigned long long)p[JPF_RELEASE],
+                (unsigned long long)p[JPF_REFILL]);
         char events[112]; w62_jit_format_events(events, sizeof(events));
         fprintf(stderr, "aotx_sim: exits=%" PRIu64 " ec=%" PRIu64 " cold=%" PRIu64 " page=%" PRIu64
                 " range=%" PRIu64 " local=%" PRIu64 " other=%" PRIu64 " rmw=%" PRIu64
                 " deopt=%" PRIu64 " bus=%" PRIu64 " fp=%" PRIu64 " fault=%" PRIu64 " %s\n",
                 t.jit_hits, p[JPF_EC], p[JPF_COLD], p[JPF_PAGE], p[JPF_RANGE], p[JPF_LOCAL],
                 p[JPF_OTHER], p[JPF_RMW], p[JPF_DEOPT], p[JPF_BUS], p[JPF_FP], p[JPF_FAULT], events);
+        fprintf(stderr, "aotx_sim: tso18 sb=%" PRIu64 " be=%" PRIu64 " xmm=%" PRIu64
+                " cr2=%" PRIu64 "/%" PRIu64 " fm=%" PRIu64 " peep=%" PRIu64
+                " dc=%" PRIu64 "/%" PRIu64 "/%" PRIu64 " dcl=%" PRIu64 "/%" PRIu64
+                " dcs=%" PRIu64 "/%" PRIu64 " dci=%" PRIu64 "\n",
+                t18.superblocks, t18.back_edges_linked, t18.xmm_kept,
+                t18.callret2_hits, t18.callret2_mismatches, t18.flagm_emits, t18.peephole_hits,
+                t18.dcache_hits, t18.dcache_saves, t18.dcache_misses,
+                W62_LOAD(g_proc.dcache_load_hits), W62_LOAD(g_proc.dcache_load_misses),
+                W62_LOAD(g_proc.dcache_save_ok), W62_LOAD(g_proc.dcache_save_fail),
+                W62_LOAD(g_proc.dcache_invals));
+        fprintf(stderr, "aotx_sim: w14 vol=%d(m=%" PRIu64 " e=%" PRIu64 " k=%" PRIu64 ")"
+                " fnan=%" PRIu64 " frnd=%" PRIu64 " sren=%" PRIu64 " xhoist=%" PRIu64
+                " hp=%" PRIu64 "/%" PRIu64 " pause=%" PRIu64 " tp=%" PRIu64 " no80=%d\n",
+                g_proc.w14_volatile_meta ? 1 : 0,
+                W62_LOAD(g_proc.volatile_meta_modules),
+                w14.volatile_elided, w14.volatile_kept,
+                w14.fastnan_emits, w14.fastround_emits,
+                w14.scalar_renames, w14.xmm_hoists,
+                w14.hotpage_promotions, w14.hotpage_checks,
+                w14.pause_yields, w14.two_phase_publishes,
+                g_proc.w14_x87_no80bits ? 1 : 0);
         fprintf(stderr, "aotx_sim: top=%" PRIu64 " %.440s\n", t.stage1_steps, top20);
     }
 #endif
-    char buf[4096];
+    char buf[6144];
     int n = snprintf(buf, sizeof(buf),
         "{\"bridge\":\"aotx64ec\",\"pid\":%d,\"btcpu_process_init_ok\":%s,"
         "\"hodll64_loaded\":%s,\"hodll64_version\":%u,"
@@ -966,6 +1023,27 @@ static void w62_write_telemetry_json_impl(const char *path_override, bool is_rea
         "\"ras_hits\":%" PRIu64 ",\"ic_hits\":%" PRIu64 ","
         "\"jit_entries\":%" PRIu64 ",\"jit_unlinked\":%" PRIu64 ","
         "\"jit_hits\":%" PRIu64 ",\"jit_blocks_compiled\":%" PRIu64 ","
+        "\"tso18_multiblock\":%s,\"tso18_peephole\":%s,"
+        "\"tso18_callret_mode\":%d,\"tso18_flagm_mode\":%d,"
+        "\"tso18_hwcap_flagm\":%d,\"tso18_hwcap_flagm2\":%d,"
+        "\"tso18_superblocks\":%" PRIu64 ",\"tso18_back_edges_linked\":%" PRIu64 ","
+        "\"tso18_xmm_kept\":%" PRIu64 ",\"tso18_callret2_hits\":%" PRIu64 ","
+        "\"tso18_callret2_mismatches\":%" PRIu64 ",\"tso18_flagm_emits\":%" PRIu64 ","
+        "\"tso18_peephole_hits\":%" PRIu64 ","
+        "\"dcache_enabled\":%s,\"dcache_hits\":%" PRIu64 ","
+        "\"dcache_saves\":%" PRIu64 ",\"dcache_misses\":%" PRIu64 ","
+        "\"dcache_load_hits\":%" PRIu64 ",\"dcache_load_misses\":%" PRIu64 ","
+        "\"dcache_save_ok\":%" PRIu64 ",\"dcache_save_fail\":%" PRIu64 ","
+        "\"dcache_invals\":%" PRIu64 ","
+        "\"w14_volatile_meta\":%s,\"w14_fastnan\":%s,\"w14_fastround\":%s,"
+        "\"w14_hotpage_smc\":%s,\"w14_x87_no80bits\":%s,"
+        "\"w14_volatile_meta_modules\":%" PRIu64 ",\"w14_volatile_meta_accesses\":%" PRIu64 ","
+        "\"w14_volatile_meta_ranges\":%" PRIu64 ","
+        "\"w14_volatile_elided\":%" PRIu64 ",\"w14_volatile_kept\":%" PRIu64 ","
+        "\"w14_fastnan_emits\":%" PRIu64 ",\"w14_fastround_emits\":%" PRIu64 ","
+        "\"w14_scalar_renames\":%" PRIu64 ",\"w14_xmm_hoists\":%" PRIu64 ","
+        "\"w14_hotpage_promotions\":%" PRIu64 ",\"w14_hotpage_checks\":%" PRIu64 ","
+        "\"w14_pause_yields\":%" PRIu64 ",\"w14_two_phase_publishes\":%" PRIu64 ","
         "\"stage1_fallback_entries\":%" PRIu64 ",\"stage1_steps\":%" PRIu64 ","
         "\"ec_exit_calls\":%" PRIu64 ",\"registered_modules\":%u,\"aot_modules\":%u,"
         "\"flush_icache_calls\":%" PRIu64 ",\"notify_dirty_calls\":%" PRIu64 ","
@@ -984,7 +1062,33 @@ static void w62_write_telemetry_json_impl(const char *path_override, bool is_rea
         t.btcpu_thread_init_calls, t.btcpu_thread_term_calls, t.btcpu_simulate_calls,
         t.aot_hits, w62_jit_has_prev_segv(), w62_jit_has_lrcpc(), w62_jit_has_ilrcpc(),
         w62_jit_sigbus_deopts(), w62_jit_dfe_elided(), p[JPF_RAS], p[JPF_IC], p[JPF_ENTRY], p[JPF_UNLINKED],
-        t.jit_hits, t.jit_blocks_compiled, t.stage1_fallback_entries, t.stage1_steps, t.ec_exit_calls,
+        t.jit_hits, t.jit_blocks_compiled,
+        (is_ready && g_proc.tso18_multiblock) ? "true" : "false",
+        (is_ready && g_proc.tso18_peephole) ? "true" : "false",
+        is_ready ? g_proc.tso18_callret_mode : 0,
+        is_ready ? g_proc.tso18_flagm_mode : 0,
+        w62_jit_has_flagm(), w62_jit_has_flagm2(),
+        t18.superblocks, t18.back_edges_linked, t18.xmm_kept,
+        t18.callret2_hits, t18.callret2_mismatches, t18.flagm_emits, t18.peephole_hits,
+        (is_ready && g_proc.disk_cache_enabled) ? "true" : "false",
+        t18.dcache_hits, t18.dcache_saves, t18.dcache_misses,
+        W62_LOAD(g_proc.dcache_load_hits), W62_LOAD(g_proc.dcache_load_misses),
+        W62_LOAD(g_proc.dcache_save_ok), W62_LOAD(g_proc.dcache_save_fail),
+        W62_LOAD(g_proc.dcache_invals),
+        (is_ready && g_proc.w14_volatile_meta) ? "true" : "false",
+        (is_ready && g_proc.w14_fastnan) ? "true" : "false",
+        (is_ready && g_proc.w14_fastround) ? "true" : "false",
+        (is_ready && g_proc.w14_hotpage_smc) ? "true" : "false",
+        (is_ready && g_proc.w14_x87_no80bits) ? "true" : "false",
+        W62_LOAD(g_proc.volatile_meta_modules),
+        W62_LOAD(g_proc.volatile_meta_accesses),
+        W62_LOAD(g_proc.volatile_meta_ranges),
+        w14.volatile_elided, w14.volatile_kept,
+        w14.fastnan_emits, w14.fastround_emits,
+        w14.scalar_renames, w14.xmm_hoists,
+        w14.hotpage_promotions, w14.hotpage_checks,
+        w14.pause_yields, w14.two_phase_publishes,
+        t.stage1_fallback_entries, t.stage1_steps, t.ec_exit_calls,
         t.registered_modules, t.aot_modules, t.flush_icache_calls, t.notify_dirty_calls,
         t.notify_protect_calls, t.notify_unmap_calls, t.rwx_reject_count, t.l1_hits, t.l1_misses,
         t.maps_scan_ok ? "true" : "false", t.aotx_wx_count, t.aotx_rwxp_count,
@@ -1025,7 +1129,7 @@ static void w62_module_drop_aot_defer(struct w62_module *m, struct w62_retired_c
     if (m->code.size) {
         struct w62_retired_code *n = m->retire_node;
         m->retire_node = NULL;
-        if (!n) n = malloc(sizeof(*n));
+        if (!n) n = w10_heap(sizeof(*n));
         if (n) { n->code = m->code; n->next = *out_list; *out_list = n; }
         else w62_wx_destroy(&m->code);
         m->code = (struct w62_wx_code){.fd = -1};
@@ -1035,6 +1139,7 @@ static void w62_module_drop_aot_defer(struct w62_module *m, struct w62_retired_c
     free(m->fns); m->fns = NULL; m->fn_count = 0; m->is_aot = 0;
 }
 static void w62_module_clear_defer(struct w62_module *m, struct w62_retired_code **out_list) {
+    if (m->has_volatile_meta && m->base) w62_jit_clear_volatile_meta(m->base);
     w62_module_drop_aot_defer(m, out_list); memset(m, 0, sizeof(*m)); m->code.fd = -1;
 }
 
@@ -1076,13 +1181,15 @@ static void w62_set_revoked(uint64_t addr, uint64_t len, bool deny) {
         if (g_gaps[i].lo < lo) put[n++] = (struct w62_gap){g_gaps[i].lo,lo};
         if (g_gaps[j-1].hi > hi) put[n++] = (struct w62_gap){hi,g_gaps[j-1].hi};
     }
+    if (j == i + 1 && n == 1 && g_gaps[i].lo == put[0].lo && g_gaps[i].hi == put[0].hi) return;
     w62_bump_epoch(); /* before mutating any previously validated page */
     size_t count = g_ngaps - (j-i) + n;
     if (count > g_gap_cap) {
         size_t cap = g_gap_cap ? 2*g_gap_cap : 32;
-        struct w62_gap *v = realloc(g_gaps, cap*sizeof(*v));
+        struct w62_gap *v = w10_heap(cap*sizeof(*v));
         if (!v) { g_gap_oom = true; return; } /* fail closed */
-        g_gaps = v; g_gap_cap = cap;
+        if (g_ngaps) memcpy(v,g_gaps,g_ngaps*sizeof(*v));
+        free(g_gaps); g_gaps = v; g_gap_cap = cap;
     }
     memmove(g_gaps+i+n, g_gaps+j, (g_ngaps-j)*sizeof(*g_gaps));
     memcpy(g_gaps+i, put, n*sizeof(*put)); g_ngaps = count;
@@ -1098,6 +1205,21 @@ static struct w62_retired_code *w62_retire_range_locked(uint64_t addr, uint64_t 
         if (!m->valid) continue;
         uint64_t mend = (m->size > UINT64_MAX - m->base) ? UINT64_MAX : (m->base + m->size);
         if (m->base >= end || addr >= mend) continue;
+        if (m->is_ec) {
+            for (unsigned k=0;k<W62_LEAF_COUNT;k++) {
+                uint64_t va=atomic_load(&w62_leaves[k]);
+                /* Relocations and lazy data mappings are not text revocations. */
+                if (va>=m->base && va<mend && (unmap_mod || (addr<m->exec_hi && m->exec_lo<end))) {
+                    atomic_store(&w62_leaves[k],0); invalidated=true;
+                }
+            }
+        }
+        /* Any overlapping protection/dirty/unmap notice revokes the proof
+         * and the per-thread hints, including an RX -> RW -> RX cycle. */
+        if (m->rx_lo < end && addr < m->rx_hi) {
+            m->rx_lo = m->rx_hi = 0;
+            invalidated = true;
+        }
         if (unmap_mod && addr <= m->base && end >= mend) {
             w62_module_clear_defer(m, &retired);
             invalidated = true;
@@ -1140,7 +1262,7 @@ static void pgo_bind(const uint8_t *aot) {
         w62_op_leave();
         return;
     }
-    struct pgo_image *p = calloc(1, sizeof(*p));
+    struct pgo_image *p = w10_buffer("pgo.image",sizeof(*p));
     if (p) {
         memcpy(p->sha, aot + 16, 32);
         p->base = rd64(aot + 48); p->size = rd64(aot + 56);
@@ -1185,7 +1307,7 @@ static void pgo_flush_impl(void) {
     struct pgo_image *p = atomic_load_explicit(&g_pgo, memory_order_acquire);
     if (!p || !pgo_out[0]) return;
     pthread_mutex_lock(&g_telem_lock);
-    struct pgo_row *rows = calloc(PGO_CAP, sizeof(*rows));
+    struct pgo_row *rows = w10_buffer("pgo.rows",PGO_CAP*sizeof(*rows));
     size_t n = 0;
     if (rows) for (unsigned i = 0; i < PGO_CAP; ++i) {
         struct pgo_bucket *b = &p->slots[i];
@@ -1210,7 +1332,7 @@ static void pgo_flush_impl(void) {
             } else { close(fd); unlink(tmp); }
         }
     }
-    free(rows);
+    w10_release(rows,PGO_CAP*sizeof(*rows));
     pthread_mutex_unlock(&g_telem_lock);
 }
 static void pgo_flush(void) {
@@ -1226,13 +1348,193 @@ static void w62_quiesce_and_teardown_pgo_locked(void) {
     while (atomic_load_explicit(&g_proc.active_ops, memory_order_seq_cst) != 0u)
         sched_yield();
     pgo_flush_impl();
-    free(atomic_exchange_explicit(&g_pgo, NULL, memory_order_acq_rel));
+    w10_release(atomic_exchange_explicit(&g_pgo, NULL, memory_order_acq_rel),sizeof(struct pgo_image));
     pgo_out[0] = '\0';
 }
 
 static bool w62_env_enabled(const char *name) {
     const char *v = getenv(name);
     return v && strcmp(v, "1") == 0;
+}
+
+static bool w62_env_bool_override(const char *name, bool def_val) {
+    const char *v = getenv(name);
+    if (!v || !*v) return def_val;
+    if (strcmp(v, "0") == 0) return false;
+    if (strcmp(v, "1") == 0) return true;
+    return def_val;
+}
+
+static int w62_env_int_opt(const char *name, int def_val, int min_val, int max_val) {
+    const char *v = getenv(name);
+    if (!v || !*v) return def_val;
+    char *ep = NULL;
+    long parsed = strtol(v, &ep, 10);
+    if (!ep || *ep != '\0' || parsed < min_val || parsed > max_val) return def_val;
+    return (int)parsed;
+}
+
+static void w62_dcache_init_dir_locked(void) {
+    g_proc.disk_cache_enabled = false;
+    g_proc.disk_cache_dir[0] = '\0';
+    if (!g_proc.game) return; /* Strict mode leaves Disk Code Cache disabled */
+    if (!w62_env_bool_override("AOTX_DISK_CACHE", true)) return;
+    if (getenv("AOTX_DCACHE_EXEC") && !w62_env_enabled("AOTX_DCACHE_EXEC")) return;
+    const char *dir = getenv("AOTX_DISK_CACHE_DIR");
+    if (!dir || !*dir) return;
+    if (strlen(dir) >= sizeof(g_proc.disk_cache_dir)) {
+        fprintf(stderr, "aotx_dcache: disabled (dir path too long)\n");
+        return;
+    }
+    int rc = aotx_dcache_ensure_dir(dir);
+    if (rc != 0 || access(dir, R_OK | W_OK | X_OK) != 0) {
+        fprintf(stderr, "aotx_dcache: disabled (dir unusable: %s rc=%d)\n", dir, rc);
+        return;
+    }
+    snprintf(g_proc.disk_cache_dir, sizeof(g_proc.disk_cache_dir), "%s", dir);
+    g_proc.disk_cache_enabled = true;
+}
+
+static bool w62_compute_module_pe_sha256(uint64_t base, uint64_t size, const char *mod_path,
+                                         uint8_t out[32]) {
+    if (mod_path && *mod_path && aotx_sha256_file(mod_path, out) == 0) return true;
+    if (!base || !size) return false;
+    aotx_sha256_ctx_t ctx;
+    aotx_sha256_init(&ctx);
+    uint8_t page[W62_PAGE4K];
+    uint64_t rem = size, off = 0;
+    while (rem > 0) {
+        size_t chunk = rem > sizeof(page) ? sizeof(page) : (size_t)rem;
+        if (!s1_copy_raw(base + off, page, chunk, false)) return false;
+        aotx_sha256_update(&ctx, page, chunk);
+        off += chunk;
+        rem -= chunk;
+    }
+    aotx_sha256_final(&ctx, out);
+    return true;
+}
+
+static void w62_dcache_invalidate_range_locked(uint64_t addr, uint64_t len, bool unlink_disk) {
+    if (!len) return;
+    uint64_t end = (len > UINT64_MAX - addr) ? UINT64_MAX : (addr + len);
+    bool any = false;
+    for (unsigned i = 0; i < W62_MAX_MODULES; ++i) {
+        struct w62_module *m = &g_proc.modules[i];
+        if (!m->valid || !m->has_pe_sha256) continue;
+        uint64_t mend = (m->size > UINT64_MAX - m->base) ? UINT64_MAX : (m->base + m->size);
+        if (m->base >= end || addr >= mend) continue;
+        bool code_hit = (m->exec_lo < end && addr < m->exec_hi) ||
+                        (addr <= m->base && end >= mend);
+        if (!code_hit) continue;
+        m->dcache_loaded = 0;
+        m->dcache_entries = 0;
+        m->dcache_dirty = 0;
+        any = true;
+        if (unlink_disk && g_proc.disk_cache_enabled && g_proc.disk_cache_dir[0]) {
+            aotx_dcache_key_t key;
+            uint32_t jflags = w62_jit_mode_flags();
+            uint32_t jmode = (jflags & AOTX_DCACHE_FLAG_I386) ? W62_JIT_MODE_I386
+                           : (g_proc.game ? W62_JIT_MODE_GAME_FAST : W62_JIT_MODE_STRICT);
+            if (aotx_dcache_make_key(m->pe_sha256, W62_JIT_VERSION, jmode,
+                                     jflags, &key) == 0) {
+                aotx_dcache_key_set_build_hash(&key, w62_jit_build_hash());
+                (void)aotx_dcache_invalidate_file(g_proc.disk_cache_dir, &key);
+            }
+        }
+    }
+    if (any) W62_INC(g_proc.dcache_invals);
+}
+
+/* Caller holds g_life_lock after quiesce barrier and before w62_jit_shutdown(). */
+static void w62_dcache_save_modules_locked(void) {
+    if (!g_proc.disk_cache_enabled || !g_proc.disk_cache_dir[0]) return;
+    for (unsigned i = 0; i < W62_MAX_MODULES; ++i) {
+        struct w62_module *m = &g_proc.modules[i];
+        if (!m->valid || !m->has_pe_sha256 || m->is_ec || m->is_aot || !m->base || !m->size)
+            continue;
+        uint32_t saved = 0;
+        int rc = w62_jit_dcache_save_module(g_proc.disk_cache_dir, m->pe_sha256,
+                                            m->base, m->size,
+                                            AOTX_DCACHE_DEFAULT_QUOTA_BYTES, &saved);
+        if (rc == 0 && saved > 0) {
+            W62_INC(g_proc.dcache_save_ok);
+            m->dcache_dirty = 0;
+        } else if (rc < 0 && rc != -ENOENT) {
+            W62_INC(g_proc.dcache_save_fail);
+        }
+    }
+}
+
+static void w62_dcache_teardown_locked(void) {
+    w62_jit_dcache_detach_all();
+    w62_jit_clear_volatile_meta(0);
+    g_proc.disk_cache_enabled = false;
+    g_proc.disk_cache_dir[0] = '\0';
+}
+
+/* Periodic crash-safe checkpoint during live execution (caller holds w62_op_enter, no locks). */
+static void w62_dcache_checkpoint(uint64_t now) {
+    if (!g_proc.disk_cache_enabled || !g_proc.disk_cache_dir[0]) return;
+    static _Atomic uint64_t last_ckpt_ns;
+    static _Atomic uint64_t last_ckpt_blocks;
+    static _Atomic uint32_t ckpt_busy;
+    uint64_t prev_ns = atomic_load_explicit(&last_ckpt_ns, memory_order_relaxed);
+    if (prev_ns != 0ULL && now >= prev_ns && now - prev_ns < 8000000000ULL) return;
+    uint64_t blocks = 0;
+    w62_jit_get_stats(NULL, &blocks, NULL);
+    uint64_t prev_blocks = atomic_load_explicit(&last_ckpt_blocks, memory_order_relaxed);
+    if (blocks < prev_blocks + 256ULL) return;
+    uint32_t exp = 0u;
+    if (!atomic_compare_exchange_strong_explicit(&ckpt_busy, &exp, 1u,
+                                                 memory_order_acquire, memory_order_relaxed))
+        return;
+    atomic_store_explicit(&last_ckpt_ns, now, memory_order_relaxed);
+    atomic_store_explicit(&last_ckpt_blocks, blocks, memory_order_relaxed);
+    struct { uint64_t base, size; uint8_t sha[32]; } mods[W62_MAX_MODULES];
+    unsigned nmods = 0u;
+    if (pthread_rwlock_rdlock(&g_mod_lock) == 0) {
+        for (unsigned i = 0; i < W62_MAX_MODULES; ++i) {
+            const struct w62_module *m = &g_proc.modules[i];
+            if (!m->valid || !m->has_pe_sha256 || m->is_ec || m->is_aot || !m->base || !m->size)
+                continue;
+            mods[nmods].base = m->base;
+            mods[nmods].size = m->size;
+            memcpy(mods[nmods].sha, m->pe_sha256, 32u);
+            ++nmods;
+        }
+        pthread_rwlock_unlock(&g_mod_lock);
+    }
+    for (unsigned i = 0; i < nmods; ++i) {
+        uint32_t saved = 0u;
+        int rc = w62_jit_dcache_save_module(g_proc.disk_cache_dir, mods[i].sha,
+                                            mods[i].base, mods[i].size,
+                                            AOTX_DCACHE_DEFAULT_QUOTA_BYTES, &saved);
+        if (rc == 0 && saved > 0u) W62_INC(g_proc.dcache_save_ok);
+        else if (rc < 0 && rc != -ENOENT) W62_INC(g_proc.dcache_save_fail);
+    }
+    atomic_store_explicit(&ckpt_busy, 0u, memory_order_release);
+}
+
+static bool w62_parse_volatile_meta_outside_lock(uint64_t base, uint64_t size,
+                                                 const char *mod_path,
+                                                 aotx_pe_volatile_meta_t *out) {
+    memset(out, 0, sizeof(*out));
+    if (mod_path && *mod_path) {
+        if (aotx_pe_volatile_parse_file(mod_path, out) == 0 && out->has_metadata)
+            return true;
+        aotx_pe_volatile_free(out);
+    }
+    if (base && size >= 0x100u && size <= AOTX_PE_VOLATILE_MAX_FILE_BYTES) {
+        uint8_t hdr[2];
+        if (s1_copy_raw(base, hdr, sizeof(hdr), false) && hdr[0] == 'M' && hdr[1] == 'Z') {
+            if (aotx_pe_volatile_parse_image((const void *)(uintptr_t)base, (size_t)size, out) == 0 &&
+                out->has_metadata) {
+                return true;
+            }
+            aotx_pe_volatile_free(out);
+        }
+    }
+    return false;
 }
 
 static bool w62_is_lower_sha256_hex(const char *s) {
@@ -1337,8 +1639,8 @@ static int w62_load_aot_for_module(struct w62_module *m, const char *mod_path, c
         uint64_t coff = rd64(aot + 64), csz = rd64(aot + 72), doff = rd64(aot + 80);
         uint32_t fcnt = rd32(aot + 88);
         if (w62_wx_create_and_publish(&m->code, aot + coff, (size_t)csz) == 0) {
-            m->fns = calloc(fcnt, sizeof(*m->fns));
-            m->retire_node = calloc(1, sizeof(*m->retire_node));
+            m->fns = w10_heap(fcnt*sizeof(*m->fns));
+            m->retire_node = w10_calloc(1, sizeof(*m->retire_node));
             if (m->fns && m->retire_node) {
                 for (uint32_t i = 0; i < fcnt; ++i) {
                     const uint8_t *r = aot + doff + 32u * i;
@@ -1358,6 +1660,95 @@ static int w62_load_aot_for_module(struct w62_module *m, const char *mod_path, c
     return mode;
 }
 
+/* Only the largest private executable VMA may skip the byte hash. Never
+ * infer permissions from the PE section table, or trust shared aliases. */
+static bool w62_rx_map(uint64_t lo, uint64_t hi, const char perm[5], const char *line, void *u) {
+    struct w62_module *m = u;
+    (void)line;
+    if (memcmp(perm,"r-xp",4)) return false;
+    if (lo < m->exec_lo) lo = m->exec_lo;
+    if (hi > m->exec_hi) hi = m->exec_hi;
+    if (hi > lo && hi-lo > m->rx_hi-m->rx_lo) { m->rx_lo = lo; m->rx_hi = hi; }
+    return false;
+}
+
+/* Read the loaded PE export directory, not profiled addresses or offsets.
+ * No forwarded RVAs, out-of-image strings or non-executable targets. */
+static bool leaf_read(const struct w62_module *m, uint64_t off, void *out, size_t n) {
+    return off < m->size && n <= m->size-off && s1_copy_raw(m->base+off,out,n,false);
+}
+/* Wine's guest ARM64X export points to a thunk, not necessarily the
+ * destination recorded in the EC bitmap. Resolve only exact CHPE pairs;
+ * neither a profiled base nor an RVA survives a reload. */
+static uint32_t leaf_ec_rva(const struct w62_module *m, uint32_t nt, uint32_t rva) {
+    uint32_t dir[2], meta[14]; uint64_t va;
+    if (!leaf_read(m,(uint64_t)nt+216,dir,sizeof(dir))) return 0;
+    if (!dir[0] || dir[1] < 208) return rva;
+    if (!leaf_read(m,(uint64_t)dir[0]+200,&va,sizeof(va))) return 0;
+    if (!va) return rva;
+    if (va < m->base || !leaf_read(m,va-m->base,meta,sizeof(meta)) || meta[13] > 65536) return 0;
+    uint32_t lo=0, hi=meta[13];
+    while (lo<hi) {
+        uint32_t mid=lo+(hi-lo)/2, pair[2];
+        if (!leaf_read(m,meta[4]+8ULL*mid,pair,sizeof(pair))) return 0;
+        if (pair[0]==rva) return pair[1];
+        if (pair[0]<rva) lo=mid+1; else hi=mid;
+    }
+    return rva;
+}
+/* Non-exported DXVK 2.6.2 ARM64EC methods. RVAs are lookup hints only.
+ * Require the entire non-boundary path (including the object offset,
+ * atomic ordering, branch, register moves and RET) in the live module.
+ * A different compiler/DXVK version or a patched entry is a normal miss. */
+static void resolve_dxvk_refs(const struct w62_module *m) {
+    static const uint32_t add[] = {0xd10043ff,0xa9007bf3,0x91002009,0x52800028,
+        0xb8e80133,0x340000b3,0x11000660,0xa9407bf3,0x910043ff,0xd65f03c0};
+    static const uint32_t release[] = {0xd10083ff,0xa9017bf3,0x91002008,0x12800009,
+        0xb8e90108,0x71000508,0x540000a0,0x2a0803e0,0xa9417bf3,0x910083ff,0xd65f03c0};
+    static const uint32_t refs[][2] = {
+        {0x326b30, 0x326b90}, {0x26da10, 0x26da70}, {0x325350, 0x3253b0}
+    };
+    _Static_assert(sizeof(refs)/sizeof(refs[0]) == W62_DXVK_PAIRS, "DXVK leaf pairs");
+    for (unsigned i = 0; i < W62_DXVK_PAIRS; ++i) {
+        uint32_t a = refs[i][0], r = refs[i][1], code[sizeof(release)/sizeof(uint32_t)];
+        if (r + sizeof(release) > m->size || m->base + a < m->exec_lo ||
+            m->base + r + sizeof(release) > m->exec_hi ||
+            !leaf_read(m,a,code,sizeof(add)) || memcmp(code,add,sizeof(add)) ||
+            !leaf_read(m,r,code,sizeof(release)) || memcmp(code,release,sizeof(release))) continue;
+        w62_jit_publish_leaf(14 + 2*i, m->base + a);
+        w62_jit_publish_leaf(15 + 2*i, m->base + r);
+    }
+}
+static void resolve_leaves(const struct w62_module *m) {
+    static const char *names[] = {"TlsGetValue","_finite","memcpy","memmove","memset","wcsncmp",
+        "RtlAcquireSRWLockShared", "RtlReleaseSRWLockShared", "sin", "cos", "acos", "sqrtf", "_isnan", "GetCurrentThreadId"};
+    uint32_t nt, dir[2], e[10]; char dll[16] = {0};
+    if (!m->is_ec || !leaf_read(m,60,&nt,4) || !leaf_read(m,(uint64_t)nt+136,dir,8) ||
+        dir[1]<40 || !leaf_read(m,*dir,e,40) || !leaf_read(m,e[3],dll,15)) return;
+    if (!strcasecmp(dll,"d3d11.dll")) { resolve_dxvk_refs(m); return; }
+    bool kernel = !strcasecmp(dll,"kernel32.dll");
+    bool tls = !strcasecmp(dll,"kernelbase.dll");
+    bool ntdll = !strcasecmp(dll,"ntdll.dll");
+    if ((!tls && !kernel && !ntdll && strcasecmp(dll,"ucrtbase.dll")) || e[6]>8192) return;
+    for (unsigned j=0;j<e[6];++j) {
+        char name[32]; uint32_t str, rva; uint16_t ord;
+        if (!leaf_read(m,e[8]+4ULL*j,&str,4) || !leaf_read(m,str,name,sizeof(name))) return;
+        for (unsigned k=0;k<sizeof(names)/sizeof(*names);++k) {
+            if (tls != (k==0) || kernel != (k==13) || ntdll != (k==6 || k==7) || strncmp(names[k],name,sizeof(name))) continue;
+            if (!leaf_read(m,e[9]+2ULL*j,&ord,2) || ord>=e[5] || !leaf_read(m,e[7]+4ULL*ord,&rva,4)) return;
+            if (rva>=m->size || (rva>=*dir && rva-*dir<dir[1]) ||
+                m->base+rva<m->exec_lo || m->base+rva>=m->exec_hi) continue;
+            rva=leaf_ec_rva(m,nt,rva);
+            if (!rva || rva>=m->size || (rva>=*dir && rva-*dir<dir[1]) ||
+                m->base+rva<m->exec_lo || m->base+rva>=m->exec_hi) continue;
+            w62_jit_publish_leaf(k, m->base + rva);
+#ifdef __ANDROID__
+            if (g_proc.telemetry_path[0]) fprintf(stderr,"aotx_jit: EC %s!%s resolved\n",dll,name);
+#endif
+        }
+    }
+}
+
 static int w62_register_module_internal(uint64_t base, uint64_t size, const char *mod_path,
                                         const char *aot_path, uint32_t *fn_count_out, uint64_t discovery_epoch) {
     if (fn_count_out) *fn_count_out = 0;
@@ -1367,10 +1758,23 @@ static int w62_register_module_internal(uint64_t base, uint64_t size, const char
     uint8_t *verified_aot = NULL;
     size_t verified_aot_n = 0;
     if (use_aot && !w62_check_aot_hwcap(use_aot, &verified_aot, &verified_aot_n)) use_aot = NULL;
-    if (pthread_rwlock_wrlock(&g_mod_lock) != 0) { free(verified_aot); return -EINVAL; }
+    uint8_t pe_sha256[32];
+    bool have_sha256 = false;
+    if (g_proc.disk_cache_enabled)
+        have_sha256 = w62_compute_module_pe_sha256(base, size, mod_path, pe_sha256);
+    aotx_pe_volatile_meta_t vmeta;
+    memset(&vmeta, 0, sizeof(vmeta));
+    bool have_vmeta = false;
+    if (g_proc.w14_volatile_meta)
+        have_vmeta = w62_parse_volatile_meta_outside_lock(base, size, mod_path, &vmeta);
+    if (pthread_rwlock_wrlock(&g_mod_lock) != 0) {
+        aotx_pe_volatile_free(&vmeta);
+        free(verified_aot);
+        return -EINVAL;
+    }
     /* A maps scan is not a map notification: never resurrect a retired page. */
     if (discovery_epoch && discovery_epoch != atomic_load(&g_proc.module_epoch)) {
-        pthread_rwlock_unlock(&g_mod_lock); free(verified_aot); return -EAGAIN;
+        pthread_rwlock_unlock(&g_mod_lock); aotx_pe_volatile_free(&vmeta); free(verified_aot); return -EAGAIN;
     }
     struct w62_module *slot = NULL;
     for (unsigned i = 0; i < W62_MAX_MODULES; ++i) {
@@ -1379,13 +1783,13 @@ static int w62_register_module_internal(uint64_t base, uint64_t size, const char
         if (m->base == base && m->size == size) {
             int cur = m->is_aot ? HODLL_AOT : HODLL_STAGE1;
             if (fn_count_out) *fn_count_out = m->fn_count;
-            pthread_rwlock_unlock(&g_mod_lock); free(verified_aot); return cur;
+            pthread_rwlock_unlock(&g_mod_lock); aotx_pe_volatile_free(&vmeta); free(verified_aot); return cur;
         }
         if (m->base < base + size && base < m->base + m->size) {
-            pthread_rwlock_unlock(&g_mod_lock); free(verified_aot); return -EEXIST;
+            pthread_rwlock_unlock(&g_mod_lock); aotx_pe_volatile_free(&vmeta); free(verified_aot); return -EEXIST;
         }
     }
-    if (!slot) { pthread_rwlock_unlock(&g_mod_lock); free(verified_aot); return -ENOSPC; }
+    if (!slot) { pthread_rwlock_unlock(&g_mod_lock); aotx_pe_volatile_free(&vmeta); free(verified_aot); return -ENOSPC; }
     memset(slot, 0, sizeof(*slot));
     slot->code.fd = -1; slot->base = base; slot->size = size;
     slot->exec_lo = base; slot->exec_hi = base + size;
@@ -1396,7 +1800,7 @@ static int w62_register_module_internal(uint64_t base, uint64_t size, const char
         rc = verified_aot ? g_proc.hd.register_module_bytes(base, (size_t)size, verified_aot, verified_aot_n)
                           : g_proc.hd.register_module(base, (size_t)size, use_aot);
         free(verified_aot);
-        if (rc < 0) { pthread_rwlock_unlock(&g_mod_lock); return rc; }
+        if (rc < 0) { pthread_rwlock_unlock(&g_mod_lock); aotx_pe_volatile_free(&vmeta); return rc; }
         slot->is_aot = (rc == HODLL_AOT) ? 1u : 0u;
     } else {
         uint64_t psz = size, elo = 0, ehi = size; bool is_ec = false;
@@ -1407,12 +1811,86 @@ static int w62_register_module_internal(uint64_t base, uint64_t size, const char
                          : w62_load_aot_for_module(slot, mod_path, use_aot, verified_aot, verified_aot_n);
         free(verified_aot); verified_aot = NULL;
     }
+    if (!slot->is_aot && !slot->is_ec) {
+        struct aotx_wx_scan scan;
+        if (!aotx_scan_maps_path("/proc/self/maps", NULL, w62_rx_map, slot, &scan))
+            slot->rx_lo = slot->rx_hi = 0;
+    }
+    resolve_leaves(slot);
+    if (have_sha256) {
+        memcpy(slot->pe_sha256, pe_sha256, sizeof(slot->pe_sha256));
+        slot->has_pe_sha256 = 1u;
+    }
     slot->valid = 1;
+    bool is_ec_local = (slot->is_ec != 0u);
+    bool try_dcache = g_proc.disk_cache_enabled && slot->has_pe_sha256 &&
+                      !slot->is_aot && !slot->is_ec;
+    char dcache_dir[W62_PATH_MAX];
+    if (try_dcache) snprintf(dcache_dir, sizeof(dcache_dir), "%s", g_proc.disk_cache_dir);
     if (!discovery_epoch) w62_set_revoked(base, size, false);
     w62_bump_epoch();
     w62_jit_invalidate_range(base, size);
+    w62_jit_dcache_invalidate_range(base, size);
+    uint64_t load_epoch = atomic_load_explicit(&g_proc.module_epoch, memory_order_acquire);
     if (fn_count_out) *fn_count_out = slot->fn_count;
     pthread_rwlock_unlock(&g_mod_lock);
+    if (have_vmeta && !is_ec_local &&
+        atomic_load_explicit(&g_proc.module_epoch, memory_order_acquire) == load_epoch) {
+        _Static_assert(sizeof(aotx_pe_volatile_range_t) == sizeof(struct w62_volatile_range),
+                       "volatile range size mismatch");
+        _Static_assert(offsetof(aotx_pe_volatile_range_t, size) ==
+                       offsetof(struct w62_volatile_range, size),
+                       "volatile range offset mismatch");
+        if (w62_jit_set_volatile_meta(base, size,
+                                      vmeta.access_rvas, vmeta.access_count,
+                                      (const struct w62_volatile_range *)vmeta.ranges,
+                                      vmeta.range_count) == 0) {
+            if (atomic_load_explicit(&g_proc.module_epoch, memory_order_acquire) != load_epoch) {
+                w62_jit_clear_volatile_meta(base);
+            } else {
+                W62_INC(g_proc.volatile_meta_modules);
+                W62_ADD(g_proc.volatile_meta_accesses, (uint64_t)vmeta.access_count);
+                W62_ADD(g_proc.volatile_meta_ranges, (uint64_t)vmeta.range_count);
+                if (pthread_rwlock_wrlock(&g_mod_lock) == 0) {
+                    for (unsigned i = 0; i < W62_MAX_MODULES; ++i) {
+                        struct w62_module *m = &g_proc.modules[i];
+                        if (m->valid && m->base == base && m->size == size) {
+                            m->has_volatile_meta = 1u;
+                            break;
+                        }
+                    }
+                    pthread_rwlock_unlock(&g_mod_lock);
+                }
+            }
+        }
+    }
+    aotx_pe_volatile_free(&vmeta);
+    if (try_dcache && dcache_dir[0]) {
+        uint32_t loaded_cnt = 0;
+        int drc = w62_jit_dcache_load_module(dcache_dir, pe_sha256, base, size, &loaded_cnt);
+        if (drc == 0 && loaded_cnt > 0) {
+            /* Guard against concurrent SMC/unmap while loading outside g_mod_lock. */
+            if (atomic_load_explicit(&g_proc.module_epoch, memory_order_acquire) != load_epoch) {
+                w62_jit_dcache_invalidate_range(base, size);
+                W62_INC(g_proc.dcache_invals);
+            } else {
+                W62_INC(g_proc.dcache_load_hits);
+                if (pthread_rwlock_wrlock(&g_mod_lock) == 0) {
+                    for (unsigned i = 0; i < W62_MAX_MODULES; ++i) {
+                        struct w62_module *m = &g_proc.modules[i];
+                        if (m->valid && m->base == base && m->size == size) {
+                            m->dcache_loaded = 1u;
+                            m->dcache_entries = loaded_cnt;
+                            break;
+                        }
+                    }
+                    pthread_rwlock_unlock(&g_mod_lock);
+                }
+            }
+        } else {
+            W62_INC(g_proc.dcache_load_misses);
+        }
+    }
     w62_write_telemetry_json(NULL);
     return rc;
 }
@@ -1606,14 +2084,15 @@ static float s1_rsqrtf(float x) {
     return 1.0f / s1_sqrtf(x);
 }
 
-struct s1_cur   { const uint8_t *p; uint64_t rip; };
-struct s1_modrm { uint8_t mod, reg, rm; int is_mem, rip_rel, addr32; uint64_t ea, seg_base; };
+struct s1_cur { const uint8_t *p; uint64_t rip; const uint8_t *end; };
+struct s1_modrm { uint8_t mod, reg, rm; int is_mem, rip_rel, addr32; bool legacy; uint64_t ea, seg_base; };
 static inline uint8_t  c_u8(struct s1_cur *c)  { uint8_t v = *c->p++; c->rip += 1; return v; }
 static inline uint16_t c_u16(struct s1_cur *c) { uint16_t v = rd16(c->p); c->p += 2; c->rip += 2; return v; }
 static inline uint32_t c_u32(struct s1_cur *c) { uint32_t v = rd32(c->p); c->p += 4; c->rip += 4; return v; }
 static inline uint64_t c_u64(struct s1_cur *c) { uint64_t v = rd64(c->p); c->p += 8; c->rip += 8; return v; }
 static inline uint64_t s1_ea(const struct s1_modrm *m, uint64_t next) {
     uint64_t a = m->rip_rel ? next + m->ea : m->ea;
+    if (m->legacy) return (uint32_t)((m->addr32?(uint16_t)a:(uint32_t)a)+m->seg_base);
     return (m->addr32 ? (uint64_t)(uint32_t)a : a) + m->seg_base;
 }
 static void s1_dec_rm(struct s1_cur *c, const struct aotx_thread_context *ctx,
@@ -1624,15 +2103,29 @@ static void s1_dec_rm(struct s1_cur *c, const struct aotx_thread_context *ctx,
     m->rm = rml | ((rex & 1u) ? 8u : 0u);
     if (m->mod == 3u) return;
     m->is_mem = 1; uint64_t ea = 0; int db = 0;
+    m->legacy=(seg&0x200)!=0;
+    if (m->legacy && (seg&0x100)) {
+        /* BX+SI, BX+DI, BP+SI, BP+DI, SI, DI, BP/disp16, BX. */
+        static const uint8_t bases[8]={3,3,5,5,6,7,5,3};
+        if (!m->mod && rml==6) ea=c_u16(c);
+        else {
+            ea=ctx->spill_gpr[bases[rml]];
+            if (rml<4) ea+=ctx->spill_gpr[6+(rml&1)];
+            if (m->mod==1) ea+=(int8_t)c_u8(c);
+            if (m->mod==2) ea+=c_u16(c);
+        }
+        goto finish_ea;
+    }
     if (rml == 4u) {
         uint8_t sib = c_u8(c), idx = ((sib >> 3) & 7u) | ((rex & 2u) ? 8u : 0u), bl = sib & 7u;
         if (idx != 4u) ea += ctx->spill_gpr[idx] << (sib >> 6);
         if (m->mod == 0u && bl == 5u) db = 4; else ea += ctx->spill_gpr[bl | ((rex & 1u) ? 8u : 0u)];
-    } else if (m->mod == 0u && rml == 5u) { m->rip_rel = 1; db = 4; }
+    } else if (m->mod == 0u && rml == 5u) { m->rip_rel = !m->legacy; db = 4; }
     else ea += ctx->spill_gpr[m->rm];
     if (m->mod == 1u) db = 1; else if (m->mod == 2u) db = 4;
     if (db == 1) ea += (uint64_t)(int64_t)(int8_t)c_u8(c);
     else if (db == 4) ea += (uint64_t)(int64_t)(int32_t)c_u32(c);
+finish_ea:
     m->addr32 = (seg & 0x100) != 0;
     int s = seg & 0xFF;
     m->seg_base = (s == 0x65) ? ctx->gs_base : (s == 0x64) ? ctx->fs_base : 0ULL;
@@ -1713,12 +2206,13 @@ static int s1_access_fault(aotx_ntstatus_t *nt_out) {
  * Keep the lock-prefixed RMWs on their separate atomic path. */
 static bool s1_operand(struct w62_thread *t, uint64_t addr, void *local, size_t size, bool store) {
 #if defined(__aarch64__)
-    if ((size == 1 || size == 2 || size == 4 || size == 8 || size == 16) &&
+    if (!t->jit.i386 && (size == 1 || size == 2 || size == 4 || size == 8 || size == 16) &&
         !(addr & (size - 1)) && w62_jit_access_ready()) {
         if (w62_s1_transfer(addr, local, size, store)) return true;
     } else
 #endif
     if (s1_copy(addr, local, size, store)) return true;
+    t->write32=store;
     t->fault_va = addr;
     if (size > 1 && size <= 16 && (addr & 4095u) + size > 4096u) {
         uint8_t first;
@@ -1788,6 +2282,7 @@ static uint64_t s1_rmw_eval(enum s1_rmw_op op, uint32_t orig_f, uint64_t old,
     uint32_t cf = (orig_f & S1_CF) ? 1u : 0u;
     *new_f = orig_f;
     switch (op) {
+    case S1_RMW_CX16: return old; /* Pair handled separately by do_cx16. */
     case S1_RMW_ADD: case S1_RMW_XADD:
         return s1_calc_addsub(orig_f, old, arg, 0, 0, bits, 0, new_f);
     case S1_RMW_OR:  r = (old | arg) & msk; *new_f = s1_calc_flog(orig_f, r, bits); return r;
@@ -1881,9 +2376,12 @@ static bool s1_atomic_exec(uint64_t *fault_va, uint64_t ea, unsigned bits, enum 
     return ok;
 }
 
+static bool do_cx16(struct aotx_thread_context *ctx, uint64_t ea);
+
 /* The emitted exit has already computed the effective address. Use the same
  * atomic domain as S1A, including exclusion for split/unaligned operations. */
 bool w62_jit_rmw_exec(struct aotx_thread_context *ctx, struct w62_jit_rmw d, uint64_t *ea) {
+    if (d.op == S1_RMW_CX16) return do_cx16(ctx, *ea);
     unsigned bits = d.bits;
     int rex = d.src & 16u;
     uint8_t reg = d.src & 15u;
@@ -1901,7 +2399,7 @@ bool w62_jit_rmw_exec(struct aotx_thread_context *ctx, struct w62_jit_rmw d, uin
     if (!s1_atomic_exec(ea, *ea, bits, (enum s1_rmw_op)d.op, s1_gf(ctx), arg, s1_gr(ctx, 0, bits, rex),
                         &old, &nf, &matched)) return false;
     if (d.op == S1_RMW_CMPXCHG && !matched) s1_sr(ctx, 0, bits, rex, old);
-    if (d.op == S1_RMW_XADD) s1_sr(ctx, reg, bits, rex, old);
+    if (d.op == S1_RMW_XADD || d.op == S1_RMW_XCHG) s1_sr(ctx, reg, bits, rex, old);
     s1_sf(ctx, nf);
     return true;
 }
@@ -2030,6 +2528,36 @@ static int s1_cmpxchg16b(uint64_t *p, uint64_t *lo, uint64_t *hi, uint64_t nlo, 
 #endif
 }
 
+static bool do_cx16(struct aotx_thread_context *ctx, uint64_t ea) {
+    if ((ea & 15) || pthread_rwlock_rdlock(&g_s1_rmw_lock)) return false;
+    bool ok=s1_probe_writable(ea,16);
+    if (ok) {
+        uint32_t f=s1_gf(ctx) & ~S1_ZF;
+        uint64_t lo=ctx->spill_gpr[0], hi=ctx->spill_gpr[2];
+        if (s1_cmpxchg16b((uint64_t *)(uintptr_t)ea, &lo, &hi, ctx->spill_gpr[3], ctx->spill_gpr[1]))
+            f|=S1_ZF;
+        else { ctx->spill_gpr[0]=lo; ctx->spill_gpr[2]=hi; }
+        s1_sf(ctx,f);
+    }
+    pthread_rwlock_unlock(&g_s1_rmw_lock);
+    return ok;
+}
+
+/* A speculative fetch is padded to 32 bytes. Check how much the decoder
+ * consumed, before using an operand or modifying the guest. The raw ModR/M
+ * and immediate helpers above only advance the cursor and read registers. */
+enum { S1_SHORT_FETCH = 3 };
+#define S1_CHECK_CURSOR(cursor) do { \
+    if ((cursor)->end && (cursor)->p > (cursor)->end) return S1_SHORT_FETCH; \
+} while (0)
+#define S1_DECODE(cursor,read) ({ __auto_type value_=(read); S1_CHECK_CURSOR(cursor); value_; })
+#define c_u8(c)  S1_DECODE(c, (c_u8)(c))
+#define c_u16(c) S1_DECODE(c, (c_u16)(c))
+#define c_u32(c) S1_DECODE(c, (c_u32)(c))
+#define c_u64(c) S1_DECODE(c, (c_u64)(c))
+#define s1_imm(c,b,ext) S1_DECODE(c, (s1_imm)(c,b,ext))
+#define s1_dec_rm(c,...) do { (s1_dec_rm)(c,__VA_ARGS__); S1_CHECK_CURSOR(c); } while (0)
+
 static int w62_s1_step0f(struct w62_thread *t, struct s1_cur *c, uint8_t op2, uint8_t rex,
                          int has_rex, int op16, int f2, int f3, int seg, int lock, unsigned bits,
                          uint64_t *rip_io, aotx_ntstatus_t *nt_out) {
@@ -2054,21 +2582,17 @@ static int w62_s1_step0f(struct w62_thread *t, struct s1_cur *c, uint8_t op2, ui
         s1_dec_rm(c, ctx, rex, seg, &m);
         if (!m.is_mem || (m.reg & 7u) != 1u) return -1;
         uint64_t ea = s1_ea(&m, c->rip);
-        size_t sz = (rex & 8u) ? 16u : 8u;
-        /* CMPXCHG16B requires alignment. Also fail closed on split 8-byte
-         * atomics and non-writable pages (INV-3). */
-        if ((ea & (sz - 1u)) || pthread_rwlock_rdlock(&g_s1_rmw_lock)) return s1_access_fault(nt_out);
-        if (!s1_probe_writable(ea, sz)) {
+        if (rex & 8u) {
+            if (!do_cx16(ctx, ea)) return s1_access_fault(nt_out);
+            *rip_io=c->rip; return 0;
+        }
+        if ((ea & 7) || pthread_rwlock_rdlock(&g_s1_rmw_lock)) return s1_access_fault(nt_out);
+        if (!s1_probe_writable(ea, 8)) {
             pthread_rwlock_unlock(&g_s1_rmw_lock);
             return s1_access_fault(nt_out);
         }
         uint32_t f = s1_gf(ctx) & ~S1_ZF;
-        if (rex & 8u) {
-            uint64_t lo = ctx->spill_gpr[0], hi = ctx->spill_gpr[2];
-            if (s1_cmpxchg16b((uint64_t *)(uintptr_t)ea, &lo, &hi, ctx->spill_gpr[3], ctx->spill_gpr[1]))
-                f |= S1_ZF;
-            else { ctx->spill_gpr[0] = lo; ctx->spill_gpr[2] = hi; }
-        } else {
+        {
             uint64_t exp = ((uint64_t)(uint32_t)ctx->spill_gpr[2] << 32) | (uint32_t)ctx->spill_gpr[0];
             uint64_t des = ((uint64_t)(uint32_t)ctx->spill_gpr[1] << 32) | (uint32_t)ctx->spill_gpr[3];
             if (__atomic_compare_exchange_n((uint64_t *)(uintptr_t)ea, &exp, des, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST))
@@ -2112,16 +2636,16 @@ static int w62_s1_step0f(struct w62_thread *t, struct s1_cur *c, uint8_t op2, ui
     }
     /* Unified honest CPUID (AOT<->Stage 1 safe contract): advertise ONLY ISA features
      * truly implemented in Stage 1A so fallback never dispatches into VEX/XSAVE/etc.
-     * 1.ECX = 0x80982201: SSE3(0) | SSSE3(9) | CX16(13) | SSE4.1(19) | SSE4.2(20) | POPCNT(23) | HV(31);
-     *   explicitly 0: PCLMULQDQ, FMA3, MOVBE, AES, XSAVE, OSXSAVE, AVX, F16C, RDRAND.
+     * 1.ECX = 0x80982203: SSE3(0) | PCLMUL(1) | SSSE3(9) | CX16(13) | SSE4.1(19) | SSE4.2(20) | POPCNT(23) | HV(31);
+     *   explicitly 0: FMA3, MOVBE, AES, XSAVE, OSXSAVE, AVX, F16C, RDRAND.
      * 7.0.* = 0 (no BMI1/2, AVX2, AVX-512, ADX, SHA).
-     * 80000001.ECX = 0x00000101 (LAHF_LM | PREFETCHW; LZCNT=0), EDX = 0x20100800 (RDTSCP=0). */
+     * 80000001.ECX = 0x00000121 (LAHF_LM | PREFETCHW | LZCNT), EDX = 0x20100800 (RDTSCP=0). */
     if (op2 == 0xA2u) {
         uint32_t l = (uint32_t)ctx->spill_gpr[0], a = 0, b = 0, cx = 0, d = 0;
         if (l == 0u) { a = 7u; b = 0x756e6547u; d = 0x49656e69u; cx = 0x6c65746eu; }
-        else if (l == 1u) { a = 0x000806e9u; b = 0x00010800u; cx = 0x80982201u; d = 0x078bfbffu; }
+        else if (l == 1u) { a = 0x000806e9u; b = 0x00010800u; cx = 0x80982203u; d = 0x078bfbffu; }
         else if (l == 0x80000000u) a = 0x80000001u;
-        else if (l == 0x80000001u) { cx = 0x00000101u; d = 0x20100800u; }
+        else if (l == 0x80000001u) { cx = 0x00000121u; d = 0x20100800u; }
         ctx->spill_gpr[0] = a; ctx->spill_gpr[3] = b; ctx->spill_gpr[1] = cx; ctx->spill_gpr[2] = d;
         *rip_io = c->rip; return 0;
     }
@@ -2174,6 +2698,7 @@ static int w62_s1_step0f(struct w62_thread *t, struct s1_cur *c, uint8_t op2, ui
                 int64_t sb = (bits == 64u) ? idx : (int64_t)(int32_t)idx, b = (int64_t)bits;
                 int64_t q = sb / b, rem = sb % b; if (rem < 0) q--;
                 ea += (uint64_t)q * (bits / 8u);
+                if (m.legacy) ea=(uint32_t)ea;
             }
             if (lock && k) {
                 uint32_t nf = 0; int matched = 0;
@@ -2194,6 +2719,14 @@ static int w62_s1_step0f(struct w62_thread *t, struct s1_cur *c, uint8_t op2, ui
     }
     if (op2 == 0xBCu || op2 == 0xBDu) {
         s1_dec_rm(c, ctx, rex, seg, &m); uint64_t v = s1_rd_rm(ctx, &m, c->rip, bits, has_rex);
+        if (f3) { /* TZCNT is implemented independently of the rest of BMI1. */
+            v &= s1_msk(bits);
+            unsigned count = !v ? bits : op2 == 0xBCu ? (unsigned)__builtin_ctzll(v)
+                                : (unsigned)__builtin_clzll(v) - (64u - bits);
+            s1_sr(ctx, m.reg, bits, has_rex, count);
+            s1_sf(ctx, (s1_gf(ctx) & ~(S1_CF|S1_ZF)) | (!v ? S1_CF : 0u) | (!count ? S1_ZF : 0u));
+            *rip_io = c->rip; return 0;
+        }
         uint32_t f = s1_gf(ctx) & ~S1_ZF;
         if (!v) f |= S1_ZF; else s1_sr(ctx, m.reg, bits, has_rex,
             (op2 == 0xBCu) ? (uint64_t)__builtin_ctzll(v) : (uint64_t)(63 - __builtin_clzll(v)));
@@ -2797,6 +3330,14 @@ static int w62_s1_step0f(struct w62_thread *t, struct s1_cur *c, uint8_t op2, ui
             }
             *rip_io = c->rip; return 0;
         }
+        if (op3 == 0x44u) { /* PCLMULQDQ: carry-less 64x64 -> 128. */
+            s1_xrd(ctx, &m, c->rip, b, 16);
+            uint64_t x = s1_vget(a, imm & 1u, 8), y = s1_vget(b, (imm >> 4) & 1u, 8);
+            __uint128_t product = 0;
+            for (unsigned i = 0; i < 64; ++i)
+                product ^= (__uint128_t)(x & (0ULL - ((y >> i) & 1u))) << i;
+            memcpy(ctx->spill_xmm[xr], &product, 16); *rip_io = c->rip; return 0;
+        }
         if (op3 == 0x42u) {
             /* MPSADBW */
             s1_xrd(ctx, &m, c->rip, b, 16);
@@ -2940,10 +3481,13 @@ static size_t s1_rep_chunk(uint64_t dst, uint64_t si, uint64_t base, uint64_t va
     return s1_copy_raw(dst - delta, buf, bytes, true) ? n : 0;
 }
 
+#include "w10_i386_step.h"
+
 static int w62_s1_step(struct w62_thread *t, uint64_t *rip_io, aotx_ntstatus_t *nt_out, const uint8_t *pc) {
     struct aotx_thread_context *ctx = &t->ctx;
     const uint32_t entry_flags = s1_gf(ctx);
-    struct s1_cur c = {pc, *rip_io};
+    struct s1_cur c = {pc, *rip_io, t->fetch32};
+    bool legacy=t->jit.i386;
     int op16 = 0, f2 = 0, f3 = 0, seg = 0, lock = 0, has_rex = 0;
     uint8_t rex = 0, op = 0;
     for (;;) {
@@ -2954,11 +3498,17 @@ static int w62_s1_step(struct w62_thread *t, uint64_t *rip_io, aotx_ntstatus_t *
         else if (op == 0x67u) seg |= 0x100;
         else if (op == 0xF0u) lock = 1;
         else if (op == 0x2Eu || op == 0x3Eu || op == 0x26u || op == 0x36u) {}
-        else if ((op & 0xF0u) == 0x40u) { has_rex = 1; rex = op; op = c_u8(&c); break; }
+        else if (!legacy && (op & 0xF0u) == 0x40u) { has_rex = 1; rex = op; op = c_u8(&c); break; }
         else break;
     }
     unsigned bits = (rex & 8u) ? 64u : (op16 ? 16u : 32u);
     struct s1_modrm m;
+    if (legacy) {
+        seg|=0x200;
+        if (op==0x82) op=0x80;
+        int rc=i386_legacy(t,c,op,bits,seg,f2||f3,rip_io,nt_out);
+        if (rc!=2) return rc;
+    }
     /* Profiling must not fetch even one byte from the next guest page. */
     const uint64_t start_page = *rip_io >> 12;
     if (op == 0x0Fu) {
@@ -3065,13 +3615,13 @@ static int w62_s1_step(struct w62_thread *t, uint64_t *rip_io, aotx_ntstatus_t *
         unsigned width = (op & 1u) ? bits : 8u, el = width / 8u;
         bool rep = f2 || f3, use_src = op <= 0xA7u || (op & ~1u) == 0xACu;
         bool lods = (op & ~1u) == 0xACu, cmp = (op & ~1u) == 0xA6u || (op & ~1u) == 0xAEu;
-        uint64_t mask = (seg & 0x100) ? UINT32_MAX : UINT64_MAX;
+        uint64_t mask = legacy ? ((seg&0x100)?UINT16_MAX:UINT32_MAX) : (seg & 0x100) ? UINT32_MAX : UINT64_MAX;
         uint64_t base = (seg & 0xff) == 0x65 ? ctx->gs_base : (seg & 0xff) == 0x64 ? ctx->fs_base : 0;
         uint64_t *g = ctx->spill_gpr, left = rep ? (g[1] & mask) : 1;
         bool back = (s1_gf(ctx) & S1_DF) != 0;
         while (left) {
             uint64_t si = g[6] & mask, di = g[7] & mask;
-            if (rep && !cmp && !lods && left > 1) {
+            if (rep && !cmp && !lods && left > 1 && (!legacy || (mask==UINT32_MAX && !base))) {
                 size_t n = s1_rep_chunk(di, si, base, g[0], left, el, back, use_src);
                 if (n) {
                     uint64_t delta = back ? 0ULL - n * el : n * el;
@@ -3082,7 +3632,7 @@ static int w62_s1_step(struct w62_thread *t, uint64_t *rip_io, aotx_ntstatus_t *
                 }
             }
             uint64_t lhs = g[0], rhs = 0;
-            if (use_src && !s1_operand(t, base + si, &lhs, el, false)) return s1_access_fault(nt_out);
+            if (use_src && !s1_operand(t, legacy?(uint32_t)(base+si):base+si, &lhs, el, false)) return s1_access_fault(nt_out);
             if (cmp) {
                 if (!s1_operand(t, di, &rhs, el, false)) return s1_access_fault(nt_out);
                 (void)s1_addsub(ctx, lhs, rhs, 0, 1, width, 0);
@@ -3090,10 +3640,10 @@ static int w62_s1_step(struct w62_thread *t, uint64_t *rip_io, aotx_ntstatus_t *
                 s1_sr(ctx, 0, width, 1, lhs);
             } else if (!s1_operand(t, di, &lhs, el, true)) return s1_access_fault(nt_out);
             /* Commit only the completed iteration, including the REP count. */
-            if (use_src) g[6] = (back ? si - el : si + el) & mask;
-            if (!lods) g[7] = (back ? di - el : di + el) & mask;
+            if (use_src) g[6] = (mask==UINT16_MAX ? g[6]&~mask : 0) | ((back ? si - el : si + el) & mask);
+            if (!lods) g[7] = (mask==UINT16_MAX ? g[7]&~mask : 0) | ((back ? di - el : di + el) & mask);
             --left;
-            if (rep) g[1] = left;
+            if (rep) g[1] = (mask==UINT16_MAX ? g[1]&~mask : 0)|left;
             if (cmp && ((f3 && !(s1_gf(ctx) & S1_ZF)) || (f2 && (s1_gf(ctx) & S1_ZF)))) break;
         }
         *rip_io = c.rip; return 0;
@@ -3141,7 +3691,7 @@ static int w62_s1_step(struct w62_thread *t, uint64_t *rip_io, aotx_ntstatus_t *
     }
     if (op == 0x88u || op == 0x89u || op == 0x8Au || op == 0x8Bu || op == 0x8Du || op == 0x63u) {
         unsigned wb = (op == 0x88u || op == 0x8Au) ? 8u : bits; s1_dec_rm(&c, ctx, rex, seg, &m);
-        if (op == 0x8Du) { if (!m.is_mem) return -1; s1_sr(ctx, m.reg, bits, has_rex, s1_ea(&m, c.rip)); }
+        if (op == 0x8Du) { if (!m.is_mem) return -1; if (legacy) m.seg_base=0; s1_sr(ctx, m.reg, bits, has_rex, s1_ea(&m, c.rip)); }
         else if (op == 0x63u) s1_sr(ctx, m.reg, bits, has_rex, s1_sxt(s1_rd_rm(ctx, &m, c.rip, 32u, has_rex), 32u));
         else if (op == 0x88u || op == 0x89u) s1_wr_rm(ctx, &m, c.rip, wb, has_rex, s1_gr(ctx, m.reg, wb, has_rex));
         else s1_sr(ctx, m.reg, wb, has_rex, s1_rd_rm(ctx, &m, c.rip, wb, has_rex));
@@ -3305,7 +3855,16 @@ static int w62_s1_step(struct w62_thread *t, uint64_t *rip_io, aotx_ntstatus_t *
 
 /* ---- Lookup RIP + L1 AOT cache + dynamic hodll64 loader ---- */
 
-struct w62_rip_lookup { int is_x64, mod_has_aot; const void *aot_rx_pc; uint64_t exec_lo, exec_hi; };
+struct w62_rip_lookup { int is_x64, mod_has_aot; const void *aot_rx_pc; uint64_t exec_lo, exec_hi, rx_lo, rx_hi; };
+
+#undef c_u8
+#undef c_u16
+#undef c_u32
+#undef c_u64
+#undef s1_imm
+#undef s1_dec_rm
+#undef S1_DECODE
+#undef S1_CHECK_CURSOR
 
 static inline bool w62_is_ec_bitmap(uint64_t bm_ptr, uint64_t va) {
     if (!bm_ptr || va >= (1ULL << 47)) return false;
@@ -3319,7 +3878,7 @@ static inline bool w62_stage1_hint(struct w62_thread *t, uint64_t rip, struct w6
     const typeof(t->hints[0]) *h = &t->hints[(pg ^ (pg >> 6)) & 63];
     bool hit = h->page == pg && rip >= h->lo && rip < h->hi &&
                h->epoch == t->l1_epoch && h->epoch == atomic_load(&g_proc.module_epoch);
-    if (hit) *lk = (struct w62_rip_lookup){.is_x64=1, .exec_lo=h->lo, .exec_hi=h->hi};
+    if (hit) *lk = (struct w62_rip_lookup){.is_x64=1, .exec_lo=h->lo, .exec_hi=h->hi, .rx_lo=h->rx_lo, .rx_hi=h->rx_hi};
     if (hit) {
         t->last_unknown_page = 0;
         W62_INC(g_proc.l1_misses);
@@ -3328,7 +3887,7 @@ static inline bool w62_stage1_hint(struct w62_thread *t, uint64_t rip, struct w6
 }
 
 static struct w62_rip_lookup w62_lookup_rip(struct w62_thread *t, uint64_t rip, bool allow_aot) {
-    struct w62_rip_lookup res = {0, 0, NULL, 0, 0};
+    struct w62_rip_lookup res = {0};
     uint64_t ep = atomic_load_explicit(&g_proc.module_epoch, memory_order_seq_cst);
     if (t->l1_epoch != ep) {
         for (unsigned i = 0; i < W62_L1_SLOTS; ++i) { t->l1[i].va = i ^ 1u; t->l1[i].pc = NULL; }
@@ -3337,7 +3896,7 @@ static struct w62_rip_lookup w62_lookup_rip(struct w62_thread *t, uint64_t rip, 
     }
     struct aotx_w3_2_l1_slot *slot = &t->l1[rip & (W62_L1_SLOTS - 1u)];
     if (allow_aot && slot->va == rip && slot->pc) {
-        W62_INC(g_proc.l1_hits); return (struct w62_rip_lookup){1, 1, slot->pc, 0, 0};
+        W62_INC(g_proc.l1_hits); return (struct w62_rip_lookup){1, 1, slot->pc, 0, 0, 0, 0};
     }
     uint64_t page = rip & ~UINT64_C(0xfff);
     for (int att = 0; att < 2; ++att) {
@@ -3355,9 +3914,10 @@ static struct w62_rip_lookup w62_lookup_rip(struct w62_thread *t, uint64_t rip, 
                 res.mod_has_aot = m->is_aot ? 1 : 0;
                 res.exec_lo = m->exec_lo;
                 res.exec_hi = m->exec_hi;
+                res.rx_lo = m->rx_lo; res.rx_hi = m->rx_hi;
                 if (!m->is_aot && ep == atomic_load(&g_proc.module_epoch)) {
                     uint64_t pg = rip >> 12;
-                    t->hints[(pg ^ (pg >> 6)) & 63] = (typeof(t->hints[0])){pg,ep,m->exec_lo,m->exec_hi};
+                    t->hints[(pg ^ (pg >> 6)) & 63] = (typeof(t->hints[0])){pg,ep,m->exec_lo,m->exec_hi,m->rx_lo,m->rx_hi};
                 }
                 if (allow_aot && m->is_aot && m->fns) {
                     for (uint32_t j = 0; j < m->fn_count; ++j)
@@ -3452,7 +4012,58 @@ static aotx_ntstatus_t uc_process_init(void *raw) {
     g_proc.arena_base = base;
     for (unsigned i = 0; i < W62_MAX_MODULES; ++i) g_proc.modules[i].code.fd = -1;
     atomic_store_explicit(&g_proc.module_epoch, 1ULL, memory_order_seq_cst);
+    bool game = w62_env_enabled("AOTX_GAME_FAST");
+    g_proc.game = game;
+    g_proc.worker_refill = game && w62_env_enabled("AOTX_GAME_WORKER_REFILL");
+    w62_jit_game(game);
+    bool tso18_mb = game && w62_env_bool_override("AOTX_MULTIBLOCK", true);
+    bool tso18_peep = game && w62_env_bool_override("AOTX_PEEPHOLE", true);
+    int  tso18_callret = game ? w62_env_int_opt("AOTX_CALLRET", 2, 0, 2) : 0;
+    int  tso18_flagm = game ? w62_env_int_opt("AOTX_FLAGM", -1, -1, 2) : 0;
+    w62_jit_multiblock(tso18_mb);
+    w62_jit_peephole(tso18_peep);
+    w62_jit_callret(tso18_callret);
+    w62_jit_flagm(tso18_flagm);
+    g_proc.tso18_multiblock = tso18_mb;
+    g_proc.tso18_peephole = tso18_peep;
+    g_proc.tso18_callret_mode = tso18_callret;
+    g_proc.tso18_flagm_mode = tso18_flagm;
+    bool w14_vol  = game && w62_env_bool_override("AOTX_VOLATILE_META", true);
+    bool w14_fnan = game && w62_env_bool_override("AOTX_FASTNAN", false);
+    bool w14_frnd = game && w62_env_bool_override("AOTX_FASTROUND", false);
+    bool w14_hotp = game && w62_env_bool_override("AOTX_HOTPAGE_SMC", true);
+    bool w14_no80 = game && w62_env_bool_override("AOTX_X87_NO80BITS", true);
+    w62_jit_volatile_meta(w14_vol);
+    w62_jit_fastnan(w14_fnan);
+    w62_jit_fastround(w14_frnd);
+    w62_jit_hotpage_smc(w14_hotp);
+    w62_jit_x87_no80bits(w14_no80);
+    g_proc.w14_volatile_meta = w14_vol;
+    g_proc.w14_fastnan = w14_fnan;
+    g_proc.w14_fastround = w14_frnd;
+    g_proc.w14_hotpage_smc = w14_hotp;
+    g_proc.w14_x87_no80bits = w14_no80;
+    bool game_fp = getenv("AOTX_FAST_FP") ? w62_env_enabled("AOTX_FAST_FP") : game;
+    if (getenv("AOTX_GAME_FAST") && !game) game_fp=false;
+    const char *tso = getenv("AOTX_TSO");
+    w62_jit_relax(game && tso && !strcmp(tso,"relaxed"));
+    w62_jit_fast_fp(game_fp);
+    if (game_fp) fprintf(stderr,"aotx_jit: fast_fp=1 (guarded NEON)\n");
     if (!w62_env_enabled("AOTX_DISABLE_STAGE1B_JIT")) (void)w62_jit_init(0, 0);
+    w62_dcache_init_dir_locked();
+    bool dcache_exec = game && w62_env_enabled("AOTX_DCACHE_EXEC");
+    w62_jit_dcache_exec(dcache_exec);
+    if (game) {
+        fprintf(stderr, "aotx_jit: tso18 mb=%d peep=%d callret=%d flagm=%d(hw=%d/%d) dcache=%d(exec=%d)"
+                " w14(vol=%d fnan=%d frnd=%d hotp=%d no80=%d refill=%d stso=%d)\n",
+                tso18_mb ? 1 : 0, tso18_peep ? 1 : 0, tso18_callret, tso18_flagm,
+                w62_jit_has_flagm(), w62_jit_has_flagm2(),
+                g_proc.disk_cache_enabled ? 1 : 0, dcache_exec ? 1 : 0,
+                w14_vol ? 1 : 0, w14_fnan ? 1 : 0, w14_frnd ? 1 : 0,
+                w14_hotp ? 1 : 0, w14_no80 ? 1 : 0,
+                g_proc.worker_refill ? 1 : 0,
+                (w62_jit_mode_flags() & AOTX_DCACHE_FLAG_STACK_TSO_OFF) ? 1 : 0);
+    }
     /* Opt-in W7-1 platform hooks (strictly OFF by default). */
     g_proc.pin_topology_enabled = false;
     memset(&g_proc.topo, 0, sizeof(g_proc.topo));
@@ -3462,19 +4073,31 @@ static aotx_ntstatus_t uc_process_init(void *raw) {
     pthread_mutex_lock(&g_adpf_lock);
     memset(&g_proc.adpf, 0, sizeof(g_proc.adpf));
     g_proc.adpf_enabled = w62_env_enabled("AOTX_ENABLE_ADPF");
-    g_proc.adpf_active = false;
+    __atomic_store_n(&g_proc.adpf_active, false, __ATOMIC_RELEASE);
     if (g_proc.adpf_enabled) {
         int64_t target_ns = 16666667LL;
         const char *tv = getenv("AOTX_ADPF_TARGET_NS");
         if (tv && *tv) {
+            errno = 0;
             char *ep = NULL;
             long long parsed = strtoll(tv, &ep, 10);
-            if (ep && !*ep && parsed > 0) target_ns = (int64_t)parsed;
+            if (errno == 0 && ep && !*ep && parsed > 0) {
+                if (parsed < 1000000LL) parsed = 1000000LL;
+                else if (parsed > 250000000LL) parsed = 250000000LL;
+                target_ns = (int64_t)parsed;
+            }
         }
         int32_t self_tid = (int32_t)w62_gettid();
+        /* Wine's initial Windows thread is the thread group leader. The
+         * preloaded reader supplies frame boundaries from that same PID. */
+        g_proc.frames = game ? dlsym(RTLD_DEFAULT,"aotx_wine_frames") : NULL;
+        if (game) self_tid = getpid();
         g_proc.adpf_tid = self_tid;
         (void)aotx_adpf_init(&g_proc.adpf, target_ns, &self_tid, 1u);
-        g_proc.adpf_active = g_proc.adpf.session_active;
+        __atomic_store_n(&g_proc.adpf_active, g_proc.adpf.session_active, __ATOMIC_RELEASE);
+        if (game) fprintf(stderr,"aotx_adpf: tid=%d init=%d target=%lld frames=%d active=%d\n",
+                          self_tid,w62_gettid(),(long long)target_ns,!!g_proc.frames,
+                          __atomic_load_n(&g_proc.adpf_active, __ATOMIC_RELAXED));
     }
     pthread_mutex_unlock(&g_adpf_lock);
     a->guest_arena_base = (uintptr_t)base; a->hodll64_version = g_proc.hd_version;
@@ -3497,14 +4120,16 @@ static aotx_ntstatus_t uc_process_term(void *raw) {
     if (atomic_load_explicit(&g_proc.attached_threads, memory_order_acquire) != 0) {
         pthread_mutex_unlock(&g_life_lock); return AOTX_NTSTATUS_UNSUCCESSFUL;
     }
+    w62_quiesce_and_teardown_pgo_locked();
+    w62_dcache_save_modules_locked();
     struct aotx_w62_telemetry tel; w62_collect_telemetry_impl(&tel, true, true);
     if (a && a->flush_telemetry) w62_write_telemetry_json_impl(NULL, true);
     if (a) { a->maps_scan_ok = tel.maps_scan_ok; a->aotx_wx_count = tel.aotx_wx_count; a->total_wx_count = tel.total_wx_count; }
-    w62_quiesce_and_teardown_pgo_locked();
+    w62_dcache_teardown_locked();
     w62_jit_shutdown();
     pthread_mutex_lock(&g_adpf_lock);
     aotx_adpf_close(&g_proc.adpf);
-    g_proc.adpf_active = false;
+    __atomic_store_n(&g_proc.adpf_active, false, __ATOMIC_RELEASE);
     g_proc.adpf_enabled = false;
     g_proc.pin_topology_enabled = false;
     pthread_mutex_unlock(&g_adpf_lock);
@@ -3523,6 +4148,23 @@ static aotx_ntstatus_t uc_process_term(void *raw) {
     return AOTX_NTSTATUS_SUCCESS;
 }
 
+static void w62_adpf_sync_threads_locked(void) {
+    /* Lock order: g_life_lock -> g_adpf_lock (matches uc_process_init / uc_process_term). */
+    int32_t tids[W62_MAX_THREADS + 1U];
+    size_t n = 0u;
+    if (g_proc.adpf_tid > 0) tids[n++] = (int32_t)g_proc.adpf_tid;
+    for (uint32_t i = 0u; i < W62_MAX_THREADS; ++i) {
+        pid_t tid = atomic_load_explicit(&g_tls[i].tid, memory_order_acquire);
+        if (tid > 0 && n < W62_MAX_THREADS + 1U) tids[n++] = (int32_t)tid;
+    }
+    if (!n) return;
+    pthread_mutex_lock(&g_adpf_lock);
+    if (g_proc.adpf.session_active && g_proc.adpf.fn_set_threads) {
+        (void)aotx_adpf_set_threads(&g_proc.adpf, tids, n);
+    }
+    pthread_mutex_unlock(&g_adpf_lock);
+}
+
 static aotx_ntstatus_t uc_thread_init(void *raw) {
     struct aotx_uc_thread_init_args *a = raw;
     if (!a) return AOTX_NTSTATUS_INVALID_PARAMETER;
@@ -3533,7 +4175,8 @@ static aotx_ntstatus_t uc_thread_init(void *raw) {
     struct w62_thread *cur = w62_tls_current();
     if (cur) { a->thread_ctx_ptr = (uintptr_t)&cur->ctx; pthread_mutex_unlock(&g_life_lock); return AOTX_NTSTATUS_SUCCESS; }
     struct w62_thread *t = NULL;
-    if (posix_memalign((void **)&t, 64, sizeof(*t)) != 0 || !t) {
+    if (posix_memalign((void **)&t, 64, sizeof(*t)) != 0 || !w10_high_va(t)) {
+        free(t);
         pthread_mutex_unlock(&g_life_lock); return AOTX_NTSTATUS_NO_MEMORY;
     }
     memset(t, 0, sizeof(*t));
@@ -3541,6 +4184,9 @@ static aotx_ntstatus_t uc_thread_init(void *raw) {
     t->rdtsc_counter = 0x0000000100000000ULL;
     t->x87_cw = 0x037f; t->x87_sw = 0;
     w62_jit_thread_init(&t->jit);
+    /* CHPE_V2_CPU_AREA_INFO.SuspendDoorbell, asserted in the PE bridge. */
+    if (g_proc.game && t->cpu_area && (g_proc.worker_refill || w62_gettid() == getpid()))
+        t->jit.doorbell = (const uint32_t *const *)(uintptr_t)(t->cpu_area + 0x20);
     t->ctx.magic = AOTX_CTX_MAGIC; t->ctx.abi_version = AOTX_ABI_VERSION; t->ctx.cf_style = AOTX_CF_DIRTY;
     t->ctx.gs_base = t->teb; t->ctx.l1_icache_ptr = (uintptr_t)t->l1;
     t->ctx.mxcsr = 0x1f80u; t->ctx.eflags_mat = 0x0202u;
@@ -3574,6 +4220,7 @@ static aotx_ntstatus_t uc_thread_init(void *raw) {
             atomic_store_explicit(&g_proc.last_pin_mask, applied, memory_order_relaxed);
         }
     }
+    if (__atomic_load_n(&g_proc.adpf_active, __ATOMIC_RELAXED)) w62_adpf_sync_threads_locked();
     a->thread_ctx_ptr = (uintptr_t)&t->ctx;
     pthread_mutex_unlock(&g_life_lock);
     return AOTX_NTSTATUS_SUCCESS;
@@ -3588,7 +4235,12 @@ static aotx_ntstatus_t uc_thread_term(void *raw) {
     if (!a || a->flush_telemetry) w62_write_telemetry_json(NULL);
     pthread_mutex_lock(&g_life_lock);
     int rc = g_proc.hd.thread_detach ? g_proc.hd.thread_detach(t->hodll_ctx) : 0;
-    if (rc == 0) { w62_tls_unregister(t); free(t); atomic_fetch_sub_explicit(&g_proc.attached_threads, 1u, memory_order_acq_rel); }
+    if (rc == 0) {
+        w62_tls_unregister(t);
+        if (__atomic_load_n(&g_proc.adpf_active, __ATOMIC_RELAXED)) w62_adpf_sync_threads_locked();
+        free(t);
+        atomic_fetch_sub_explicit(&g_proc.attached_threads, 1u, memory_order_acq_rel);
+    }
     pthread_mutex_unlock(&g_life_lock);
     return w62_errno_to_ntstatus(rc);
 }
@@ -3607,7 +4259,7 @@ static aotx_ntstatus_t uc_register_module(void *raw) {
 bool w62_jit_begin_compile(void *opaque, uint64_t rip) {
     const struct w62_thread *t = opaque;
     if (pthread_rwlock_rdlock(&g_mod_lock)) return false;
-    if (t->l1_epoch == atomic_load(&g_proc.module_epoch) && !w62_revoked(rip)) return true;
+    if (t->jit.i386 || (t->l1_epoch == atomic_load(&g_proc.module_epoch) && !w62_revoked(rip))) return true;
     pthread_rwlock_unlock(&g_mod_lock);
     return false;
 }
@@ -3636,22 +4288,50 @@ static inline uint64_t w62_mono_ns(void) {
  * count sleeps or submit a stale period after a pause. */
 static void w62_adpf_progress(struct w62_thread *t) {
     uint64_t now = w62_mono_ns();
-    uint64_t period = (uint64_t)g_proc.adpf.target_ns;
-    if (period < 16000000ULL) period = 16000000ULL; /* bound Binder traffic */
+    int64_t raw_target = __atomic_load_n(&g_proc.adpf.target_ns, __ATOMIC_RELAXED);
+    uint64_t period = raw_target > 16000000LL ? (uint64_t)raw_target : 16000000ULL; /* bound Binder traffic */
+    uint64_t frame = g_proc.frames ? atomic_load_explicit(g_proc.frames,memory_order_relaxed) : 0;
+    if (frame && frame == t->adpf_frame) return;
     if (now < t->adpf_wall_ns) return;
     uint64_t elapsed = now - t->adpf_wall_ns;
-    if (t->adpf_wall_ns && elapsed < period) return;
+    if (!frame && t->adpf_wall_ns && elapsed < period) return;
     struct timespec ts;
     if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts)) return;
     uint64_t cpu = (uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec;
-    if (t->adpf_wall_ns && elapsed / period < 4 && cpu > t->adpf_cpu_ns) {
+    if (t->adpf_wall_ns && (frame ? frame == t->adpf_frame+1 && elapsed < 200000000 : elapsed / period < 4) && cpu > t->adpf_cpu_ns) {
         pthread_mutex_lock(&g_adpf_lock);
         (void)aotx_adpf_report_actual(&g_proc.adpf, (int64_t)(cpu - t->adpf_cpu_ns));
         pthread_mutex_unlock(&g_adpf_lock);
     }
+    t->adpf_frame = frame;
     t->adpf_wall_ns = now;
     t->adpf_cpu_ns = cpu;
 }
+
+#ifdef __ANDROID__
+/* Wine may mark whole ARM64EC DLLs in the bitmap before a loader
+ * notification. The first EC exit then precedes normal RIP discovery.
+ * Sample only on startup, never on every dispatch. The existing module
+ * record, including revoked exports, wins on duplicate discoveries. */
+static void discover_ec_modules(struct w62_thread *t) {
+    uint64_t peb,ldr,node;
+    if (!t->ctx.gs_base || !s1_copy_raw(t->ctx.gs_base+0x60,&peb,8,false) || !peb ||
+        !s1_copy_raw(peb+0x18,&ldr,8,false) || !ldr || !s1_copy_raw(ldr+0x10,&node,8,false)) return;
+    for (unsigned i=0;i<256 && node && node!=ldr+0x10;i++) {
+        uint64_t base,namep,next,psz; uint16_t name[14],len;
+        if (!s1_copy_raw(node,&next,8,false)) break;
+        if (s1_copy_raw(node+0x58,&len,2,false) && (len==24 || len==28) &&
+            s1_copy_raw(node+0x60,&namep,8,false) && s1_copy_raw(namep,name,len,false)) {
+            char lower[15]={0};
+            for (unsigned j=0;j<len/2;++j) lower[j]=name[j]<128?(char)name[j]:0;
+            if ((!strcasecmp(lower,"kernelbase.dll") || !strcasecmp(lower,"ucrtbase.dll")) &&
+                s1_copy_raw(node+0x30,&base,8,false) && w62_probe_header(base,&psz))
+                (void)w62_register_module_internal(base,psz,NULL,NULL,NULL,atomic_load(&g_proc.module_epoch));
+        }
+        node=next;
+    }
+}
+#endif
 
 static aotx_ntstatus_t uc_simulate(void *raw) {
     struct aotx_uc_simulate_args *a = raw;
@@ -3690,6 +4370,11 @@ static aotx_ntstatus_t uc_simulate(void *raw) {
     while (steps < max_steps) {
         if (a->stop_rip && rip == a->stop_rip) { a->stop_reason = AOTX_SIM_STOP_RETURN; break; }
         if (a->ec_code_bitmap && w62_is_ec_bitmap(a->ec_code_bitmap, rip)) {
+#ifdef __ANDROID__
+            uint64_t c=W62_LOAD(g_proc.ec_exit_calls);
+            if (c>=64 && !(c & (c-1)) &&
+                (!atomic_load(&w62_leaves[0]) || !atomic_load(&w62_leaves[2]))) discover_ec_modules(t);
+#endif
             a->stop_reason = AOTX_SIM_STOP_CALL_EC; a->target_ec_va = rip; W62_INC(g_proc.ec_exit_calls); break;
         }
         struct w62_rip_lookup lk;
@@ -3740,12 +4425,19 @@ static aotx_ntstatus_t uc_simulate(void *raw) {
                 pthread_rwlock_unlock(&g_mod_lock);
             }
             if (t->l1_epoch != atomic_load(&g_proc.module_epoch)) continue;
+            t->jit.rx_lo = lk.rx_lo;
+            t->jit.rx_hi = lk.rx_hi;
             int jrc = denied ? W62_JIT_RC_FAULT : w62_jit_try_exec(&t->ctx, &t->jit, t->tls_slot, &rip,
                                        jlo, jhi, a->stop_rip, a->ec_code_bitmap,
                                        max_steps - steps, &jsteps, &jfva,
                                        w62_jit_s1_step_cb, t);
             if (jrc == W62_JIT_RC_OK) {
                 steps += jsteps;
+                if (t->jit.interrupted) {
+                    t->jit.interrupted = false;
+                    a->stop_reason = AOTX_SIM_STOP_STEP_LIMIT; /* PE checks SuspendDoorbell before resuming */
+                    break;
+                }
                 continue;
             }
             if (jrc == W62_JIT_RC_FP) {
@@ -3805,7 +4497,8 @@ static aotx_ntstatus_t uc_simulate(void *raw) {
     a->executed_steps = steps; a->aot_hits_delta = aot_d; a->stage1_delta = s1_d;
     /* EC returns can now hit AOT thousands of times. Coalesce diagnostics;
      * ProcessTerm still takes an unconditional final snapshot. */
-    if (g_proc.adpf_active && atomic_load_explicit(&g_tls[t->tls_slot].tid, memory_order_relaxed) == g_proc.adpf_tid) {
+    if (__atomic_load_n(&g_proc.adpf_active, __ATOMIC_ACQUIRE) && t->tls_slot >= 0 && (uint32_t)t->tls_slot < W62_MAX_THREADS &&
+        atomic_load_explicit(&g_tls[t->tls_slot].tid, memory_order_relaxed) == g_proc.adpf_tid) {
         /* Sample the first and then every 64th short EC exit. Long work and
          * other stops still check immediately. Keep CPU-time accounting,
          * stale-period rejection and telemetry independent of this divisor. */
@@ -3835,6 +4528,7 @@ static aotx_ntstatus_t uc_simulate(void *raw) {
                 fprintf(stderr, "aotx_sim: tid=%d entry=%" PRIx64 " exit=%" PRIx64 " stop=%d steps=%" PRIu64 "\n",
                         w62_gettid(), entry_rip, rip, a->stop_reason, (uint64_t)steps);
 #endif
+            w62_dcache_checkpoint(now);
             w62_write_telemetry_json_impl(NULL, true);
         }
     }
@@ -3850,7 +4544,10 @@ static aotx_ntstatus_t uc_code_inval(void *raw, bool is_dirty) {
     struct w62_retired_code *ret = NULL;
     if (pthread_rwlock_wrlock(&g_mod_lock)) { w62_op_leave(); return AOTX_NTSTATUS_UNSUCCESSFUL; }
     ret = w62_retire_range_locked(a->addr, len, false);
+    w62_dcache_invalidate_range_locked(a->addr, len, true);
     w62_jit_invalidate_range(a->addr, len);
+    w62_jit_dcache_invalidate_range(a->addr, len);
+    w62_jit_reset_callret();
     pthread_rwlock_unlock(&g_mod_lock);
     w62_push_and_drain_retired(ret);
     aotx_ntstatus_t st = AOTX_NTSTATUS_SUCCESS;
@@ -3867,7 +4564,10 @@ static aotx_ntstatus_t uc_notify_dirty(void *raw) { return uc_code_inval(raw, tr
 static void w62_invalidate_pages(uint64_t addr, uint64_t len) {
     uint64_t start = addr & ~UINT64_C(4095);
     uint64_t last = len-1 > UINT64_MAX-addr ? UINT64_MAX : (addr+len-1) | UINT64_C(4095);
-    w62_jit_invalidate_range(start, last == UINT64_MAX ? last-start : last-start+1);
+    uint64_t span = last == UINT64_MAX ? last-start : last-start+1;
+    w62_jit_invalidate_range(start, span);
+    w62_jit_dcache_invalidate_range(start, span);
+    w62_jit_reset_callret();
 }
 static aotx_ntstatus_t uc_notify_protect(void *raw) {
     struct aotx_uc_mem_args *a = raw;
@@ -3879,7 +4579,10 @@ static aotx_ntstatus_t uc_notify_protect(void *raw) {
     if (is_rwx) W62_INC(g_proc.rwx_reject_count);
     struct w62_retired_code *ret = NULL;
     if (pthread_rwlock_wrlock(&g_mod_lock)) { w62_op_leave(); return AOTX_NTSTATUS_UNSUCCESSFUL; }
-    if (bp != AOTX_WIN_PAGE_EXECUTE_READ || guard) ret = w62_retire_range_locked(a->addr, a->size, false);
+    if (bp != AOTX_WIN_PAGE_EXECUTE_READ || guard) {
+        ret = w62_retire_range_locked(a->addr, a->size, false);
+        w62_dcache_invalidate_range_locked(a->addr, a->size, true);
+    }
     if (!is_rwx) w62_set_revoked(a->addr, a->size, bp == AOTX_WIN_PAGE_NOACCESS || guard || !bp);
     w62_invalidate_pages(a->addr, a->size);
     pthread_rwlock_unlock(&g_mod_lock);
@@ -3904,8 +4607,10 @@ static aotx_ntstatus_t uc_notify_unmap(void *raw) {
             if (!len) len = W62_PAGE4K;
         }
         ret = w62_retire_range_locked(a->addr, len, true);
+        w62_dcache_invalidate_range_locked(a->addr, len, true);
         w62_set_revoked(a->addr, len, true);
         w62_invalidate_pages(a->addr, len);
+        w62_jit_clear_hotpages(a->addr, len);
         pthread_rwlock_unlock(&g_mod_lock);
     } else { w62_op_leave(); return AOTX_NTSTATUS_UNSUCCESSFUL; }
     w62_push_and_drain_retired(ret);
@@ -4000,8 +4705,97 @@ static aotx_ntstatus_t uc_enter_arena_x64(void *raw) {
     return w62_errno_to_ntstatus(rc);
 }
 
+/* CPU32 shares the JIT banks, not the HODLL64 lifecycle. */
+#include "w10_i386_run.h"
+static aotx_ntstatus_t uc_wow64(void *opaque) {
+    static _Atomic uint32_t gate;
+    struct w10_call *a=opaque;
+    if (!a || a->mode!=W62_MODE_X86_32) return AOTX_NTSTATUS_INVALID_PARAMETER;
+    aotx_ntstatus_t rc=AOTX_NTSTATUS_SUCCESS;
+    uint32_t bop=atomic_load(&gate);
+    if (a->op==W10_PROCESS) {
+        uint32_t empty=0;
+        if (!a->bop || a->bop>UINT32_MAX-4) return AOTX_NTSTATUS_INVALID_PARAMETER;
+        if (w62_jit_init_i386()) return AOTX_NTSTATUS_NO_MEMORY;
+        if (atomic_compare_exchange_strong(&gate,&empty,a->bop)) ++wow64_init;
+        else if (empty!=a->bop) return AOTX_NTSTATUS_INVALID_HANDLE;
+    } else if (!bop || a->bop!=bop) return AOTX_NTSTATUS_INVALID_HANDLE;
+    else switch (a->op) {
+    case W10_THREAD:
+        if (!a->fs_base) return AOTX_NTSTATUS_INVALID_PARAMETER;
+        break;
+    case W10_RUN: rc=i386_run(opaque); break;
+    case W10_DETACH: i386_detach(); break;
+    case W10_SIM_TRACE:
+    case W10_SIM:
+    case W10_SYSCALL:
+        if (a->op!=W10_SYSCALL) ++wow64_sim_enter;
+        if (!a->fs_base || !a->esp || a->esp>UINT32_MAX-8)
+            rc=AOTX_NTSTATUS_ACCESS_VIOLATION;
+        else if (a->eip!=bop) rc=AOTX_NTSTATUS_NOT_IMPLEMENTED;
+        else if (a->op!=W10_SYSCALL) {
+            a->args=a->esp+8; /* ret to ntdll stub, ret to caller, arguments */
+            rc=AOTX_NTSTATUS_EMULATION_SYSCALL;
+        } else if (a->args!=a->esp+8) rc=AOTX_NTSTATUS_INVALID_PARAMETER;
+        else {
+            uint64_t count=++wow64_syscall_exit;
+            struct w62_thread *t=w62_tls_current();
+            if (t && t->jit.i386 && !(count%1024)) i386_returns(t,a->eax);
+            if (t && t->jit.i386 && (count<5 || !(count%1024) || a->eax==W10_NT_CONTINUE || a->eax==W10_NT_CONTINUE_EX || a->eax==W10_NT_TERMINATE_PROCESS))
+                i386_stats(t,a->eax==W10_NT_TERMINATE_PROCESS?"NtTerminateProcess":(a->eax==W10_NT_CONTINUE||a->eax==W10_NT_CONTINUE_EX)?"NtContinue":"service",a->eax);
+        }
+        break;
+    case W10_TERM:
+        i386_detach();
+        if (!atomic_load(&g_proc.ready)) w62_jit_shutdown();
+        atomic_store(&gate,0); break;
+    case W10_RECOVER: {
+        struct w62_thread *t=w62_tls_current();
+        if (t && t->jit.i386 && t->pending32) {
+            *(struct w10_run *)opaque=t->fault32;
+            t->pending32=false;
+        }
+        break;
+    }
+    case W10_RESET: break;
+    case W10_FLUSH: {
+        uint64_t faddr = a->esp ? a->eip : 0;
+        uint64_t flen  = a->esp ? a->esp : (UINT64_C(1) << 32);
+        w62_jit_invalidate_range(faddr, flen);
+        w62_jit_dcache_invalidate_range(faddr, flen);
+        w62_jit_reset_callret();
+        break;
+    }
+    default: return AOTX_NTSTATUS_INVALID_PARAMETER;
+    }
+    a->wow64_init=wow64_init;
+    a->wow64_sim_enter=wow64_sim_enter;
+    a->wow64_syscall_exit=wow64_syscall_exit;
+    const char *event = a->op==W10_PROCESS ? "BTCpuProcessInit" : a->op==W10_THREAD ? "BTCpuThreadInit" :
+                        a->op==W10_TERM ? "BTCpuProcessTerm" : NULL;
+    if (event) fprintf(stderr,"aotx_wow64: pid=%d %s wow64_init=%llu teb32=%08x\n",getpid(),event,
+                       (unsigned long long)a->wow64_init,a->fs_base);
+    if ((a->op==W10_SIM || a->op==W10_SIM_TRACE) && a->wow64_sim_enter==1) {
+        struct aotx_wx_scan scan;
+        int wx=aotx_scan_maps_path("/proc/self/maps",NULL,NULL,NULL,&scan) ? (int)scan.total_wx_count : -1;
+        char hex[33]="unreadable";
+        if (a->op==W10_SIM_TRACE) {
+            const struct w10_trace *t=opaque;
+            for (unsigned i=0;i<16;++i) snprintf(hex+2*i,3,"%02x",t->bytes[i]);
+        }
+        fprintf(stderr,"aotx_wow64: pid=%d BTCpuSimulate wow64_init=%llu wow64_sim_enter=%llu "
+                "eip=%08x esp=%08x teb32=%08x code=%s wx=%d rc=%08x reason=%s\n",getpid(),
+                (unsigned long long)a->wow64_init,(unsigned long long)a->wow64_sim_enter,
+                a->eip,a->esp,a->fs_base,hex,wx,(unsigned)rc,
+                rc==AOTX_NTSTATUS_NOT_IMPLEMENTED ? "no-i386-decoder" :
+                rc==AOTX_NTSTATUS_EMULATION_SYSCALL ? "bop" : "invalid-context");
+    }
+    return rc;
+}
+
 __attribute__((visibility("default")))
 const aotx_unixlib_entry_t __wine_unix_call_funcs[AOTX_UC_COUNT] = {
+    [AOTX_UC_WOW64] = uc_wow64,
     [AOTX_UC_PROCESS_INIT] = uc_process_init,       [AOTX_UC_PROCESS_TERM] = uc_process_term,
     [AOTX_UC_THREAD_INIT]  = uc_thread_init,        [AOTX_UC_THREAD_TERM]  = uc_thread_term,
     [AOTX_UC_REGISTER_MODULE] = uc_register_module, [AOTX_UC_SIMULATE]     = uc_simulate,
@@ -4015,18 +4809,20 @@ const aotx_unixlib_entry_t __wine_unix_call_funcs[AOTX_UC_COUNT] = {
 __attribute__((destructor))
 static void w62_on_unload(void) {
     pthread_mutex_lock(&g_life_lock);
-    if (atomic_load_explicit(&g_proc.ready, memory_order_acquire) != 0u &&
-        g_proc.telemetry_path[0]) {
-        w62_write_telemetry_json_impl(NULL, true);
-    }
+    bool was_ready = (atomic_load_explicit(&g_proc.ready, memory_order_acquire) != 0u);
     /* Same quiesce barrier as uc_process_term: stops new ops, drains active_ops==0,
      * flushes & frees g_pgo idempotently (fixes W6-4-N1). */
     w62_quiesce_and_teardown_pgo_locked();
+    w62_dcache_save_modules_locked();
+    if (was_ready && g_proc.telemetry_path[0]) {
+        w62_write_telemetry_json_impl(NULL, true);
+    }
+    w62_dcache_teardown_locked();
     w62_jit_shutdown();
     w62_clear_gaps();
     pthread_mutex_lock(&g_adpf_lock);
     aotx_adpf_close_session_only(&g_proc.adpf);
-    g_proc.adpf_active = false;
+    __atomic_store_n(&g_proc.adpf_active, false, __ATOMIC_RELEASE);
     g_proc.adpf_enabled = false;
     g_proc.pin_topology_enabled = false;
     pthread_mutex_unlock(&g_adpf_lock);
