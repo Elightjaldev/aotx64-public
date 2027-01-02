@@ -1,0 +1,1753 @@
+{
+  "task_id": "AUDIT-FULL",
+  "date": "2027-01-01",
+  "mode": "read-only",
+  "verdict": "BLOCK",
+  "branch": "main",
+  "head": "bf577e58c7300885caa375a0eecb3a528702dc2a",
+  "device": "RMX5051 <device-serial>",
+  "commands": {
+    "DXVK": {
+      "command": "python tests/mre/w11-apk.py target/w13pro/W13-PRO.apk $HOME/aotx64_staging/w11_compat",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/DXVK.log"
+    },
+    "ELF": {
+      "command": "python <repo_root>/target/audit/check.py",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/ELF.log"
+    },
+    "G0-TSO15-MAX": {
+      "command": "python scripts/gates/g0_scope_guard.py tasks/active/TSO15-MAX.json",
+      "cwd": ".",
+      "rc": 1,
+      "log": "target/audit/G0-TSO15-MAX.log"
+    },
+    "G0-W8-2b": {
+      "command": "python scripts/gates/g0_scope_guard.py tasks/active/W8-2b.json",
+      "cwd": ".",
+      "rc": 1,
+      "log": "target/audit/G0-W8-2b.log"
+    },
+    "G0-W8-2c": {
+      "command": "python scripts/gates/g0_scope_guard.py tasks/active/W8-2c.json",
+      "cwd": ".",
+      "rc": 1,
+      "log": "target/audit/G0-W8-2c.log"
+    },
+    "G0-W9-PLAY": {
+      "command": "python scripts/gates/g0_scope_guard.py tasks/active/W9-PLAY.json",
+      "cwd": ".",
+      "rc": 1,
+      "log": "target/audit/G0-W9-PLAY.log"
+    },
+    "G0": {
+      "command": "python scripts/gates/g0_scope_guard.py tasks/active/AUDIT-FULL.json",
+      "cwd": ".",
+      "rc": 1,
+      "log": "target/audit/G0.log"
+    },
+    "G1": {
+      "command": "bash scripts/gates/g1_build_lint.sh",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/G1.log"
+    },
+    "G2": {
+      "command": "bash scripts/gates/g2_abi_audit.sh",
+      "cwd": "target/audit/work",
+      "rc": 1,
+      "log": "target/audit/G2.log"
+    },
+    "G2req": {
+      "command": "bash scripts/gates/g2_abi_audit.sh --self-test --require-scan",
+      "cwd": "target/audit/work",
+      "rc": 1,
+      "log": "target/audit/G2req.log"
+    },
+    "G3": {
+      "command": "bash scripts/gates/g3_determinism.sh",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/G3.log"
+    },
+    "G4": {
+      "command": "bash scripts/gates/g4_safety_tests.sh",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/G4.log"
+    },
+    "G5": {
+      "command": "bash scripts/gates/g5_pe_smoke.sh",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/G5.log"
+    },
+    "G6": {
+      "command": "bash scripts/gates/g6_oracle_selftest.sh",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/G6.log"
+    },
+    "G7": {
+      "command": "bash scripts/gates/g7_device_smoke.sh",
+      "cwd": "target/audit/work",
+      "rc": 1,
+      "log": "target/audit/G7.log"
+    },
+    "G8": {
+      "command": "bash scripts/gates/g8_budget_baseline.sh",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/G8.log"
+    },
+    "G9-TSO15-MAX": {
+      "command": "python scripts/gates/g9_audit_check.py tasks/active/TSO15-MAX.json",
+      "cwd": ".",
+      "rc": 1,
+      "log": "target/audit/G9-TSO15-MAX.log"
+    },
+    "G9-W8-2b": {
+      "command": "python scripts/gates/g9_audit_check.py tasks/active/W8-2b.json",
+      "cwd": ".",
+      "rc": 1,
+      "log": "target/audit/G9-W8-2b.log"
+    },
+    "G9-W8-2c": {
+      "command": "python scripts/gates/g9_audit_check.py tasks/active/W8-2c.json",
+      "cwd": ".",
+      "rc": 1,
+      "log": "target/audit/G9-W8-2c.log"
+    },
+    "G9-W9-PLAY": {
+      "command": "python scripts/gates/g9_audit_check.py tasks/active/W9-PLAY.json",
+      "cwd": ".",
+      "rc": 1,
+      "log": "target/audit/G9-W9-PLAY.log"
+    },
+    "G9": {
+      "command": "python scripts/gates/g9_audit_check.py tasks/active/AUDIT-FULL.json",
+      "cwd": ".",
+      "rc": 1,
+      "log": "target/audit/G9.log"
+    },
+    "JVM": {
+      "command": "bash tests/mre/w13-pro.sh",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/JVM.log"
+    },
+    "PE": {
+      "command": "python tests/mre/w11-compat-audit.py <repo_root>/target/audit/runtime.zip --json <repo_root>/target/audit/pe.json",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/PE.log"
+    },
+    "TSO15": {
+      "command": "bash tests/mre/tso15-max.sh --host",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/TSO15.log"
+    },
+    "UCRT": {
+      "command": "objdump -d -Mintel --start-address=0x10060f00 --stop-address=0x10060f3b <repo_root>/target/audit/ucrt.dll",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/UCRT.log"
+    },
+    "UX": {
+      "command": "objdump -d -Mintel --start-address=0x1000d390 --stop-address=0x1000d3ab <repo_root>/target/audit/ux.dll",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/UX.log"
+    },
+    "Vulkan": {
+      "command": "bash tests/mre/w104-vulkan-once.sh",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/Vulkan.log"
+    },
+    "W71asan": {
+      "command": "bash crates/runtime-core/native/build_w7_1_runner.sh --host-asan",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/W71asan.log"
+    },
+    "W71tsan": {
+      "command": "bash crates/runtime-core/native/build_w7_1_runner.sh --host-tsan",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/W71tsan.log"
+    },
+    "W82": {
+      "command": "bash tests/mre/w8-2c.sh",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/W82.log"
+    },
+    "W9": {
+      "command": "bash tests/mre/w9-play.sh",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/W9.log"
+    },
+    "after": {
+      "command": "bash target/w13pro/statGames after",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/after.log"
+    },
+    "archivecmp": {
+      "command": "cmp target/w13pro/after.stat <repo_root>/target/audit/after.stat",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/archivecmp.log"
+    },
+    "before": {
+      "command": "bash target/w13pro/statGames before",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/before.log"
+    },
+    "cc-retry": {
+      "command": "bash -c cd\\ <repo_root>/target/audit/work\\;\\ $HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang\\ -ffixed-x18\\ -std=gnu11\\ -Wall\\ -Wextra\\ -Wshadow\\ -Wformat=2\\ -Wundef\\ -O2\\ -c\\ crates/runtime-core/native/w7_2b_upscaler.c\\ -o\\ <repo_root>/target/audit/w7_2b_upscaler.o\\ \\ -Itarget/w82b",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/cc-retry.log"
+    },
+    "cc-w10_wow64cpu_dll": {
+      "command": "$HOME/aotx64_staging/w62/toolchain/llvm-mingw/bin/aarch64-w64-mingw32-clang -ffixed-x18 -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w10_wow64cpu_dll.c -o <repo_root>/target/audit/w10_wow64cpu_dll.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w10_wow64cpu_dll.log"
+    },
+    "cc-w11_vulkan_features": {
+      "command": "clang -Icrates/runtime-core/native -Itarget/w82b -idirafter $HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c tests/mre/w11_vulkan_features.c -o <repo_root>/target/audit/w11_vulkan_features.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w11_vulkan_features.log"
+    },
+    "cc-w6_2_aotx64ec_dll": {
+      "command": "$HOME/aotx64_staging/w62/toolchain/llvm-mingw/bin/arm64ec-w64-mingw32-clang -fno-builtin -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w6_2_aotx64ec_dll.c -o <repo_root>/target/audit/w6_2_aotx64ec_dll.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w6_2_aotx64ec_dll.log"
+    },
+    "cc-w6_2_jit": {
+      "command": "$HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang -ffixed-x18 -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w6_2_jit.c -o <repo_root>/target/audit/w6_2_jit.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w6_2_jit.log"
+    },
+    "cc-w6_2_runner": {
+      "command": "$HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang -ffixed-x18 -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w6_2_runner.c -o <repo_root>/target/audit/w6_2_runner.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w6_2_runner.log"
+    },
+    "cc-w6_2_unixlib": {
+      "command": "$HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang -ffixed-x18 -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w6_2_unixlib.c -o <repo_root>/target/audit/w6_2_unixlib.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w6_2_unixlib.log"
+    },
+    "cc-w7_2a_host_test": {
+      "command": "clang -Icrates/runtime-core/native -Itarget/w82b -idirafter $HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w7_2a_host_test.c -o <repo_root>/target/audit/w7_2a_host_test.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w7_2a_host_test.log"
+    },
+    "cc-w7_2a_launcher_jni": {
+      "command": "$HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang -ffixed-x18 -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w7_2a_launcher_jni.c -o <repo_root>/target/audit/w7_2a_launcher_jni.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w7_2a_launcher_jni.log"
+    },
+    "cc-w7_2a_surface_bridge": {
+      "command": "$HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang -ffixed-x18 -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w7_2a_surface_bridge.c -o <repo_root>/target/audit/w7_2a_surface_bridge.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w7_2a_surface_bridge.log"
+    },
+    "cc-w7_2b_audio": {
+      "command": "$HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang -ffixed-x18 -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w7_2b_audio.c -o <repo_root>/target/audit/w7_2b_audio.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w7_2b_audio.log"
+    },
+    "cc-w7_2b_driver": {
+      "command": "$HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang -ffixed-x18 -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w7_2b_driver.c -o <repo_root>/target/audit/w7_2b_driver.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w7_2b_driver.log"
+    },
+    "cc-w7_2b_host_test": {
+      "command": "clang -Icrates/runtime-core/native -Itarget/w82b -idirafter $HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w7_2b_host_test.c -o <repo_root>/target/audit/w7_2b_host_test.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w7_2b_host_test.log"
+    },
+    "cc-w7_2b_input": {
+      "command": "$HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang -ffixed-x18 -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w7_2b_input.c -o <repo_root>/target/audit/w7_2b_input.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w7_2b_input.log"
+    },
+    "cc-w7_2b_metrics": {
+      "command": "$HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang -ffixed-x18 -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w7_2b_metrics.c -o <repo_root>/target/audit/w7_2b_metrics.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w7_2b_metrics.log"
+    },
+    "cc-w7_2b_upscaler": {
+      "command": "$HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang -ffixed-x18 -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w7_2b_upscaler.c -o <repo_root>/target/audit/w7_2b_upscaler.o",
+      "cwd": "target/audit/work",
+      "rc": 1,
+      "log": "target/audit/cc-w7_2b_upscaler.log"
+    },
+    "cc-w7_2c_host_test": {
+      "command": "clang -Icrates/runtime-core/native -Itarget/w82b -idirafter $HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w7_2c_host_test.c -o <repo_root>/target/audit/w7_2c_host_test.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w7_2c_host_test.log"
+    },
+    "cc-w9_audio_aaudio": {
+      "command": "$HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang -ffixed-x18 -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w9_audio_aaudio.c -o <repo_root>/target/audit/w9_audio_aaudio.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w9_audio_aaudio.log"
+    },
+    "cc-w9_mmdev": {
+      "command": "$HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang -ffixed-x18 -I$HOME/aotx64_staging/w62/build/wine-bionic/include -I$HOME/aotx64_staging/w62/src/wine/include -I$HOME/aotx64_staging/w62/src/wine/dlls/mmdevapi -I<repo_root>/target/audit/../w82b/w9 -D__WINESRC__ -DWINE_UNIX_LIB -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w9_mmdev.c -o <repo_root>/target/audit/w9_mmdev.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w9_mmdev.log"
+    },
+    "cc-w9_pad_unix": {
+      "command": "$HOME/Android/Sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang -ffixed-x18 -I$HOME/aotx64_staging/w62/build/wine-bionic/include -I$HOME/aotx64_staging/w62/src/wine/include -I$HOME/aotx64_staging/w62/src/wine/dlls/mmdevapi -I<repo_root>/target/audit/../w82b/w9 -D__WINESRC__ -DWINE_UNIX_LIB -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w9_pad_unix.c -o <repo_root>/target/audit/w9_pad_unix.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w9_pad_unix.log"
+    },
+    "cc-w9_xinput": {
+      "command": "$HOME/aotx64_staging/w62/toolchain/llvm-mingw/bin/aarch64-w64-mingw32-clang -ffixed-x18 -I$HOME/aotx64_staging/w62/src/wine/include -I$HOME/aotx64_staging/w62/build/wine-bionic/include -D__WINESRC__ -std=gnu11 -Wall -Wextra -Wshadow -Wformat=2 -Wundef -O2 -c crates/runtime-core/native/w9_xinput.c -o <repo_root>/target/audit/w9_xinput.o",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/cc-w9_xinput.log"
+    },
+    "diff": {
+      "command": "git diff --check",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/diff.log"
+    },
+    "extra": {
+      "command": "python <repo_root>/target/audit/supp.py",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/extra.log"
+    },
+    "hostasan": {
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/hostasan.log"
+    },
+    "hosttsan": {
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/hosttsan.log"
+    },
+    "installed": {
+      "command": "adb shell sha256sum /data/app/~~MBAGK62j4mw0CJNUucKyAQ==/dev.aotx64.launcher-OkG84Htx2iBZSBWPxOZrGg==/base.apk",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/installed.log"
+    },
+    "jniasan": {
+      "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-asan",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/jniasan.log"
+    },
+    "jnitsan": {
+      "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-tsan",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/jnitsan.log"
+    },
+    "local": {
+      "command": "sha256sum target/w13pro/W13-PRO.apk",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/local.log"
+    },
+    "manifest": {
+      "command": "aapt dump badging target/w13pro/W13-PRO.apk",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/manifest.log"
+    },
+    "objects": {
+      "command": "python <repo_root>/target/audit/objects.py",
+      "cwd": ".",
+      "rc": 1,
+      "log": "target/audit/objects.log"
+    },
+    "proc": {
+      "command": "adb -s <device-serial> shell ps\\ -A\\ \\|\\ grep\\ -Ei\\ \\\"wine\\|aotx64\\\"\\;\\ head\\ -1\\ /proc/8114/maps\\;\\ ls\\ /proc/8114/fd",
+      "cwd": ".",
+      "rc": 1,
+      "log": "target/audit/proc.log"
+    },
+    "statcmp": {
+      "command": "cmp <repo_root>/target/audit/before.stat <repo_root>/target/audit/after.stat",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/statcmp.log"
+    },
+    "tidy-w6_2_jit.c": {
+      "command": "clang-tidy -checks=-\\*\\,bugprone-integer-division\\,bugprone-sizeof-expression\\,bugprone-suspicious-semicolon\\,bugprone-branch-clone\\,readability-duplicate-include crates/runtime-core/native/w6_2_jit.c -- -std=gnu11",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/tidy-w6_2_jit.c.log"
+    },
+    "tidy-w6_2_unixlib.c": {
+      "command": "clang-tidy -checks=-\\*\\,bugprone-integer-division\\,bugprone-sizeof-expression\\,bugprone-suspicious-semicolon\\,bugprone-branch-clone\\,readability-duplicate-include crates/runtime-core/native/w6_2_unixlib.c -- -std=gnu11",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/tidy-w6_2_unixlib.c.log"
+    },
+    "tidy-w7_2a_launcher_jni.c": {
+      "command": "clang-tidy -checks=-\\*\\,bugprone-integer-division\\,bugprone-sizeof-expression\\,bugprone-suspicious-semicolon\\,bugprone-branch-clone\\,readability-duplicate-include crates/runtime-core/native/w7_2a_launcher_jni.c -- -std=gnu11",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/tidy-w7_2a_launcher_jni.c.log"
+    },
+    "tidy-w7_2a_surface_bridge.c": {
+      "command": "clang-tidy -checks=-\\*\\,bugprone-integer-division\\,bugprone-sizeof-expression\\,bugprone-suspicious-semicolon\\,bugprone-branch-clone\\,readability-duplicate-include crates/runtime-core/native/w7_2a_surface_bridge.c -- -std=gnu11",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/tidy-w7_2a_surface_bridge.c.log"
+    },
+    "tidy-w9_audio_aaudio.c": {
+      "command": "clang-tidy -checks=-\\*\\,bugprone-integer-division\\,bugprone-sizeof-expression\\,bugprone-suspicious-semicolon\\,bugprone-branch-clone\\,readability-duplicate-include crates/runtime-core/native/w9_audio_aaudio.c -- -std=gnu11",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/tidy-w9_audio_aaudio.c.log"
+    },
+    "v3": {
+      "command": "apksigner verify --verbose target/w13pro/W13-PRO.apk",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/v3.log"
+    },
+    "wow": {
+      "command": "bash tests/mre/w10-wow64.sh",
+      "cwd": "target/audit/work",
+      "rc": 0,
+      "log": "target/audit/wow.log"
+    },
+    "zipalign": {
+      "command": "zipalign -c -P 16 4 target/w13pro/W13-PRO.apk",
+      "cwd": ".",
+      "rc": 0,
+      "log": "target/audit/zipalign.log"
+    }
+  },
+  "environment": "source target/audit/env; CARGO_NET_OFFLINE=true; T=target/audit (absolute); wow, TSO15: GIT_DIR original, GIT_WORK_TREE copy. No device writes, release build, network or SCM changes. No active AUDIT-FULL task; result is not independent G9 clearance.",
+  "git": {
+    "before": [
+      "M android/w7_2a_launcher/AndroidManifest.xml",
+      " M android/w7_2a_launcher/src/dev/aotx64/launcher/GameSurfaceActivity.java",
+      " M android/w7_2a_launcher/src/dev/aotx64/launcher/LauncherBridge.java",
+      " M android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java",
+      " M android/w7_2a_launcher/src/dev/aotx64/launcher/PeIconExtractor.java",
+      " M android/w7_2a_launcher/test/W72cJvmTest.java",
+      " M crates/runtime-core/native/build_w6_2_runner.sh",
+      " M crates/runtime-core/native/build_w7_2c_apk.sh",
+      " M crates/runtime-core/native/build_w8_2b_apk.sh",
+      " M crates/runtime-core/native/w6_2_aotx64ec_dll.c",
+      " M crates/runtime-core/native/w6_2_jit.c",
+      " M crates/runtime-core/native/w6_2_jit.h",
+      " M crates/runtime-core/native/w6_2_runner.c",
+      " M crates/runtime-core/native/w6_2_unixlib.c",
+      " M crates/runtime-core/native/w6_2_unixlib.h",
+      " M crates/runtime-core/native/w7_2a_launcher_jni.c",
+      " M crates/runtime-core/native/w7_2a_launcher_jni.h",
+      " M crates/runtime-core/native/w7_2a_surface_bridge.c",
+      " M crates/runtime-core/native/w7_2b_audio.c",
+      " M crates/runtime-core/native/w7_2b_audio.h",
+      " M crates/runtime-core/native/w7_2b_upscaler.c",
+      " M crates/runtime-core/native/w7_2c_host_test.c",
+      " M crates/runtime-core/native/w8_1_win32u.patch",
+      " M tests/mre/w8-2c.sh",
+      "?? android/w7_2a_launcher/src/dev/aotx64/launcher/CompatRadar.java",
+      "?? android/w7_2a_launcher/src/dev/aotx64/launcher/GameTile.java",
+      "?? android/w7_2a_launcher/src/dev/aotx64/launcher/PadState.java",
+      "?? android/w7_2a_launcher/src/dev/aotx64/launcher/PeMachine.java",
+      "?? android/w7_2a_launcher/src/dev/aotx64/launcher/PlayInput.java",
+      "?? android/w7_2a_launcher/src/dev/aotx64/launcher/PlaySettings.java",
+      "?? android/w7_2a_launcher/src/dev/aotx64/launcher/VirtualGamepadView.java",
+      "?? android/w7_2a_launcher/test/W10JvmTest.java",
+      "?? android/w7_2a_launcher/test/W11JvmTest.java",
+      "?? android/w7_2a_launcher/test/W9JvmTest.java",
+      "?? crates/runtime-core/native/w10_fp.h",
+      "?? crates/runtime-core/native/w10_fp_jit.h",
+      "?? crates/runtime-core/native/w10_fp_step.h",
+      "?? crates/runtime-core/native/w10_i386.py",
+      "?? crates/runtime-core/native/w10_i386_run.h",
+      "?? crates/runtime-core/native/w10_i386_step.h",
+      "?? crates/runtime-core/native/w10_pe.sh",
+      "?? crates/runtime-core/native/w10_prefix.h",
+      "?? crates/runtime-core/native/w10_va.h",
+      "?? crates/runtime-core/native/w10_wow64.h",
+      "?? crates/runtime-core/native/w10_wow64cpu.def",
+      "?? crates/runtime-core/native/w10_wow64cpu_dll.c",
+      "?? crates/runtime-core/native/w11_dxvk.sha256",
+      "?? crates/runtime-core/native/w11_layers.txt",
+      "?? crates/runtime-core/native/w11_stage.sh",
+      "?? crates/runtime-core/native/w7_2a_ahb_sync.h",
+      "?? crates/runtime-core/native/w9_audio_aaudio.c",
+      "?? crates/runtime-core/native/w9_audio_aaudio.h",
+      "?? crates/runtime-core/native/w9_input_shm.h",
+      "?? crates/runtime-core/native/w9_mmdev.c",
+      "?? crates/runtime-core/native/w9_pad_unix.c",
+      "?? crates/runtime-core/native/w9_wine.py",
+      "?? crates/runtime-core/native/w9_xinput.c",
+      "?? tasks/active/TSO15-MAX.json",
+      "?? tasks/active/W9-PLAY.json",
+      "?? tasks/reports/TSO15-MAX.result.json",
+      "?? tasks/reports/TSO16-TURBO.result.json",
+      "?? tasks/reports/W10.1.result.json",
+      "?? tasks/reports/W10.1b.result.json",
+      "?? tasks/reports/W10.2.result.json",
+      "?? tasks/reports/W10.3.result.json",
+      "?? tasks/reports/W11-COMPAT.result.json",
+      "?? tasks/reports/W13-PRO.result.json",
+      "?? tasks/reports/W9-PLAY.result.json",
+      "?? tests/mre/tso15-max.sh",
+      "?? tests/mre/tso15_fallback.c",
+      "?? tests/mre/tso15_prefs.c",
+      "?? tests/mre/tso15_sync.c",
+      "?? tests/mre/tso16-turbo.sh",
+      "?? tests/mre/w10-i386-live.py",
+      "?? tests/mre/w10-i386.py",
+      "?? tests/mre/w10-imports.py",
+      "?? tests/mre/w10-wow64.sh",
+      "?? tests/mre/w104-vulkan-once.sh",
+      "?? tests/mre/w10_cpu.c",
+      "?? tests/mre/w10_hello_x86.c",
+      "?? tests/mre/w10_i386_matrix.h",
+      "?? tests/mre/w10_mode_test.c",
+      "?? tests/mre/w10_seh_x86.c",
+      "?? tests/mre/w10_x87_dx9_probe.c",
+      "?? tests/mre/w11-apk.py",
+      "?? tests/mre/w11-compat-audit.py",
+      "?? tests/mre/w11-live.py",
+      "?? tests/mre/w11_compat_probe_x64.c",
+      "?? tests/mre/w11_compat_probe_x86.c",
+      "?? tests/mre/w11_vulkan_features.c",
+      "?? tests/mre/w13-pro.sh",
+      "?? tests/mre/w9-home.sh",
+      "?? tests/mre/w9-ingame.sh",
+      "?? tests/mre/w9-play.sh",
+      "?? tests/mre/w9-visibility.sh",
+      "?? tests/mre/w9_channels.c",
+      "?? third_party/gpu_test/adrenotools-submodule.tar.gz",
+      "?? third_party/gpu_test/adrenotools.tar.gz",
+      "?? third_party/gpu_test/dxvk-1.10.3.tar.gz",
+      "?? third_party/gpu_test/dxvk-1.10.3/setup_dxvk.sh",
+      "?? third_party/gpu_test/dxvk-gplasync-v2.3.1-1.tar.gz",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/.gitmodules",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/CMakeLists.txt",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/LICENSE",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/README.md",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/adrenotools.pc.in",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/build_asm.sh",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/gen/bcenabler_patch.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/include/adrenotools/bcenabler.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/include/adrenotools/driver.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/include/adrenotools/priv.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/CMakeLists.txt",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/LICENSE",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/README.md",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/android_linker_ns.cpp",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/android_linker_ns.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/elf_soname_patcher.cpp",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/elf_soname_patcher.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/bcenabler.cpp",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/bcenabler_patch.s",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/driver.cpp",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/CMakeLists.txt",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/file_redirect_hook.c",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/gsl_alloc_hook.c",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/hook_impl.cpp",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/hook_impl.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/hook_impl_params.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/kgsl.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/main_hook.c",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/ADPKG.md",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/README.md",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/acc-shim/README.md",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/acc-shim/vk_acc_shim.cpp",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/blob-patcher.py",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/.clang-format",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/Android.bp",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/README.md",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/QtiGrallocDefs.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/common.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_adreno_info.cpp",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_adreno_info.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_priv_handle.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_utils.cpp",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_utils.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gralloc_priv.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/mapper.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/mapperextensions.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/types/common.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/types/mapper.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/types/mapperextensions.h",
+      "?? third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/shim.cpp",
+      "?? third_party/gpu_test/meta.json",
+      "?? third_party/gpu_test/stable-turnip-V2.zip"
+    ],
+    "modified": 24,
+    "untracked": 129,
+    "conflicted": 0,
+    "tracked_add": 3141,
+    "tracked_del": 561,
+    "scope_lines": 32795,
+    "ignored_residue": [
+      "w71_mismatch_1028480.aot",
+      "w71_mismatch_1028480.aot.hwcap"
+    ],
+    "check": "git --no-optional-locks status --porcelain -uall | cmp - target/audit/status rc=0 before report; git diff --check rc=0; git diff --name-only --diff-filter=U empty; extra.log: original sources match test copy"
+  },
+  "gates": {
+    "G0": {
+      "status": "SKIP",
+      "reason": "No tasks/active/AUDIT-FULL.json; invocation rc1. Four actual scopes FAIL (see scope)."
+    },
+    "G1": {
+      "status": "PASS",
+      "reason": "fmt, clippy -D warnings, 114 tests, Android check, ABI"
+    },
+    "G2": {
+      "status": "FAIL",
+      "reason": "w10_va.h:19 alone out of 168 sources; rejecting W+X, not mapping it. ABI v1 OK. G2req 13 register + 10 WX fixtures pass then rc1. Separate object scan below."
+    },
+    "G3": {
+      "status": "PASS",
+      "reason": "abi-check and version, two runs each, not historical AOT coverage"
+    },
+    "G4": {
+      "status": "PASS",
+      "reason": "114 passed 0 ignored offline locked"
+    },
+    "G5": {
+      "status": "PASS",
+      "reason": "golden, five filters, truncated DOS"
+    },
+    "G6": {
+      "status": "PASS",
+      "reason": "two matching oracle runs"
+    },
+    "G7": {
+      "status": "FAIL",
+      "reason": "NDK 26.3 build passes, g7_device_smoke.sh:22 mandatory G2 exits 1; device stage SKIP before adb"
+    },
+    "G8": {
+      "status": "PASS",
+      "reason": "11164/262144 bytes, copied existing archive before G7"
+    },
+    "G9": {
+      "status": "FAIL",
+      "reason": "AUDIT-FULL task absent rc1, no independent verdict. Actual tasks: three absent reports, W8-2b BLOCK. No allow-pending."
+    }
+  },
+  "scope": {
+    "W8-2b": {
+      "G0": [
+        "outside allowed_paths: android/w7_2a_launcher/AndroidManifest.xml",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/CompatRadar.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/GameSurfaceActivity.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/GameTile.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/PadState.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/PeIconExtractor.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/PeMachine.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/PlayInput.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/PlaySettings.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/VirtualGamepadView.java",
+        "outside allowed_paths: android/w7_2a_launcher/test/W10JvmTest.java",
+        "outside allowed_paths: android/w7_2a_launcher/test/W11JvmTest.java",
+        "outside allowed_paths: android/w7_2a_launcher/test/W9JvmTest.java",
+        "outside allowed_paths: crates/runtime-core/native/w10_fp.h",
+        "outside allowed_paths: crates/runtime-core/native/w10_fp_jit.h",
+        "outside allowed_paths: crates/runtime-core/native/w10_fp_step.h",
+        "outside allowed_paths: crates/runtime-core/native/w10_i386.py",
+        "outside allowed_paths: crates/runtime-core/native/w10_i386_run.h",
+        "outside allowed_paths: crates/runtime-core/native/w10_i386_step.h",
+        "outside allowed_paths: crates/runtime-core/native/w10_pe.sh",
+        "outside allowed_paths: crates/runtime-core/native/w10_prefix.h",
+        "outside allowed_paths: crates/runtime-core/native/w10_va.h",
+        "outside allowed_paths: crates/runtime-core/native/w10_wow64.h",
+        "outside allowed_paths: crates/runtime-core/native/w10_wow64cpu.def",
+        "outside allowed_paths: crates/runtime-core/native/w10_wow64cpu_dll.c",
+        "outside allowed_paths: crates/runtime-core/native/w11_dxvk.sha256",
+        "outside allowed_paths: crates/runtime-core/native/w11_layers.txt",
+        "outside allowed_paths: crates/runtime-core/native/w11_stage.sh",
+        "outside allowed_paths: crates/runtime-core/native/w7_2a_ahb_sync.h",
+        "outside allowed_paths: crates/runtime-core/native/w7_2a_launcher_jni.h",
+        "outside allowed_paths: crates/runtime-core/native/w7_2a_surface_bridge.c",
+        "outside allowed_paths: crates/runtime-core/native/w7_2b_audio.h",
+        "outside allowed_paths: crates/runtime-core/native/w7_2b_upscaler.c",
+        "outside allowed_paths: crates/runtime-core/native/w8_1_win32u.patch",
+        "outside allowed_paths: crates/runtime-core/native/w9_audio_aaudio.c",
+        "outside allowed_paths: crates/runtime-core/native/w9_audio_aaudio.h",
+        "outside allowed_paths: crates/runtime-core/native/w9_input_shm.h",
+        "outside allowed_paths: crates/runtime-core/native/w9_mmdev.c",
+        "outside allowed_paths: crates/runtime-core/native/w9_pad_unix.c",
+        "outside allowed_paths: crates/runtime-core/native/w9_wine.py",
+        "outside allowed_paths: crates/runtime-core/native/w9_xinput.c",
+        "outside allowed_paths: tasks/active/TSO15-MAX.json",
+        "outside allowed_paths: tasks/active/W9-PLAY.json",
+        "outside allowed_paths: tasks/reports/TSO15-MAX.result.json",
+        "outside allowed_paths: tasks/reports/TSO16-TURBO.result.json",
+        "outside allowed_paths: tasks/reports/W10.1.result.json",
+        "outside allowed_paths: tasks/reports/W10.1b.result.json",
+        "outside allowed_paths: tasks/reports/W10.2.result.json",
+        "outside allowed_paths: tasks/reports/W10.3.result.json",
+        "outside allowed_paths: tasks/reports/W11-COMPAT.result.json",
+        "outside allowed_paths: tasks/reports/W13-PRO.result.json",
+        "outside allowed_paths: tasks/reports/W9-PLAY.result.json",
+        "forbidden_paths: tests/mre/tso15-max.sh",
+        "forbidden_paths: tests/mre/tso15_fallback.c",
+        "forbidden_paths: tests/mre/tso15_prefs.c",
+        "forbidden_paths: tests/mre/tso15_sync.c",
+        "forbidden_paths: tests/mre/tso16-turbo.sh",
+        "forbidden_paths: tests/mre/w10-i386-live.py",
+        "forbidden_paths: tests/mre/w10-i386.py",
+        "forbidden_paths: tests/mre/w10-imports.py",
+        "forbidden_paths: tests/mre/w10-wow64.sh",
+        "forbidden_paths: tests/mre/w104-vulkan-once.sh",
+        "forbidden_paths: tests/mre/w10_cpu.c",
+        "forbidden_paths: tests/mre/w10_hello_x86.c",
+        "forbidden_paths: tests/mre/w10_i386_matrix.h",
+        "forbidden_paths: tests/mre/w10_mode_test.c",
+        "forbidden_paths: tests/mre/w10_seh_x86.c",
+        "forbidden_paths: tests/mre/w10_x87_dx9_probe.c",
+        "forbidden_paths: tests/mre/w11-apk.py",
+        "forbidden_paths: tests/mre/w11-compat-audit.py",
+        "forbidden_paths: tests/mre/w11-live.py",
+        "forbidden_paths: tests/mre/w11_compat_probe_x64.c",
+        "forbidden_paths: tests/mre/w11_compat_probe_x86.c",
+        "forbidden_paths: tests/mre/w11_vulkan_features.c",
+        "forbidden_paths: tests/mre/w13-pro.sh",
+        "forbidden_paths: tests/mre/w8-2c.sh",
+        "forbidden_paths: tests/mre/w9-home.sh",
+        "forbidden_paths: tests/mre/w9-ingame.sh",
+        "forbidden_paths: tests/mre/w9-play.sh",
+        "forbidden_paths: tests/mre/w9-visibility.sh",
+        "forbidden_paths: tests/mre/w9_channels.c",
+        "outside allowed_paths: third_party/gpu_test/adrenotools-submodule.tar.gz",
+        "outside allowed_paths: third_party/gpu_test/adrenotools.tar.gz",
+        "outside allowed_paths: third_party/gpu_test/dxvk-1.10.3.tar.gz",
+        "outside allowed_paths: third_party/gpu_test/dxvk-1.10.3/setup_dxvk.sh",
+        "outside allowed_paths: third_party/gpu_test/dxvk-gplasync-v2.3.1-1.tar.gz",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/.gitmodules",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/CMakeLists.txt",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/LICENSE",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/adrenotools.pc.in",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/build_asm.sh",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/gen/bcenabler_patch.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/include/adrenotools/bcenabler.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/include/adrenotools/driver.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/include/adrenotools/priv.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/CMakeLists.txt",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/LICENSE",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/android_linker_ns.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/android_linker_ns.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/elf_soname_patcher.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/elf_soname_patcher.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/bcenabler.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/bcenabler_patch.s",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/driver.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/CMakeLists.txt",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/file_redirect_hook.c",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/gsl_alloc_hook.c",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/hook_impl.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/hook_impl.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/hook_impl_params.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/kgsl.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/main_hook.c",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/ADPKG.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/acc-shim/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/acc-shim/vk_acc_shim.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/blob-patcher.py",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/.clang-format",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/Android.bp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/QtiGrallocDefs.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/common.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_adreno_info.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_adreno_info.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_priv_handle.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_utils.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_utils.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gralloc_priv.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/mapper.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/mapperextensions.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/types/common.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/types/mapper.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/types/mapperextensions.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/shim.cpp",
+        "outside allowed_paths: third_party/gpu_test/meta.json",
+        "outside allowed_paths: third_party/gpu_test/stable-turnip-V2.zip",
+        "max_diff_lines: 32795 > 5000"
+      ],
+      "G9": "FAIL G9: auditor verdict BLOCK"
+    },
+    "W8-2c": {
+      "G0": [
+        "outside allowed_paths: android/w7_2a_launcher/AndroidManifest.xml",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/CompatRadar.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/GameSurfaceActivity.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/GameTile.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/LauncherBridge.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/PadState.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/PeIconExtractor.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/PeMachine.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/PlayInput.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/PlaySettings.java",
+        "outside allowed_paths: android/w7_2a_launcher/src/dev/aotx64/launcher/VirtualGamepadView.java",
+        "outside allowed_paths: android/w7_2a_launcher/test/W10JvmTest.java",
+        "outside allowed_paths: android/w7_2a_launcher/test/W11JvmTest.java",
+        "outside allowed_paths: android/w7_2a_launcher/test/W72cJvmTest.java",
+        "outside allowed_paths: android/w7_2a_launcher/test/W9JvmTest.java",
+        "outside allowed_paths: crates/runtime-core/native/build_w6_2_runner.sh",
+        "outside allowed_paths: crates/runtime-core/native/build_w8_2b_apk.sh",
+        "outside allowed_paths: crates/runtime-core/native/w10_fp.h",
+        "outside allowed_paths: crates/runtime-core/native/w10_fp_jit.h",
+        "outside allowed_paths: crates/runtime-core/native/w10_fp_step.h",
+        "outside allowed_paths: crates/runtime-core/native/w10_i386.py",
+        "outside allowed_paths: crates/runtime-core/native/w10_i386_run.h",
+        "outside allowed_paths: crates/runtime-core/native/w10_i386_step.h",
+        "outside allowed_paths: crates/runtime-core/native/w10_pe.sh",
+        "outside allowed_paths: crates/runtime-core/native/w10_prefix.h",
+        "outside allowed_paths: crates/runtime-core/native/w10_va.h",
+        "outside allowed_paths: crates/runtime-core/native/w10_wow64.h",
+        "outside allowed_paths: crates/runtime-core/native/w10_wow64cpu.def",
+        "outside allowed_paths: crates/runtime-core/native/w10_wow64cpu_dll.c",
+        "outside allowed_paths: crates/runtime-core/native/w11_dxvk.sha256",
+        "outside allowed_paths: crates/runtime-core/native/w11_layers.txt",
+        "outside allowed_paths: crates/runtime-core/native/w11_stage.sh",
+        "outside allowed_paths: crates/runtime-core/native/w6_2_aotx64ec_dll.c",
+        "outside allowed_paths: crates/runtime-core/native/w6_2_jit.h",
+        "outside allowed_paths: crates/runtime-core/native/w6_2_runner.c",
+        "outside allowed_paths: crates/runtime-core/native/w6_2_unixlib.h",
+        "outside allowed_paths: crates/runtime-core/native/w7_2a_ahb_sync.h",
+        "outside allowed_paths: crates/runtime-core/native/w7_2a_launcher_jni.h",
+        "outside allowed_paths: crates/runtime-core/native/w7_2b_audio.c",
+        "outside allowed_paths: crates/runtime-core/native/w7_2b_audio.h",
+        "outside allowed_paths: crates/runtime-core/native/w7_2c_host_test.c",
+        "outside allowed_paths: crates/runtime-core/native/w9_audio_aaudio.c",
+        "outside allowed_paths: crates/runtime-core/native/w9_audio_aaudio.h",
+        "outside allowed_paths: crates/runtime-core/native/w9_input_shm.h",
+        "outside allowed_paths: crates/runtime-core/native/w9_mmdev.c",
+        "outside allowed_paths: crates/runtime-core/native/w9_pad_unix.c",
+        "outside allowed_paths: crates/runtime-core/native/w9_wine.py",
+        "outside allowed_paths: crates/runtime-core/native/w9_xinput.c",
+        "outside allowed_paths: tasks/active/TSO15-MAX.json",
+        "outside allowed_paths: tasks/active/W9-PLAY.json",
+        "outside allowed_paths: tasks/reports/TSO15-MAX.result.json",
+        "outside allowed_paths: tasks/reports/TSO16-TURBO.result.json",
+        "outside allowed_paths: tasks/reports/W10.1.result.json",
+        "outside allowed_paths: tasks/reports/W10.1b.result.json",
+        "outside allowed_paths: tasks/reports/W10.2.result.json",
+        "outside allowed_paths: tasks/reports/W10.3.result.json",
+        "outside allowed_paths: tasks/reports/W11-COMPAT.result.json",
+        "outside allowed_paths: tasks/reports/W13-PRO.result.json",
+        "outside allowed_paths: tasks/reports/W9-PLAY.result.json",
+        "outside allowed_paths: tests/mre/tso15-max.sh",
+        "outside allowed_paths: tests/mre/tso15_fallback.c",
+        "outside allowed_paths: tests/mre/tso15_prefs.c",
+        "outside allowed_paths: tests/mre/tso15_sync.c",
+        "outside allowed_paths: tests/mre/tso16-turbo.sh",
+        "outside allowed_paths: tests/mre/w10-i386-live.py",
+        "outside allowed_paths: tests/mre/w10-i386.py",
+        "outside allowed_paths: tests/mre/w10-imports.py",
+        "outside allowed_paths: tests/mre/w10-wow64.sh",
+        "outside allowed_paths: tests/mre/w104-vulkan-once.sh",
+        "outside allowed_paths: tests/mre/w10_cpu.c",
+        "outside allowed_paths: tests/mre/w10_hello_x86.c",
+        "outside allowed_paths: tests/mre/w10_i386_matrix.h",
+        "outside allowed_paths: tests/mre/w10_mode_test.c",
+        "outside allowed_paths: tests/mre/w10_seh_x86.c",
+        "outside allowed_paths: tests/mre/w10_x87_dx9_probe.c",
+        "outside allowed_paths: tests/mre/w11-apk.py",
+        "outside allowed_paths: tests/mre/w11-compat-audit.py",
+        "outside allowed_paths: tests/mre/w11-live.py",
+        "outside allowed_paths: tests/mre/w11_compat_probe_x64.c",
+        "outside allowed_paths: tests/mre/w11_compat_probe_x86.c",
+        "outside allowed_paths: tests/mre/w11_vulkan_features.c",
+        "outside allowed_paths: tests/mre/w13-pro.sh",
+        "outside allowed_paths: tests/mre/w9-home.sh",
+        "outside allowed_paths: tests/mre/w9-ingame.sh",
+        "outside allowed_paths: tests/mre/w9-play.sh",
+        "outside allowed_paths: tests/mre/w9-visibility.sh",
+        "outside allowed_paths: tests/mre/w9_channels.c",
+        "outside allowed_paths: third_party/gpu_test/adrenotools-submodule.tar.gz",
+        "outside allowed_paths: third_party/gpu_test/adrenotools.tar.gz",
+        "outside allowed_paths: third_party/gpu_test/dxvk-1.10.3.tar.gz",
+        "outside allowed_paths: third_party/gpu_test/dxvk-1.10.3/setup_dxvk.sh",
+        "outside allowed_paths: third_party/gpu_test/dxvk-gplasync-v2.3.1-1.tar.gz",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/.gitmodules",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/CMakeLists.txt",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/LICENSE",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/adrenotools.pc.in",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/build_asm.sh",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/gen/bcenabler_patch.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/include/adrenotools/bcenabler.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/include/adrenotools/driver.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/include/adrenotools/priv.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/CMakeLists.txt",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/LICENSE",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/android_linker_ns.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/android_linker_ns.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/elf_soname_patcher.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/elf_soname_patcher.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/bcenabler.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/bcenabler_patch.s",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/driver.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/CMakeLists.txt",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/file_redirect_hook.c",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/gsl_alloc_hook.c",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/hook_impl.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/hook_impl.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/hook_impl_params.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/kgsl.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/main_hook.c",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/ADPKG.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/acc-shim/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/acc-shim/vk_acc_shim.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/blob-patcher.py",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/.clang-format",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/Android.bp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/QtiGrallocDefs.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/common.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_adreno_info.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_adreno_info.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_priv_handle.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_utils.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_utils.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gralloc_priv.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/mapper.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/mapperextensions.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/types/common.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/types/mapper.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/types/mapperextensions.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/shim.cpp",
+        "outside allowed_paths: third_party/gpu_test/meta.json",
+        "outside allowed_paths: third_party/gpu_test/stable-turnip-V2.zip",
+        "max_diff_lines: 32795 > 950"
+      ],
+      "G9": "FAIL G9: [Errno 2] No such file or directory: '<repo_root>/tasks/reports/W8-2c.audit.json'"
+    },
+    "TSO15-MAX": {
+      "G0": [
+        "outside allowed_paths: tasks/active/W9-PLAY.json",
+        "outside allowed_paths: tasks/reports/TSO16-TURBO.result.json",
+        "outside allowed_paths: tasks/reports/W10.1.result.json",
+        "outside allowed_paths: tasks/reports/W10.1b.result.json",
+        "outside allowed_paths: tasks/reports/W10.2.result.json",
+        "outside allowed_paths: tasks/reports/W10.3.result.json",
+        "outside allowed_paths: tasks/reports/W11-COMPAT.result.json",
+        "outside allowed_paths: tasks/reports/W13-PRO.result.json",
+        "outside allowed_paths: tasks/reports/W9-PLAY.result.json",
+        "outside allowed_paths: third_party/gpu_test/adrenotools-submodule.tar.gz",
+        "outside allowed_paths: third_party/gpu_test/adrenotools.tar.gz",
+        "outside allowed_paths: third_party/gpu_test/dxvk-1.10.3.tar.gz",
+        "outside allowed_paths: third_party/gpu_test/dxvk-1.10.3/setup_dxvk.sh",
+        "outside allowed_paths: third_party/gpu_test/dxvk-gplasync-v2.3.1-1.tar.gz",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/.gitmodules",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/CMakeLists.txt",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/LICENSE",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/adrenotools.pc.in",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/build_asm.sh",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/gen/bcenabler_patch.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/include/adrenotools/bcenabler.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/include/adrenotools/driver.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/include/adrenotools/priv.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/CMakeLists.txt",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/LICENSE",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/android_linker_ns.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/android_linker_ns.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/elf_soname_patcher.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/elf_soname_patcher.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/bcenabler.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/bcenabler_patch.s",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/driver.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/CMakeLists.txt",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/file_redirect_hook.c",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/gsl_alloc_hook.c",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/hook_impl.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/hook_impl.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/hook_impl_params.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/kgsl.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/main_hook.c",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/ADPKG.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/acc-shim/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/acc-shim/vk_acc_shim.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/blob-patcher.py",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/.clang-format",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/Android.bp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/QtiGrallocDefs.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/common.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_adreno_info.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_adreno_info.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_priv_handle.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_utils.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_utils.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gralloc_priv.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/mapper.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/mapperextensions.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/types/common.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/types/mapper.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/types/mapperextensions.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/shim.cpp",
+        "outside allowed_paths: third_party/gpu_test/meta.json",
+        "outside allowed_paths: third_party/gpu_test/stable-turnip-V2.zip",
+        "max_diff_lines: 32795 > 6000"
+      ],
+      "G9": "FAIL G9: [Errno 2] No such file or directory: '<repo_root>/tasks/reports/TSO15-MAX.audit.json'"
+    },
+    "W9-PLAY": {
+      "G0": [
+        "outside allowed_paths: tasks/active/TSO15-MAX.json",
+        "outside allowed_paths: tasks/reports/TSO15-MAX.result.json",
+        "outside allowed_paths: tasks/reports/TSO16-TURBO.result.json",
+        "outside allowed_paths: tasks/reports/W10.1.result.json",
+        "outside allowed_paths: tasks/reports/W10.1b.result.json",
+        "outside allowed_paths: tasks/reports/W10.2.result.json",
+        "outside allowed_paths: tasks/reports/W10.3.result.json",
+        "outside allowed_paths: tasks/reports/W11-COMPAT.result.json",
+        "outside allowed_paths: tasks/reports/W13-PRO.result.json",
+        "outside allowed_paths: third_party/gpu_test/adrenotools-submodule.tar.gz",
+        "outside allowed_paths: third_party/gpu_test/adrenotools.tar.gz",
+        "outside allowed_paths: third_party/gpu_test/dxvk-1.10.3.tar.gz",
+        "outside allowed_paths: third_party/gpu_test/dxvk-1.10.3/setup_dxvk.sh",
+        "outside allowed_paths: third_party/gpu_test/dxvk-gplasync-v2.3.1-1.tar.gz",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/.gitmodules",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/CMakeLists.txt",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/LICENSE",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/adrenotools.pc.in",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/build_asm.sh",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/gen/bcenabler_patch.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/include/adrenotools/bcenabler.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/include/adrenotools/driver.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/include/adrenotools/priv.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/CMakeLists.txt",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/LICENSE",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/android_linker_ns.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/android_linker_ns.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/elf_soname_patcher.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/lib/linkernsbypass/elf_soname_patcher.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/bcenabler.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/bcenabler_patch.s",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/driver.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/CMakeLists.txt",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/file_redirect_hook.c",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/gsl_alloc_hook.c",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/hook_impl.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/hook_impl.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/hook_impl_params.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/kgsl.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/src/hook/main_hook.c",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/ADPKG.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/acc-shim/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/acc-shim/vk_acc_shim.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/blob-patcher.py",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/.clang-format",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/Android.bp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/README.md",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/QtiGrallocDefs.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/common.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_adreno_info.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_adreno_info.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_priv_handle.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_utils.cpp",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gr_utils.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/gralloc_priv.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/mapper.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/mapperextensions.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/types/common.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/types/mapper.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/ext/types/mapperextensions.h",
+        "outside allowed_paths: third_party/gpu_test/libadrenotools-8fae8ce254dfc1344527e05301e43f37dea2df80/tools/qtimapper-shim/shim.cpp",
+        "outside allowed_paths: third_party/gpu_test/meta.json",
+        "outside allowed_paths: third_party/gpu_test/stable-turnip-V2.zip",
+        "max_diff_lines: 32795 > 6000"
+      ],
+      "G9": "FAIL G9: [Errno 2] No such file or directory: '<repo_root>/tasks/reports/W9-PLAY.audit.json'"
+    }
+  },
+  "tests": {
+    "hostasan": "PASS",
+    "hosttsan": "PASS",
+    "W71asan": "PASS",
+    "W71tsan": "PASS",
+    "jniasan": "PASS",
+    "jnitsan": "PASS",
+    "Vulkan": "PASS",
+    "wow": "PASS twice: 52 S1/JIT cases, 354 blocks, same-VA, SMC/AV, context, FS, VA, HKLM",
+    "W82": "PASS",
+    "W9": "PASS",
+    "TSO15": "PASS",
+    "DXVK": "PASS",
+    "PE": "PASS",
+    "statcmp": "PASS",
+    "zipalign": "PASS",
+    "v3": "PASS",
+    "JVM": "WARN: W72c 76 checks, W9 W10 W11 W13 included PASS; javac system modules path -source 11",
+    "extra": "PASS",
+    "native": "WARN: 20 objects. cc-w7_2b_upscaler first missing generated shader header, cc-retry adds -Itarget/w82b PASS; 13 own + 7 Wine header warnings",
+    "tidy": "WARN 4 branch-clone in 5 selected TUs",
+    "cppcheck": "SKIP not installed",
+    "rust": "No unsafe or forbid(unsafe_code) found in crates/**/*.rs via rg. No asserted crate-level policy.",
+    "full_schema": "SKIP no AUDIT-FULL task, system python jsonschema missing"
+  },
+  "diagnostics": {
+    "G2": [
+      "FAIL W^X: crates/runtime-core/native/w10_va.h:19: PROT_WRITE and PROT_EXEC in one statement"
+    ],
+    "G2req": [
+      "FAIL W^X: crates/runtime-core/native/w10_va.h:19: PROT_WRITE and PROT_EXEC in one statement"
+    ],
+    "G7": [
+      "FAIL W^X: crates/runtime-core/native/w10_va.h:19: PROT_WRITE and PROT_EXEC in one statement"
+    ],
+    "G9-TSO15-MAX": [
+      "FAIL G9: [Errno 2] No such file or directory: './tasks/reports/TSO15-MAX.audit.json'"
+    ],
+    "G9-W8-2b": [
+      "FAIL G9: auditor verdict BLOCK"
+    ],
+    "G9-W8-2c": [
+      "FAIL G9: [Errno 2] No such file or directory: './tasks/reports/W8-2c.audit.json'"
+    ],
+    "G9-W9-PLAY": [
+      "FAIL G9: [Errno 2] No such file or directory: './tasks/reports/W9-PLAY.audit.json'"
+    ],
+    "G9": [
+      "FAIL G9: [Errno 2] No such file or directory: 'tasks/active/AUDIT-FULL.json'"
+    ],
+    "JVM": [
+      "warning: [options] system modules path not set in conjunction with -source 11"
+    ],
+    "cc-w6_2_unixlib": [
+      "crates/runtime-core/native/w6_2_unixlib.c:2532:66: warning: declaration shadows a local variable [-Wshadow]",
+      "crates/runtime-core/native/w6_2_unixlib.c:2533:66: warning: declaration shadows a local variable [-Wshadow]"
+    ],
+    "cc-w7_2a_launcher_jni": [
+      "crates/runtime-core/native/w7_2a_launcher_jni.c:184:79: warning: format string is not a string literal [-Wformat-nonliteral]",
+      "crates/runtime-core/native/w7_2a_launcher_jni.c:289:56: warning: format string is not a string literal [-Wformat-nonliteral]"
+    ],
+    "cc-w7_2b_upscaler": [
+      "crates/runtime-core/native/w7_2b_upscaler.c:22:10: fatal error: 'w7_2b_shaders_spv.h' file not found"
+    ],
+    "cc-w9_mmdev": [
+      "$HOME/aotx64_staging/w62/src/wine/include/specstrings.h:331:6: warning: '_MSC_VER' is not defined, evaluates to 0 [-Wundef]",
+      "$HOME/aotx64_staging/w62/src/wine/include/winnt.h:493:7: warning: '__cpp_unicode_literals' is not defined, evaluates to 0 [-Wundef]",
+      "$HOME/aotx64_staging/w62/src/wine/include/winuser.h:681:6: warning: '_WIN32_WINNT' is not defined, evaluates to 0 [-Wundef]",
+      "$HOME/aotx64_staging/w62/src/wine/include/winuser.h:683:8: warning: '_WIN32_WINNT' is not defined, evaluates to 0 [-Wundef]",
+      "crates/runtime-core/native/w9_mmdev.c:44:30: warning: unused parameter 'arg' [-Wunused-parameter]",
+      "crates/runtime-core/native/w9_mmdev.c:53:28: warning: unused parameter 'arg' [-Wunused-parameter]"
+    ],
+    "cc-w9_pad_unix": [
+      "$HOME/aotx64_staging/w62/src/wine/include/specstrings.h:331:6: warning: '_MSC_VER' is not defined, evaluates to 0 [-Wundef]",
+      "$HOME/aotx64_staging/w62/src/wine/include/winnt.h:493:7: warning: '__cpp_unicode_literals' is not defined, evaluates to 0 [-Wundef]"
+    ],
+    "cc-w9_xinput": [
+      "$HOME/aotx64_staging/w62/src/wine/include/specstrings.h:331:6: warning: '_MSC_VER' is not defined, evaluates to 0 [-Wundef]",
+      "crates/runtime-core/native/w9_xinput.c:12:59: warning: unused parameter 'reserved' [-Wunused-parameter]",
+      "crates/runtime-core/native/w9_xinput.c:20:68: warning: missing field 'state' initializer [-Wmissing-field-initializers]",
+      "crates/runtime-core/native/w9_xinput.c:48:44: warning: unused parameter 'v' [-Wunused-parameter]",
+      "crates/runtime-core/native/w9_xinput.c:55:39: warning: unused parameter 'i' [-Wunused-parameter]",
+      "crates/runtime-core/native/w9_xinput.c:55:47: warning: unused parameter 'r' [-Wunused-parameter]",
+      "crates/runtime-core/native/w9_xinput.c:55:67: warning: unused parameter 'k' [-Wunused-parameter]",
+      "crates/runtime-core/native/w9_xinput.c:63:55: warning: unused parameter 't' [-Wunused-parameter]"
+    ],
+    "objects": [
+      "FAIL x18: ./target/audit/objects/libwine_preloader.so: 7d400074:      \tmov\tx18, #0x0               // =0",
+      "FAIL x18: ./target/audit/objects/libwine_unix_ntdll.so: 618f0:      \tmov\tx18, x4"
+    ],
+    "tidy-w6_2_jit.c": [
+      "./target/audit/work/crates/runtime-core/native/w6_2_jit.c:2432:52: warning: repeated branch body in conditional chain [bugprone-branch-clone]",
+      "./target/audit/work/crates/runtime-core/native/w6_2_jit.c:2481:63: warning: repeated branch body in conditional chain [bugprone-branch-clone]",
+      "./target/audit/work/crates/runtime-core/native/w6_2_jit.c:2543:67: warning: repeated branch body in conditional chain [bugprone-branch-clone]",
+      "./target/audit/work/crates/runtime-core/native/w6_2_jit.c:2599:41: warning: repeated branch body in conditional chain [bugprone-branch-clone]"
+    ]
+  },
+  "apk": {
+    "path": "target/w13pro/W13-PRO.apk",
+    "sha256": "3916877b4a34e5291ba13ddb5e98e18f525e207f8b29b173d79a66865c99bbc5",
+    "installed_same": true,
+    "manifest": "package: name='dev.aotx64.launcher' versionCode='81' versionName='0.8.2b' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+    "debuggable": false,
+    "signature": "Verifies\nVerified using v1 scheme (JAR signing): false\nVerified using v2 scheme (APK Signature Scheme v2): false\nVerified using v3 scheme (APK Signature Scheme v3): true\nVerified using v3.1 scheme (APK Signature Scheme v3.1): false\nVerified using v4 scheme (APK Signature Scheme v4): false\nVerified for SourceStamp: false\nNumber of signers: 1",
+    "elf_columns": [
+      "all_LOAD_0x4000",
+      "WX",
+      "emutls",
+      "x18_count",
+      "machine",
+      "sample"
+    ],
+    "elf": {
+      "lib/arm64-v8a/libaotx_launcher_jni.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libaotx_surface_bridge.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libaotx_hodll64.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libaotx64ec.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/aotx64ec.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libandroid-shmem.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libfreetype.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_bin.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_preloader.so": [
+        true,
+        false,
+        false,
+        1,
+        183,
+        [
+          "7d400074: d2800012     \tmov\tx18, #0x0               // =0"
+        ]
+      ],
+      "lib/arm64-v8a/libwine_wineserver.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_avicap32.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_bcrypt.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_crypt32.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_ctapi32.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_dnsapi.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_dwrite.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_kerberos.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_localspl.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_mountmgr.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_msv1_0.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_netapi32.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_nsiproxy.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_ntdll.so": [
+        true,
+        false,
+        false,
+        16,
+        183,
+        [
+          "   618f0: aa0403f2     \tmov\tx18, x4"
+        ]
+      ],
+      "lib/arm64-v8a/libwine_unix_odbc32.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_opencl.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_opengl32.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_qcap.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_secur32.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_win32u.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_windows.media.speech.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_winebth.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_winebus.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_winedmo.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_wineps.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_winevulkan.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_winspool.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_ws2_32.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_winepulse.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_xinput1_3.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_xinput1_4.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ],
+      "lib/arm64-v8a/libwine_unix_xinput9_1_0.so": [
+        true,
+        false,
+        false,
+        0,
+        183,
+        []
+      ]
+    },
+    "object_gate": "objects.py invokes unmodified scan_object on 41 ELF + 5 G7 artifacts: 44 pass, 2 fail. rg raw register count via check.py uses G2 uses_x18. llvm-objdump -d --triple=aarch64-windows aotx{64ec,_wow64cpu}.dll rc0: no x18/w18 in static listing, not runtime proof.",
+    "inventory": "WX 168 [('crates/runtime-core/native/w10_va.h', 19)]\nentries 58 duplicate names 0\nentries 489 duplicate names 0\nELF 41 {'lib/arm64-v8a/libwine_preloader.so': [True, False, False, 1, 183, ['7d400074: d2800012     \\tmov\\tx18, #0x0               // =0']], 'lib/arm64-v8a/libwine_unix_ntdll.so': [True, False, False, 16, 183, ['   618f0: aa0403f2     \\tmov\\tx18, x4']]}\nidentical [['lib/arm64-v8a/libaotx64ec.so', 'lib/arm64-v8a/aotx64ec.so'], ['lib/arm64-v8a/libwine_unix_xinput1_3.so', 'lib/arm64-v8a/libwine_unix_xinput1_4.so', 'lib/arm64-v8a/libwine_unix_xinput9_1_0.so']]\nmanifest 142 diff []\nextras []\nother ['wine/lib/wine/aarch64-windows/imaadp32.acm', 'wine/lib/wine/aarch64-windows/l3codeca.acm', 'wine/lib/wine/aarch64-windows/l3codecx.ax', 'wine/lib/wine/aarch64-windows/msadp32.acm', 'wine/lib/wine/aarch64-windows/msg711.acm', 'wine/lib/wine/aarch64-windows/msgsm32.acm', 'w11-backend', 'wine/share/wine/wine.inf', 'wine/share/wine/nls/c_037.nls', 'wine/share/wine/nls/c_10000.nls', 'wine/share/wine/nls/c_10001.nls', 'wine/share/wine/nls/c_10002.nls', 'wine/share/wine/nls/c_10003.nls', 'wine/share/wine/nls/c_10004.nls', 'wine/share/wine/nls/c_10005.nls', 'wine/share/wine/nls/c_10006.nls', 'wine/share/wine/nls/c_10007.nls', 'wine/share/wine/nls/c_10008.nls', 'wine/share/wine/nls/c_10010.nls', 'wine/share/wine/nls/c_10017.nls', 'wine/share/wine/nls/c_10021.nls', 'wine/share/wine/nls/c_10029.nls', 'wine/share/wine/nls/c_10079.nls', 'wine/share/wine/nls/c_10081.nls']",
+    "runtime": "489 entries; no duplicate names; no extras vs 142 i386 manifest hashes; no complete authoritative allowlist for all assets. Outer aotx64ec aliases deliberate at build_w7_2c_apk.sh:387, 3 xinput aliases. DXVK both sets matched. No staging w62/patches.sha256 available.",
+    "imports": "aarch64 212 {'Import': 40816, 'DelayImport': 1352} unresolved: 0 []\ni386 142 {'Import': 15739, 'DelayImport': 564} unresolved: 0 []",
+    "pe_detail": "target/audit/pe.json",
+    "preset": [
+      "assets/preset/dx11_window_probe.aot.hwcap True True",
+      "assets/preset/dx11_window_probe.pgo.aot.hwcap True True"
+    ]
+  },
+  "device_checks": {
+    "stat": {
+      "changed": 0,
+      "rows": 18747,
+      "sha256": "fca08d425f051ec1f07618bc8b322185c1de76b7ecf5290a18ee82561ebe2c25",
+      "fields": "%n|%s|%X|%Y|%Z|%i|%a",
+      "comparison": "before=after=target/w13pro/after.stat; not game-content hashes, no launches in interval"
+    },
+    "process": "u0_a500       8114  1583    8847840 182564 0                   0 S dev.aotx64.launcher\nhead: /proc/8114/maps: Permission denied\nls: /proc/8114/fd: Permission denied",
+    "skips": {
+      "ARM64 Strict/Game Fast": "--live pushes and removes files (build_w6_2_runner.sh:173-175)",
+      "x87_probe x5, TLD cycles, fd/RSS, restart, exit, background, double-tap": "Launcher and Wine write state/cache/prefix; not read-only. Shell denied maps/fd for PID 8114. No runtime x18 proof or new leak/deadlock verdict."
+    },
+    "historical_only": {
+      "target/w13pro/B2.stats.json": {
+        "traced": 22,
+        "below4GiB": 0,
+        "va_min": "0x6f83820000",
+        "by_tag": {
+          "surface.launcher": 1,
+          "jit.rw": 4,
+          "jit.rx": 4,
+          "jit.slots": 4,
+          "jit.page_heads": 4,
+          "jit.occupied": 4,
+          "surface.wine": 1
+        },
+        "slot_flips_max": 0,
+        "wx_max": {
+          "aotx_wx_count": 0,
+          "total_wx_count": 0,
+          "wine_total_wx_count": 0
+        },
+        "map_samples": [
+          75,
+          75
+        ],
+        "cache": [
+          "452",
+          "452"
+        ],
+        "FL11_1": 1,
+        "zero_copy": [
+          114,
+          114
+        ],
+        "session": {
+          "event": "start_session",
+          "launch_mode": 0,
+          "exe": "/storage/emulated/0/games/TheLongDark/tld.exe",
+          "aot": "",
+          "pgo": false,
+          "tso": 1,
+          "fast_fp": true,
+          "pdata_opt": true,
+          "pin_topology": false,
+          "adpf": true,
+          "req_w": 960,
+          "req_h": 540,
+          "aspect": 0,
+          "fps_limit": 0
+        }
+      },
+      "strict/fast": "target/w13pro/{strict,fast}.rc=0, not counted as current live"
+    }
+  },
+  "review": [
+    "w6_2_jit.c:898-900 separate RW/RX; :994-997 register/word checks; :5021-5023 bank limit; :5106-5107 copy/sync; :5328-5336 invalidate under compile_lock. w10_wow64cpu_dll.c:139-146 to w6_2_unixlib.c:4310-4312. Host SMC, IC and TSO13 tests do not establish all races absent.",
+    "w10_va.h:15-36 high VA check/unmap low; w7_2a_surface_bridge.c:469 and launcher_jni.c:1836 use wrapper. W9 concurrent PCM wrap, mute and input. JNI suites are host builds, not ART.",
+    "MainActivity.java:58-61 forwards new intents, :81-105 filters/removes preset; GameSurfaceActivity.java:164-167 control path; :188-201 pause != stop; :230-231 async stop; JNI :2239-2244 joins and audio. No guarantee after crash.",
+    "PeMachine.java:11-21 unsigned offset and PE magic; W72cJvmTest.java:81-90 icon synthetic PE and 154MiB case. PlaySettings.java:23-55 per-EXE prefix, legacy defaults, validation; CompatRadar classifies logs, LauncherBridge.java:390-410 handles pack names, canonical files, SHA and PE badge. Functional review only.",
+    "Not exhaustive: arbitrary malformed resources, profile migration matrix, x87 tags/rounding, EFLAGS and shifts, MMX/EMMS, NtContinue/SEH, complete path coverage of RAS/Leaf-EC/SMC, emitted code, JNI references, dead code, patch compatibility and runtime contents remain unproven. No vulnerability research."
+  ],
+  "mafia": {
+    "source": "target/w13pro/mafiaAgain.live:131,233,330-331,348,355; identical EIP,EDX,caller in mafia,mafiaCold,mafiaPre2",
+    "ucrt_sha": "fc8c7e93e7903b07c3d9594280167b8610821f56a87618b0444dfdb378f977ab",
+    "ux_sha": "e105a050e3d1106c9af70663ee78581a0dbd69969715dd2969981c3b273ddda6",
+    "export": "objdump -p target/audit/ucrt.dll: ordinal 2450 strcmp RVA 0x60f00; ImageBase 10000000; load 7b910000; EIP 7b970f0b",
+    "instructions": "<repo_root>/target/audit/ucrt.dll:     формат файла pei-i386\n\n\nДизассемблирование раздела .text:\n\n10060f00 <.text+0x5ff00>:\n10060f00:\t66 90                \txchg   ax,ax\n10060f02:\t55                   \tpush   ebp\n10060f03:\t89 e5                \tmov    ebp,esp\n10060f05:\t8b 45 0c             \tmov    eax,DWORD PTR [ebp+0xc]\n10060f08:\t8b 55 08             \tmov    edx,DWORD PTR [ebp+0x8]\n10060f0b:\t0f b6 0a             \tmovzx  ecx,BYTE PTR [edx]\n10060f0e:\t84 c9                \ttest   cl,cl\n10060f10:\t74 1b                \tje     0x10060f2d\n10060f12:\t42                   \tinc    edx\n10060f13:\t66 66 66 66 2e 0f 1f \tdata16 data16 data16 nop WORD PTR cs:[eax+eax*1+0x0]\n10060f1a:\t84 00 00 00 00 00 \n10060f20:\t3a 08                \tcmp    cl,BYTE PTR [eax]\n10060f22:\t75 0b                \tjne    0x10060f2f\n10060f24:\t40                   \tinc    eax\n10060f25:\t0f b6 0a             \tmovzx  ecx,BYTE PTR [edx]\n10060f28:\t42                   \tinc    edx\n10060f29:\t84 c9                \ttest   cl,cl\n10060f2b:\t75 f3                \tjne    0x10060f20\n10060f2d:\t31 c9                \txor    ecx,ecx\n10060f2f:\t3a 08                \tcmp    cl,BYTE PTR [eax]\n10060f31:\t0f 97 c0             \tseta   al\n10060f34:\t1c 00                \tsbb    al,0x0\n10060f36:\t0f be c0             \tmovsx  eax,al\n10060f39:\t5d                   \tpop    ebp\n10060f3a:\tc3                   \tret",
+    "return_site": "<repo_root>/target/audit/ux.dll:     формат файла pei-i386\n\n\nДизассемблирование раздела .text:\n\n1000d390 <.text+0xc390>:\n1000d390:\t66 90                \txchg   ax,ax\n1000d392:\t55                   \tpush   ebp\n1000d393:\t89 e5                \tmov    ebp,esp\n1000d395:\t56                   \tpush   esi\n1000d396:\tff 15 18 7a 02 10    \tcall   DWORD PTR ds:0x10027a18\n1000d39c:\t6a 00                \tpush   0x0\n1000d39e:\t6a 00                \tpush   0x0\n1000d3a0:\te8 fb ae ff ff       \tcall   0x100082a0\n1000d3a5:\t83 c4 08             \tadd    esp,0x8\n1000d3a8:\t0f                   \t.byte 0xf\n1000d3a9:\tb7 05                \tmov    bh,0x5",
+    "evidence": "EDX=[EBP+8] per linear execution; EAX=[EBP+12]. movzx reads first byte before test/je. 0xc0000005 read FFFFFFFF ec=5. caller is sampled [EBP+4], not unwind. 79fad39f-79fa0000=d39f inside 6a00 push 0 at d39e; not ordinary return in this DLL. Installed runtime file identity at historical crash unverified.",
+    "hypothesis": "Bad first argument, wrong frame/guest context or runtime DLL mismatch; not proof of uxtheme bug or specific decoder/flags failure. Compare EBP, ESP, stack and bytes between S1A/1B before entry."
+  },
+  "findings": [
+    {
+      "id": "GATE",
+      "priority": "P0",
+      "location": "crates/runtime-core/native/w10_va.h:19; scripts/gates/g2_abi_audit.sh:59-63; g7_device_smoke.sh:22",
+      "fact": "G2/G7 fail; not a W+X mapping",
+      "evidence": "G2req, G7, ELF",
+      "cause": "Two flag tokens in a single rejecting if",
+      "minimal_fix": "Regression MRE, compute writable and executable separately then reject conjunction; keep gates unchanged",
+      "kind": "fact"
+    },
+    {
+      "id": "REG",
+      "priority": "P0",
+      "location": "crates/runtime-core/native/build_w7_2c_apk.sh:167,184-186",
+      "fact": "Wine ntdll 16 x18; preloader 1. ntdll included in non-dev scan",
+      "evidence": "objects, ELF; ntdll +0x618f0, preloader 0x7d400074",
+      "cause": "Wine ARM64 assembly uses reserved register. dev path does not run this scan",
+      "minimal_fix": "Reconcile Wine ABI and Bionic, audit assembly and rebuild affected inputs in separate task; rerun G2; no blanket exception",
+      "kind": "fact"
+    },
+    {
+      "id": "SCOPE",
+      "priority": "P0",
+      "location": "scripts/gates/g0_scope_guard.py:152; g9_audit_check.py:93-108",
+      "fact": "No matching active task or valid independent verdict",
+      "evidence": "scope, G0/G9 commands",
+      "cause": "Accumulated 32795 lines exceed all scopes",
+      "minimal_fix": "Define correct task and split changes, bind independent review to exact snapshot",
+      "kind": "fact"
+    },
+    {
+      "id": "M2",
+      "priority": "P1",
+      "location": "crates/runtime-core/native/w10_i386_run.h:186-189; target/w13pro/mafiaAgain.live:330",
+      "fact": "strcmp+0xb invalid read ec=5",
+      "evidence": "mafia, UCRT, UX",
+      "cause": "Bad EDX; origin not established",
+      "minimal_fix": "Trace and compare guest frames then MRE before changing JIT",
+      "kind": "historical fact; upstream hypothesis"
+    },
+    {
+      "id": "HUD64",
+      "priority": "P2",
+      "location": "crates/runtime-core/native/w7_2a_launcher_jni.c:2643-2644; PerfHudView.java:34,101-102,184-185,238",
+      "fact": "HUD and CSV stop at 2147483647",
+      "evidence": "target/w13pro/LM.log:3908 jit_hits=31162439291",
+      "cause": "uint64_t -> clamped int32_t -> Java int",
+      "minimal_fix": "Add 64-bit JNI counters, Java long and boundary tests",
+      "kind": "fact"
+    },
+    {
+      "id": "HUDXY",
+      "priority": "P2",
+      "location": "android/w7_2a_launcher/src/dev/aotx64/launcher/PadState.java:43-52; PerfHudView.java:251,257-258; GameSurfaceActivity.java:303-306",
+      "fact": "At 360dp height, origin 6dp no insets: overlap 26.8dp at 640 and 12.4dp at 720; gap 2dp at 800 and 840; shoulder buttons also in HUD region",
+      "evidence": "extra; VirtualGamepadView.java:43-45",
+      "cause": "Independent placement; pad drawn later",
+      "minimal_fix": "Reserve control rectangles before selecting HUD anchor",
+      "kind": "geometry, not screenshot"
+    },
+    {
+      "id": "CACHE",
+      "priority": "P2",
+      "location": "crates/runtime-core/native/w7_2a_launcher_jni.c:322-323,502,1974-1975,2013; GameSurfaceActivity.java:368",
+      "fact": "B2 logs mismatch and no hit; packaged presets verified",
+      "evidence": "target/w13pro/B2.log:157; extra",
+      "cause": "Scan passes shared error buffer for other EXEs; wrong candidate possible, actual cache not inspected",
+      "minimal_fix": "Local error per candidate; explicit miss, preserve real errors; verify full key",
+      "kind": "diagnostic risk, stale file unproven"
+    },
+    {
+      "id": "VER",
+      "priority": "P3",
+      "location": "android/w7_2a_launcher/AndroidManifest.xml:5; build_w7_2c_apk.sh:207,435",
+      "fact": "0.8.1 source, APK 0.8.2b code 81",
+      "evidence": "manifest",
+      "cause": "packager overrides version",
+      "minimal_fix": "Single source and update policy before v0.2.0-alpha",
+      "kind": "fact"
+    },
+    {
+      "id": "LINT",
+      "priority": "P3",
+      "location": "w6_2_unixlib.c:2532-2533; w7_2a_launcher_jni.c:184,289; w9_mmdev.c:44,53; w9_xinput.c:12,20,48,55,63; w6_2_jit.c:2432,2481,2543,2599; build_w7_2c_apk.sh:108",
+      "fact": "20 compiler warnings, 4 tidy findings and one javac warning",
+      "evidence": "diagnostics",
+      "cause": "shadowing, format wrappers, unused parameters, partial initializer, Wine macros, duplicate branches and Java target",
+      "minimal_fix": "Annotate wrappers, name locals, initialize structs, review identical branches, use javac --release 11",
+      "kind": "fact"
+    }
+  ],
+  "top5": [
+    "GATE",
+    "REG",
+    "SCOPE",
+    "M2",
+    "HUD64"
+  ],
+  "paths": "Native basenames under crates/runtime-core/native; gates under scripts/gates; Java under android/w7_2a_launcher/src/dev/aotx64/launcher."
+}

@@ -1,0 +1,135 @@
+{
+  "task_id": "W16-HODLL-PRO",
+  "mode": "pc_only_verification",
+  "status": "PASS_WITH_SKIPS",
+  "full_acceptance": false,
+  "full_acceptance_reason": "Strict PC-only scope: RMX5051 <device-serial> / adb / APK install / deploy_cpu_pack.sh execution / live game tests, G0-G9, and sanitizers were SKIPped.",
+  "changed_files": {
+    "w16_source_files": [
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/ExeAutoProfiles.java (new)",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/PlaySettings.java (untracked previously; updated)",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/LauncherBridge.java",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java",
+      "android/w7_2a_launcher/test/W16JvmTest.java (new)",
+      "crates/runtime-core/native/w10_prefix.h (untracked previously; updated)",
+      "crates/runtime-core/native/w7_2a_launcher_jni.c",
+      "target/w16/w16_hodll_test.c (new standalone C unit test)"
+    ],
+    "forbidden_paths_modified": false,
+    "forbidden_paths_checked": [
+      "spec/",
+      "scripts/gates/",
+      "crates/abi-defs/",
+      "tasks/done/"
+    ],
+    "build_scripts_modified_in_w16": false
+  },
+  "verified_facts": {
+    "c_unit_tests": {
+      "compile_cmd": "clang -std=gnu11 -Wall -Wextra -Werror -O2 target/w16/w16_hodll_test.c -o target/w16/w16_hodll_test",
+      "run_cmd": "target/w16/w16_hodll_test",
+      "rc": 0,
+      "log": "target/w16/hodll_c_test.log",
+      "results": {
+        "synth_verified": 4,
+        "negatives_ok": true,
+        "reg_switch_revert_ok": true,
+        "real_staging_verified": 2,
+        "own_aotx64ec_pe_ok": true
+      }
+    },
+    "jvm_tests": {
+      "commands": [
+        "bash crates/runtime-core/native/build_w8_2b_apk.sh --jvm-tests",
+        "java -cp target/w82b/jvm-test/orgjson:target/w82b/jvm-test/classes:$ANDROID_HOME/platforms/android-35/android.jar dev.aotx64.launcher.W16JvmTest"
+      ],
+      "rc": 0,
+      "log": "target/w16/w16_jvm_test.log",
+      "results": {
+        "w72c_jvm_test": "PASS (76 checks, 0 failures; includes W9JvmTest, W10JvmTest, W11/W13 checks)",
+        "w16_jvm_test": "PASS (73 checks, 0 failures; real staging pack verified: 3 engines)"
+      }
+    },
+    "external_staging_pack": {
+      "dir": "$HOME/aotx64_staging/w16_hodll",
+      "embedded_in_apk": false,
+      "sha256sum_check_rc": 0,
+      "deploy_script_syntax_rc": 0,
+      "deploy_script_executed": false,
+      "source_repo": "https://github.com/ptitSeb/box64",
+      "release_tag": "v0.4.6",
+      "published": "2026-12-30T19:48:45Z",
+      "license": "MIT",
+      "selection_note": "Official FEX-Emu/FEX GitHub releases host source tags only (0 binary assets), so official ptitSeb/box64 v0.4.6 (MIT) was staged.",
+      "artifacts": [
+        {
+          "name": "box64ec.dll",
+          "url": "https://github.com/ptitSeb/box64/releases/download/v0.4.6/box64ec-Release.zip",
+          "archive_sha256": "c5d186c75a51aeed8e4e3e1dd756018e8d8578b4bc830dceee6b2f5fb753a403",
+          "size_bytes": 5316608,
+          "sha256": "1d345cbc0cdbc54fdfbc1d4c193283f1f54eeac6d9321352b6cca6103d98dbd9",
+          "pe_header": "PE32+ Machine=0x8664 + LoadConfig64.CHPEMetadataPointer=0x1804d2810 (ver=1, .hexpthk/.a64xrm)"
+        },
+        {
+          "name": "wowbox64.dll",
+          "url": "https://github.com/ptitSeb/box64/releases/download/v0.4.6/wowbox64-Release.zip",
+          "archive_sha256": "183efce73bd462c3348801eb67ea7725808bbe43b1bba7571e7bde1e7143f382",
+          "size_bytes": 4707328,
+          "sha256": "7cd88c847bb675333c6b46d68fa62f2658a7ffa6b607606d21efb9ce8f55bbc5",
+          "pe_header": "PE32+ Machine=0xaa64 (ARM64), OptMagic=0x020b"
+        }
+      ],
+      "proton_11_0_3_contract": {
+        "arm64ec": "ntdll.dll load_arm64ec_module() checks env var HODLL64 (bare filename -> C:\\windows\\system32\\<name> or full DOS path verbatim); fallback HKLM\\Software\\Microsoft\\Wow64\\amd64 default \"\" (REG_SZ), then aotx64ec.dll.",
+        "wow64_x86": "wow64.dll get_cpu_dll_name()/load_64bit_module() reads HKLM\\Software\\Microsoft\\Wow64\\x86 default \"\" (REG_SZ, KEY_WOW64_64KEY, bare filename ONLY); no env var read in compiled wow64.dll."
+      }
+    },
+    "dev_apk_build": {
+      "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "rc": 0,
+      "log": "target/w16/build_w82b_dev_apk.log",
+      "source_apk": "target/w82b/aotx64-launcher-debug.apk",
+      "deliverable_apk": "target/w16/W16-HODLL-PRO.apk",
+      "apk_size_bytes": 87110182,
+      "apk_sha256": "b6961120fd9801223a1c7b42791ca05bd5f45134cbe5be1a1c0f1ab9ba79e45b",
+      "signature_scheme_v3": true,
+      "libs_packaged": 41,
+      "aarch64_pe_unresolved_imports": 0,
+      "i386_pe_unresolved_imports": 0,
+      "version_name": "0.8.2b"
+    },
+    "wine_runtime_zip_check": {
+      "path": "target/w82b/wine_runtime.zip",
+      "size_bytes": 78127832,
+      "entries": 489,
+      "foreign_cpu_dlls_fex_or_box64": [],
+      "cpu_entries_present": [
+        "wine/lib/wine/aarch64-windows/aotx_wow64cpu.dll (14848 B)",
+        "wine/lib/wine/aarch64-windows/wow64.dll (458752 B)",
+        "wine/lib/wine/aarch64-windows/wow64win.dll (458752 B)",
+        "wine/lib/wine/aarch64-windows/aotx64ec.dll (32256 B)"
+      ],
+      "baseline_sha256": "6ec85207aa4d41b2acfee13ea4bc13e5f0a7d1d7ed2188e3e4f46937a1f1dbd1",
+      "post_build_sha256": "bd5a78ac288b0699ba0a78dc145386ba8a253c40ec3fab9e0136957e87de030e",
+      "sha256_change_reason": "build_w7_2c_apk.sh unconditionally reran w9_wine.py and w10_pe.sh on w82b build, regenerating winepulse.drv (524288 B) and aotx_wow64cpu.dll (14848 B) timestamps/bytes; zero bloat (still 75M) and zero foreign fex/box64 DLLs embedded."
+    },
+    "arm64_elf_invariants": {
+      "log": "target/w16/elf_invariants.log",
+      "rc": 0,
+      "artifacts": {
+        "target/native-arm64/aotx64ec.so": { "loads": 4, "align": "0x4000", "wx": 0, "gnu_stack": "RW", "emutls": 0, "x18_hits": 0, "size": 380304, "sha256": "fcc2ac2179a8ad8dab4c186ee0f463da16623ddb0e5c113651410ed7a7b06757" },
+        "target/native-arm64/w6_2_runner": { "loads": 4, "align": "0x4000", "wx": 0, "gnu_stack": "RW", "emutls": 0, "x18_hits": 0, "size": 304032, "sha256": "436897a8aeb2a911ec8d41dd921def95feb4aa26464b261beca64d66a338932a" },
+        "target/native-arm64/libaotx_launcher_jni.so": { "loads": 4, "align": "0x4000", "wx": 0, "gnu_stack": "RW", "emutls": 0, "x18_hits": 0, "size": 245880, "sha256": "99f35d045d5f616d60e7d8dd004c92e730884bcb0c5ee4327e7d22d875e0e4a8" },
+        "target/w82b/arm64/w7_2a_launcher_jni.o": { "emutls": 0, "x18_hits": 0, "size": 291304, "sha256": "7a7e3dd901eb97ce44563e95044041ceb68defc48bbd2e7d2b609e6954e9af64" }
+      }
+    }
+  },
+  "skipped_checks": [
+    { "name": "RMX5051 <device-serial> / adb / APK install / deploy_cpu_pack.sh / live game engine switching", "status": "SKIP", "reason": "Strict PC-only rule forbids adb/device actions." },
+    { "name": "G0-G9, ASan/UBSan/LSan/TSan, qemu-aarch64", "status": "SKIP", "reason": "PC-only verification scope; qemu-aarch64 not installed." }
+  ],
+  "limitations": [
+    "External CPU DLL switching (HODLL64 -> box64ec.dll, Wow64\\x86 -> wowbox64.dll) was verified via C/JVM unit tests and compiled Wine source inspection, not executed live on RMX5051.",
+    "wine_runtime.zip SHA-256 changed solely because w9_wine.py / w10_pe.sh re-emitted winepulse.drv and aotx_wow64cpu.dll during --dev-apk; no foreign CPU DLLs were added."
+  ]
+}

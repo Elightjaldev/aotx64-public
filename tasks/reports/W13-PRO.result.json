@@ -1,0 +1,2778 @@
+{
+  "task_id": "W13-PRO",
+  "status": "PARTIAL",
+  "full_acceptance": false,
+  "baseline": "main bf577e5 plus uncommitted workspace (TSO16/W11/W10/W9); no clean checkout",
+  "scope": "Direct user request. No active task creation, no spec or gates changes. In-tree W11 PE closure only by explicit authorization. No commit/push.",
+  "device": "RMX5051 / Android 15 / Qualcomm Vulkan / Adreno 810",
+  "research_before_changes": {
+    "sources": {
+      "StevenMXZ": {
+        "ref": "5.0",
+        "revision": "638ed384180e1c99edbfa78d40c26b5e7c174211",
+        "links": [
+          "https://github.com/StevenMXZ/Winlator-Ludashi/blob/638ed384180e1c99edbfa78d40c26b5e7c174211/README.md",
+          "https://github.com/StevenMXZ/Winlator-Ludashi/blob/638ed384180e1c99edbfa78d40c26b5e7c174211/app/src/main/java/com/winlator/cmod/contentdialog/DXVKConfigDialog.java",
+          "https://github.com/StevenMXZ/Winlator-Ludashi/blob/638ed384180e1c99edbfa78d40c26b5e7c174211/app/src/main/java/com/winlator/cmod/contentdialog/ShortcutSettingsDialog.java"
+        ]
+      },
+      "longjunyu2": {
+        "ref": "main",
+        "revision": "0556c80dbf644c124e46e996f918bda05f7f9f34",
+        "links": [
+          "https://github.com/longjunyu2/winlator/blob/0556c80dbf644c124e46e996f918bda05f7f9f34/app/src/main/java/com/winlator/XServerDisplayActivity.java"
+        ]
+      },
+      "utkarshdalal": {
+        "ref": "master",
+        "revision": "7d1aa3683c2f35ab7b9060b7af9a0ea972d78ddb",
+        "links": [
+          "https://github.com/utkarshdalal/GameNative/blob/7d1aa3683c2f35ab7b9060b7af9a0ea972d78ddb/app/src/main/java/app/gamenative/powercontrol/ContainerAffinity.kt",
+          "https://github.com/utkarshdalal/GameNative/blob/7d1aa3683c2f35ab7b9060b7af9a0ea972d78ddb/app/src/main/java/com/winlator/container/Container.java"
+        ]
+      },
+      "coffincolors": {
+        "ref": "cmod_bionic",
+        "revision": "49bfb90fce932107cf6a7c1af62f910e7a1a2bfd",
+        "links": [
+          "https://github.com/coffincolors/winlator/blob/49bfb90fce932107cf6a7c1af62f910e7a1a2bfd/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
+        ]
+      },
+      "FEX-Emu": {
+        "ref": "main",
+        "revision": "b90febffe3883c170825fb3cfe1ae71c72d99b55",
+        "links": [
+          "https://github.com/FEX-Emu/FEX/blob/b90febffe3883c170825fb3cfe1ae71c72d99b55/ThunkLibs/README.md",
+          "https://github.com/FEX-Emu/FEX/blob/b90febffe3883c170825fb3cfe1ae71c72d99b55/FEXCore/Source/Interface/Config/Config.json.in"
+        ]
+      },
+      "ptitSeb": {
+        "ref": "main",
+        "revision": "585183f5d39a8d19a62ca65f8f7ac8d5acda6703",
+        "links": [
+          "https://github.com/ptitSeb/box64/blob/585183f5d39a8d19a62ca65f8f7ac8d5acda6703/docs/USAGE.md"
+        ]
+      },
+      "doitsujin": {
+        "ref": "master",
+        "revision": "e4fd172b13c2c78a533c186617ec9895e20eae51",
+        "links": [
+          "https://github.com/doitsujin/dxvk/blob/e4fd172b13c2c78a533c186617ec9895e20eae51/dxvk.conf"
+        ]
+      },
+      "AndreRH": {
+        "ref": "master",
+        "revision": "27d73d7c99b2976c422078c8f78a5fbd08f5f47f",
+        "links": [
+          "https://github.com/AndreRH/hangover/blob/27d73d7c99b2976c422078c8f78a5fbd08f5f47f/README.md"
+        ]
+      },
+      "brunodev85": {
+        "ref": "main",
+        "revision": "21fb449e9792825dfbaa220c307c0da7f18d074d",
+        "links": [
+          "https://github.com/brunodev85/winlator/blob/21fb449e9792825dfbaa220c307c0da7f18d074d/README.md"
+        ]
+      },
+      "ph42oN": {
+        "url": "https://github.com/ph42oN/dxvk-gplasync",
+        "status": "404 GitHub API and HTML; no mirror, no patch assumed"
+      }
+    },
+    "ideas": [
+      [
+        "CPU",
+        "Маска по топологии / ОС",
+        "Bionic + GameNative",
+        "MAIN/RENDER уже prime|perf. Изолировать pin от ADPF",
+        "Проверить миграции без изменения JIT",
+        "Сужение маски мешает рабочим потокам",
+        "A/B"
+      ],
+      [
+        "CPU",
+        "Startup Selection",
+        "Cmod + Ludashi",
+        "Не отключать службы и explorer вслепую",
+        "Возможно быстрее запуск",
+        "PnP, звук, ввод в общем префиксе",
+        "нет"
+      ],
+      [
+        "CPU",
+        "Thunk, память и профиль EXE",
+        "FEX + Box64 + Hangover",
+        "Strict как обратимый профиль, без новых Leaf-EC/ind_c/S1A",
+        "Диагностика гонок",
+        "Нельзя считать SRW/SEH безопасными без MRE",
+        "профиль"
+      ],
+      [
+        "GPU",
+        "DXVK лимит кадров",
+        "DXVK + Ludashi",
+        "Открыть имеющийся DXVK_FRAME_RATE в быстром UI",
+        "Ограничение пиков, не ускорение",
+        "В тяжёлой сцене 30 FPS недостижимы",
+        "да"
+      ],
+      [
+        "GPU",
+        "Compiler threads/GPL/cachedDynamicResources",
+        "DXVK",
+        "Сохранить штатную тройку, Auto и Qualcomm",
+        "База без новых артефактов",
+        "Подмена GPU-политики и слабая повторяемость шейдеров",
+        "не форсировать"
+      ],
+      [
+        "Compat",
+        "PCI ID и лимит VRAM",
+        "DXVK",
+        "Ограниченный профиль DXGI/D3D9 без реестра",
+        "Пройти проверки ID; cap не выделяет память",
+        "Ошибочный путь драйвера",
+        "только опция"
+      ],
+      [
+        "Compat",
+        "env + DLL и раскладка",
+        "Cmod + Winlator",
+        "Валидировать, использовать существующие XInput/мышь/клавиши",
+        "Меню и диагностика",
+        "Не разрешать произвольную подмену защищённых DLL",
+        "ограниченно"
+      ],
+      [
+        "UX",
+        "Профили + иконка + HUD + Radar",
+        "Winlator + GameNative + Ludashi",
+        "Убрать общие значения и лимит чтения всего PE, подключить метрики и Strict",
+        "Меньше действий и повторных настроек",
+        "Память/битые ресурсы, ложный диагноз",
+        "да"
+      ]
+    ]
+  },
+  "gates": {
+    "G0": "SKIP — no W13 task file authorized",
+    "G1": "PASS",
+    "G2": "SKIP — standalone audit prohibited",
+    "G3": "PASS",
+    "G4": "PASS",
+    "G5": "PASS",
+    "G6": "PASS",
+    "G7": "SKIP — calls G2 audit; separate ARM64 live tests run",
+    "G8": "PASS",
+    "G9": "SKIP — expressly prohibited"
+  },
+  "commands": [
+    {
+      "id": "benchA",
+      "command": "bash target/w13pro/bench A tld 16 22",
+      "rc": 0
+    },
+    {
+      "id": "mre-red",
+      "command": "bash tests/mre/w13-pro.sh",
+      "rc": 1,
+      "note": "Intentional assertion failure with PE >32 MiB before lazy resource reader."
+    },
+    {
+      "id": "mre-green",
+      "command": "bash tests/mre/w13-pro.sh",
+      "rc": 0,
+      "note": "First iteration still failed (int/long signature); superseded by finalProfiles PASS."
+    },
+    {
+      "id": "regression",
+      "command": "bash target/w13pro/reg",
+      "rc": 2,
+      "note": "tso16-turbo.sh called without log; rerun turboRef and turboFinal/Plus menu."
+    },
+    {
+      "id": "turbo",
+      "command": "bash tests/mre/tso16-turbo.sh",
+      "rc": 2,
+      "note": "Missing game log argument, not a regression."
+    },
+    {
+      "id": "turboBase",
+      "command": "bash tests/mre/tso16-turbo.sh target/tso16/green_lush.log",
+      "rc": 1,
+      "note": "Wrong reference path; turboRef uses the archived Lfinal."
+    },
+    {
+      "id": "alive",
+      "command": "bash target/w13pro/live",
+      "rc": 127,
+      "note": "Wrong live script path; corrected invocation in armLive."
+    },
+    {
+      "id": "wowLive",
+      "command": "bash tests/mre/w10-wow64.sh --live",
+      "rc": 0
+    },
+    {
+      "id": "arm",
+      "command": "bash <repo_root>/crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+      "rc": 0
+    },
+    {
+      "id": "armLive",
+      "command": "bash -c source\\ /tmp/w13pro/e\\;run\\ strict\\ bash\\ target/w9/w103/live\\ strict\\;run\\ fast\\ bash\\ target/w9/w103/live\\ fast",
+      "rc": 0
+    },
+    {
+      "id": "strict",
+      "command": "bash target/w9/w103/live strict",
+      "rc": 0
+    },
+    {
+      "id": "fast",
+      "command": "bash target/w9/w103/live fast",
+      "rc": 0
+    },
+    {
+      "id": "jvm1",
+      "command": "bash tests/mre/w13-pro.sh",
+      "rc": 1,
+      "note": "Nonexistent TSO_STRICT constant; use TSO_BARRIER."
+    },
+    {
+      "id": "jvm2",
+      "command": "bash tests/mre/w13-pro.sh",
+      "rc": 1,
+      "note": "Test local name collision; corrected."
+    },
+    {
+      "id": "jvm3",
+      "command": "bash tests/mre/w13-pro.sh",
+      "rc": 0
+    },
+    {
+      "id": "regression2",
+      "command": "bash target/w13pro/reg",
+      "rc": 0
+    },
+    {
+      "id": "build1",
+      "command": "bash target/w13pro/build 1",
+      "rc": 0
+    },
+    {
+      "id": "apk1",
+      "command": "bash <repo_root>/crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "rc": 0
+    },
+    {
+      "id": "install1",
+      "command": "bash target/w13pro/install --update-existing",
+      "rc": 0
+    },
+    {
+      "id": "benchB",
+      "command": "bash target/w13pro/bench B tld 16 22",
+      "rc": 0,
+      "note": "Partial SF capture (app restarted); discarded regardless of process status."
+    },
+    {
+      "id": "benchB2",
+      "command": "bash target/w13pro/bench B2 tld 16 22",
+      "rc": 0
+    },
+    {
+      "id": "regression3",
+      "command": "bash target/w13pro/reg3",
+      "rc": 0
+    },
+    {
+      "id": "isaAsan",
+      "command": "bash <repo_root>/crates/runtime-core/native/build_w6_2_runner.sh --host-asan",
+      "rc": 0
+    },
+    {
+      "id": "tsan",
+      "command": "bash <repo_root>/crates/runtime-core/native/build_w6_2_runner.sh --host-tsan",
+      "rc": 0
+    },
+    {
+      "id": "jniAsan",
+      "command": "bash <repo_root>/crates/runtime-core/native/build_w8_2b_apk.sh --host-asan",
+      "rc": 0
+    },
+    {
+      "id": "jniTsan",
+      "command": "bash <repo_root>/crates/runtime-core/native/build_w8_2b_apk.sh --host-tsan",
+      "rc": 0
+    },
+    {
+      "id": "w82",
+      "command": "bash tests/mre/w8-2c.sh",
+      "rc": 0
+    },
+    {
+      "id": "tso15",
+      "command": "bash tests/mre/tso15-max.sh --host",
+      "rc": 0
+    },
+    {
+      "id": "w9",
+      "command": "bash tests/mre/w9-play.sh",
+      "rc": 0
+    },
+    {
+      "id": "wow",
+      "command": "bash tests/mre/w10-wow64.sh",
+      "rc": 0
+    },
+    {
+      "id": "turboRef",
+      "command": "bash tests/mre/tso16-turbo.sh target/tso16/Lfinal.log",
+      "rc": 0
+    },
+    {
+      "id": "profiles",
+      "command": "bash tests/mre/w13-pro.sh",
+      "rc": 0,
+      "note": "Per EXE profile JVM checks; CPU switch subsequently removed and suite repeated."
+    },
+    {
+      "id": "build2",
+      "command": "bash target/w13pro/buildfinal 2",
+      "rc": 0
+    },
+    {
+      "id": "finalProfiles",
+      "command": "bash tests/mre/w13-pro.sh",
+      "rc": 0
+    },
+    {
+      "id": "finalW9",
+      "command": "bash tests/mre/w9-play.sh",
+      "rc": 0
+    },
+    {
+      "id": "apk2",
+      "command": "bash <repo_root>/crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "rc": 0
+    },
+    {
+      "id": "install2",
+      "command": "bash target/w13pro/install --update-existing",
+      "rc": 0
+    },
+    {
+      "id": "long",
+      "command": "bash target/w13pro/long",
+      "rc": 1,
+      "note": "Measurement harness output and logcat both wrote T60.log. PID metadata unavailable; discarded, TF new run."
+    },
+    {
+      "id": "T60",
+      "command": "bash target/w13pro/full T60 tld 60 32 75",
+      "rc": null,
+      "note": "Aggregator stderr/stdout shared the path with logcat. No valid Wine PID/window, stopped; superseded by TF. Wrapper aborted by set -e without child rc file, parent long rc=1."
+    },
+    {
+      "id": "gates",
+      "command": "bash target/w13pro/gates",
+      "rc": 0
+    },
+    {
+      "id": "G1",
+      "command": "bash scripts/gates/g1_build_lint.sh",
+      "rc": 101,
+      "note": "inspect_matches_workspace_parser: No such file (existing Cargo build); clean target G1fresh passed."
+    },
+    {
+      "id": "G3",
+      "command": "bash scripts/gates/g3_determinism.sh",
+      "rc": 0
+    },
+    {
+      "id": "G4",
+      "command": "bash scripts/gates/g4_safety_tests.sh",
+      "rc": 101,
+      "note": "inspect_matches_workspace_parser: No such file (existing Cargo build); clean target G4fresh passed."
+    },
+    {
+      "id": "G5",
+      "command": "bash scripts/gates/g5_pe_smoke.sh",
+      "rc": 0
+    },
+    {
+      "id": "G6",
+      "command": "bash scripts/gates/g6_oracle_selftest.sh",
+      "rc": 0
+    },
+    {
+      "id": "G8",
+      "command": "bash scripts/gates/g8_budget_baseline.sh",
+      "rc": 0
+    },
+    {
+      "id": "reGates",
+      "command": "bash target/w13pro/regates",
+      "rc": 101,
+      "note": "Inherited G1/4 inspect failure; both passed in isolated Cargo target."
+    },
+    {
+      "id": "G1post5",
+      "command": "bash scripts/gates/g1_build_lint.sh",
+      "rc": 101,
+      "note": "inspect_matches_workspace_parser: No such file (existing Cargo build); clean target G1fresh passed."
+    },
+    {
+      "id": "G4post5",
+      "command": "bash scripts/gates/g4_safety_tests.sh",
+      "rc": 101,
+      "note": "inspect_matches_workspace_parser: No such file (existing Cargo build); clean target G4fresh passed."
+    },
+    {
+      "id": "reFresh",
+      "command": "bash target/w13pro/regatesFresh",
+      "rc": 0
+    },
+    {
+      "id": "G1fresh",
+      "command": "bash scripts/gates/g1_build_lint.sh",
+      "rc": 0,
+      "env": {
+        "CARGO_TARGET_DIR": "target/w13pro/cargo",
+        "CARGO_NET_OFFLINE": "true"
+      }
+    },
+    {
+      "id": "G4fresh",
+      "command": "bash scripts/gates/g4_safety_tests.sh",
+      "rc": 0,
+      "env": {
+        "CARGO_TARGET_DIR": "target/w13pro/cargo",
+        "CARGO_NET_OFFLINE": "true"
+      }
+    },
+    {
+      "id": "measuresAll",
+      "command": "bash target/w13pro/measures",
+      "rc": 0
+    },
+    {
+      "id": "Tgame",
+      "command": "bash target/w13pro/full TF tld 60 32 75",
+      "rc": 0
+    },
+    {
+      "id": "Lgame",
+      "command": "bash target/w13pro/full LF lushfoil 60 75 75",
+      "rc": 0,
+      "note": "Not comparable to menu. See menuL instead."
+    },
+    {
+      "id": "allPost",
+      "command": "bash target/w13pro/post",
+      "rc": 0
+    },
+    {
+      "id": "timeTF",
+      "command": "python target/w13pro/checkwindow.py TF",
+      "rc": 0
+    },
+    {
+      "id": "linkChecks",
+      "command": "python target/w13pro/verifyLinks",
+      "rc": 1,
+      "note": "Link collector initially expected a links key even for HTTP 404. verifyRefs retested all 15 available links."
+    },
+    {
+      "id": "verifyRefs",
+      "command": "python target/w13pro/verifyLinks",
+      "rc": 0
+    },
+    {
+      "id": "turboFinal",
+      "command": "bash tests/mre/tso16-turbo.sh target/w13pro/LF.log",
+      "rc": 0
+    },
+    {
+      "id": "rmseLF",
+      "command": "python target/w13pro/rmse13",
+      "rc": 0
+    },
+    {
+      "id": "finishLM",
+      "command": "bash target/w13pro/menuFinal",
+      "rc": 0
+    },
+    {
+      "id": "checks32",
+      "command": "bash target/w13pro/probes",
+      "rc": 0,
+      "note": "Outer collection rc only. See individual probe logs/exit status."
+    },
+    {
+      "id": "run_hello_x86",
+      "command": "bash target/w11/probe hello_x86 hello_x86",
+      "rc": 0
+    },
+    {
+      "id": "run_seh_x86",
+      "command": "bash target/w11/probe seh_x86 seh_x86",
+      "rc": 0
+    },
+    {
+      "id": "run_compat_probe_x86",
+      "command": "bash target/w11/probe compat_probe_x86 compat_probe_x86",
+      "rc": 0
+    },
+    {
+      "id": "run_compat_probe_x64",
+      "command": "bash target/w11/probe compat_probe_x64 compat_probe_x64",
+      "rc": 0
+    },
+    {
+      "id": "run_mafia",
+      "command": "bash target/w11/probe mafia mafia",
+      "rc": 1,
+      "note": "Control only; rc 1 is the harness when no clean exit. See probes for guest progress/exit."
+    },
+    {
+      "id": "profileDevice",
+      "command": "bash target/w13pro/profileTry",
+      "rc": 0
+    },
+    {
+      "id": "finalStat",
+      "command": "bash target/w13pro/tally",
+      "rc": 0
+    },
+    {
+      "id": "menuL",
+      "command": "bash target/w13pro/menu60 LM lushfoil 60 75 75",
+      "rc": 0
+    },
+    {
+      "id": "reproW11",
+      "command": "bash target/w13pro/repro",
+      "rc": 0,
+      "note": "Outer collection rc only. See individual probe logs/exit status."
+    },
+    {
+      "id": "turboMenu",
+      "command": "bash tests/mre/tso16-turbo.sh target/w13pro/LM.log",
+      "rc": 0
+    },
+    {
+      "id": "timeLM",
+      "command": "python target/w13pro/checkwindow.py LM",
+      "rc": 0
+    },
+    {
+      "id": "rmseLM",
+      "command": "python target/w13pro/rmseMenu",
+      "rc": 0
+    },
+    {
+      "id": "afterMenu",
+      "command": "bash target/w13pro/tally",
+      "rc": 0
+    },
+    {
+      "id": "run_mafiaAgain",
+      "command": "bash target/w11/probe mafia mafiaAgain",
+      "rc": 1,
+      "note": "Control only; rc 1 is the harness when no clean exit. See probes for guest progress/exit."
+    },
+    {
+      "id": "run_mafiaCold",
+      "command": "bash target/w11/probe mafia mafiaCold",
+      "rc": 1,
+      "note": "Control only; rc 1 is the harness when no clean exit. See probes for guest progress/exit."
+    },
+    {
+      "id": "statAfterProbes",
+      "command": "bash target/w13pro/tally",
+      "rc": 0
+    },
+    {
+      "id": "collectFinal",
+      "command": "python target/w13pro/metrics13.py LM mafiaAgain mafiaCold",
+      "rc": 0
+    },
+    {
+      "id": "buildPair",
+      "command": "bash target/w13pro/apkPair",
+      "rc": 0,
+      "note": "Control measurements collected. See inner rc. Returned to exact W13-PRO.apk; no uninstall."
+    },
+    {
+      "id": "updatepre",
+      "command": "adb install --no-incremental -r target/w13pro/pre.apk",
+      "rc": 0
+    },
+    {
+      "id": "run_mafiaPre",
+      "command": "bash target/w11/probe mafia mafiaPre",
+      "rc": 124,
+      "note": "Control on saved pre-W13 APK, timeout 18s, no clean exit. Second run reproduced ec=5."
+    },
+    {
+      "id": "run_mafiaPre2",
+      "command": "bash target/w11/probe mafia mafiaPre2",
+      "rc": 1,
+      "note": "Control on saved pre-W13 APK, ec=5, same read address and IP as W13."
+    },
+    {
+      "id": "updateW13-PRO",
+      "command": "adb install --no-incremental -r target/w13pro/W13-PRO.apk",
+      "rc": 0
+    },
+    {
+      "id": "statFinal",
+      "command": "bash target/w13pro/tally",
+      "rc": 0
+    },
+    {
+      "id": "statAfter",
+      "command": "bash target/w13pro/statGames after",
+      "rc": 0
+    },
+    {
+      "id": "statDiff",
+      "command": "cmp target/w13pro/before.stat target/w13pro/after.stat",
+      "rc": 0
+    },
+    {
+      "id": "collectPre",
+      "command": "python target/w13pro/metrics13.py mafiaPre mafiaPre2",
+      "rc": 0
+    }
+  ],
+  "files": {
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/CompatRadar.java": "472648e2cb893c3980a139f391fe28ea9e9c6a0235035b5fd5b0023c9597a499",
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/GameSurfaceActivity.java": "1461fbc81fb0d42c3664ad6b2436cc8fb8c97efa1f9eec0b07a6c1d9654a457b",
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java": "8d4d13b0e5e205f975767b48307fe62c30bd9759ab797e94d234f78409e2aa8e",
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/PeIconExtractor.java": "5712271aba4d29136079901dca3476a0b42a01ce40bf39558e8cafa6835a1687",
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/PlaySettings.java": "dc73461a28a77f15bf43bc2f3c2de6e5ba6c39b1bdbb4f76baf3a5fd65ea8ae2",
+    "android/w7_2a_launcher/test/W72cJvmTest.java": "1baa1878c81d525e5428b9af083a3864da689d4d2f40fbd3b2c5fe03718fa856",
+    "android/w7_2a_launcher/test/W9JvmTest.java": "578b2f8734bc4ac61cb170150d8386338b230605cd0a3b3ea1f4605dfb2cf5bd",
+    "crates/runtime-core/native/w7_2a_launcher_jni.c": "bfae607efd630c41854e0a63fc96279aa6c7d8b7f14750157c52303003188d56",
+    "crates/runtime-core/native/w7_2c_host_test.c": "b75675553e513cc21b88d9a486acbe76053a440aa959767553ad5eae63f8c667",
+    "tests/mre/w13-pro.sh": "b5b5e90b772db50be0b80501f1c0beba139b31f2b90fcc1261308ae2e0e2ae68"
+  },
+  "report": "tasks/reports/W13-PRO.result.json",
+  "artifacts": "target/w13pro",
+  "apk": {
+    "file": "target/w13pro/W13-PRO.apk",
+    "sha256": "3916877b4a34e5291ba13ddb5e98e18f525e207f8b29b173d79a66865c99bbc5",
+    "installed_byte_equal": true,
+    "install": "adb install --no-incremental -r (update existing)",
+    "verification": [
+      "zipalign -c -P 16 4",
+      "apksigner verify --verbose: v3 true",
+      "python target/w9/w103/package.py W13-PRO"
+    ],
+    "ELF_count": 41,
+    "LOAD_0x4000": 159,
+    "emutls_refs": 0,
+    "own_modules_checked": [
+      "libaotx_launcher_jni.so",
+      "libaotx_surface_bridge.so",
+      "libaotx_hodll64.so",
+      "libaotx64ec.so",
+      "aotx64ec.so",
+      "libwine_unix_winepulse.so",
+      "libwine_unix_xinput1_3.so",
+      "libwine_unix_xinput1_4.so",
+      "libwine_unix_xinput9_1_0.so",
+      "aotx_wow64cpu.dll",
+      "aotx64ec.dll",
+      "winepulse.drv",
+      "xinput1_3.dll",
+      "xinput1_4.dll",
+      "xinput9_1_0.dll"
+    ],
+    "own_x18_w18": 0
+  },
+  "measurements": {
+    "A": {
+      "start": "2027-01-01T20:26:17.410001",
+      "duration": 16,
+      "sf": {
+        "t": [
+          137.31336426734924,
+          153.26683568954468
+        ],
+        "n": 283,
+        "fps": 17.676403620071337,
+        "p50": 50.021,
+        "p99": 66.705,
+        "max": 83.36901664733887
+      },
+      "avg": 56.57259369572849,
+      "gpu_ms": 38.35618374558304,
+      "adreno": 67.842,
+      "a720": 43.68,
+      "a520": 75.7925,
+      "policy7_khz": 633600,
+      "s1": 728.79,
+      "jit_s": 100843647.73281334,
+      "blocks": 5705664.04,
+      "entry": 15025.33,
+      "entry_parts": {
+        "special": 2225.71,
+        "budget": 1881.52,
+        "ret_c": 232.67,
+        "ind_c": 6902.29,
+        "direct_c": 2596.95,
+        "rmw": 2203.71,
+        "bus": 22.01,
+        "ec": 1890.1,
+        "slots": 0.0
+      },
+      "ras": 97.19167745026827,
+      "ic": 48892.1,
+      "leaf": 15567.796551724137,
+      "leaf_parts": {
+        "tls": 14120.137931034482,
+        "finite": 0.0,
+        "copy": 0.0,
+        "move": 0.0,
+        "set": 0.0,
+        "cmp": 0.0,
+        "acq": 174.08275862068965,
+        "rel": 174.08620689655172,
+        "sin": 0.0,
+        "cos": 0.0,
+        "acos": 0.0,
+        "sqrt": 0.0,
+        "isnan": 0.0,
+        "tid": 1099.489655172414,
+        "addref": 0.0,
+        "release": 0.0
+      },
+      "main_ms": 37.25871020800678,
+      "WX": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": 0
+      },
+      "pass_p50": 0.97,
+      "audio": [
+        "STARTED state=4 rate=48000 buffer=768 burst=192 low=1 frames_written=5293056 pcm=5293056 rms=0.0207445 peak=0.224830 xruns=0 underruns=0 volume=80"
+      ],
+      "ahb": [
+        10,
+        10
+      ],
+      "errors": [],
+      "modes": [
+        [
+          "960x540",
+          "submit=0"
+        ]
+      ],
+      "features": 1,
+      "residual": 1186.19,
+      "input": {
+        "xinput_connected_mask": [
+          1,
+          1
+        ],
+        "win32_input_failed": [
+          0,
+          0
+        ],
+        "input_dropped": [
+          0,
+          0
+        ],
+        "adpf_reports_sent": [
+          5672,
+          6240
+        ]
+      },
+      "slot_beg_end": [
+        0,
+        0
+      ],
+      "audio_xruns_max": 0,
+      "audio_underruns_max": 0,
+      "audio_rms_range": [
+        0.0175031,
+        0.0207445
+      ],
+      "cooling": "Пт 01 янв 2027 20:23:59 MSK\n  temperature: 331\nПт 01 янв 2027 20:23:59 MSK\n  temperature: 331",
+      "thermal": [
+        "Thermal Status: 0",
+        "Thermal Status: 0"
+      ]
+    },
+    "B2": {
+      "start": "2027-01-01T20:44:24.698112",
+      "duration": 16,
+      "sf": {
+        "t": [
+          130.91979336738586,
+          146.80828404426575
+        ],
+        "n": 299,
+        "fps": 18.755714816488787,
+        "p50": 50.019,
+        "p99": 83.342,
+        "max": 83.35590362548828
+      },
+      "avg": 53.31708280832176,
+      "gpu_ms": 35.45418060200669,
+      "adreno": 66.255,
+      "a720": 40.13,
+      "a520": 73.96,
+      "policy7_khz": 1248000,
+      "s1": 675.86,
+      "jit_s": 99688536.65224543,
+      "blocks": 5311651.22,
+      "entry": 14588.23,
+      "entry_parts": {
+        "special": 1917.75,
+        "budget": 1724.73,
+        "ret_c": 234.74,
+        "ind_c": 7106.42,
+        "direct_c": 2434.46,
+        "rmw": 1896.3,
+        "bus": 21.45,
+        "ec": 1781.03,
+        "slots": 0.0
+      },
+      "ras": 97.03956141263804,
+      "ic": 43654.62,
+      "leaf": 14668.72077922078,
+      "leaf_parts": {
+        "tls": 13278.058441558442,
+        "finite": 0.0,
+        "copy": 0.0,
+        "move": 0.0,
+        "set": 0.0,
+        "cmp": 0.0,
+        "acq": 168.17857142857142,
+        "rel": 168.19155844155844,
+        "sin": 0.0,
+        "cos": 0.0,
+        "acos": 0.0,
+        "sqrt": 0.0,
+        "isnan": 0.0,
+        "tid": 1054.2922077922078,
+        "addref": 0.0,
+        "release": 0.0
+      },
+      "main_ms": 35.15728440380737,
+      "WX": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": 0
+      },
+      "pass_p50": 1.9115,
+      "audio": [
+        "STARTED state=4 rate=48000 buffer=768 burst=192 low=1 frames_written=5447616 pcm=5447616 rms=0.0205550 peak=0.236153 xruns=0 underruns=0 volume=80"
+      ],
+      "ahb": [
+        10,
+        10
+      ],
+      "errors": [],
+      "modes": [
+        [
+          "960x540",
+          "submit=0"
+        ]
+      ],
+      "features": 1,
+      "residual": 1170.13,
+      "input": {
+        "xinput_connected_mask": [
+          1,
+          1
+        ],
+        "win32_input_failed": [
+          0,
+          0
+        ],
+        "input_dropped": [
+          0,
+          0
+        ],
+        "adpf_reports_sent": [
+          5991,
+          6666
+        ]
+      },
+      "slot_beg_end": [
+        0,
+        0
+      ],
+      "audio_xruns_max": 0,
+      "audio_underruns_max": 0,
+      "audio_rms_range": [
+        0.0171869,
+        0.020555
+      ],
+      "cooling": "Пт 01 янв 2027 20:42:12 MSK\n  temperature: 314\nПт 01 янв 2027 20:42:12 MSK\n  temperature: 314",
+      "thermal": [
+        "Thermal Status: 0",
+        "Thermal Status: 0"
+      ]
+    },
+    "TF": {
+      "start": "2027-01-01T20:54:41.659126",
+      "duration": 60,
+      "sf": {
+        "t": [
+          137.70469164848328,
+          197.6900599002838
+        ],
+        "n": 1088,
+        "fps": 18.121085719389118,
+        "p50": 50.036,
+        "p99": 66.736,
+        "max": 83.38427543640137
+      },
+      "avg": 55.18433141839975,
+      "gpu_ms": 37.89908088235295,
+      "adreno": 68.724,
+      "a720": 42.8,
+      "a520": 73.1,
+      "policy7_khz": 680533,
+      "s1": 710.37,
+      "jit_s": 98601090.38655463,
+      "blocks": 5442267.98,
+      "entry": 14451.03,
+      "entry_parts": {
+        "special": 2097.11,
+        "budget": 1788.03,
+        "ret_c": 226.08,
+        "ind_c": 6698.37,
+        "direct_c": 2488.05,
+        "rmw": 2075.67,
+        "bus": 21.44,
+        "ec": 1798.96,
+        "slots": 0.0
+      },
+      "ras": 97.19273856523067,
+      "ic": 47684.58,
+      "leaf": 15054.405380333952,
+      "leaf_parts": {
+        "tls": 13646.639146567719,
+        "finite": 0.0,
+        "copy": 0.0,
+        "move": 0.0,
+        "set": 0.0,
+        "cmp": 0.0,
+        "acq": 169.6113172541744,
+        "rel": 169.61595547309832,
+        "sin": 0.0,
+        "cos": 0.0,
+        "acos": 0.0,
+        "sqrt": 0.0,
+        "isnan": 0.0,
+        "tid": 1068.5389610389611,
+        "addref": 0.0,
+        "release": 0.0
+      },
+      "main_ms": 36.94039145147679,
+      "WX": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": 0
+      },
+      "pass_p50": 0.958,
+      "audio": [
+        "STARTED state=4 rate=48000 buffer=768 burst=192 low=1 frames_written=7919040 pcm=7919040 rms=0.0327078 peak=0.255930 xruns=0 underruns=0 volume=80"
+      ],
+      "ahb": [
+        36,
+        36
+      ],
+      "errors": [],
+      "modes": [
+        [
+          "960x540",
+          "submit=0"
+        ]
+      ],
+      "features": 1,
+      "residual": 1153.39,
+      "input": {
+        "xinput_connected_mask": [
+          1,
+          1
+        ],
+        "win32_input_failed": [
+          0,
+          0
+        ],
+        "input_dropped": [
+          0,
+          0
+        ],
+        "adpf_reports_sent": [
+          5982,
+          8667
+        ]
+      },
+      "slot_beg_end": [
+        0,
+        0
+      ],
+      "audio_xruns_max": 0,
+      "audio_underruns_max": 0,
+      "audio_rms_range": [
+        0.0191599,
+        0.0327078
+      ],
+      "cooling": "Пт 01 янв 2027 20:51:08 MSK\n  temperature: 321\nПт 01 янв 2027 20:52:23 MSK\n  temperature: 323",
+      "thermal": [
+        "Thermal Status: 0",
+        "Thermal Status: 0"
+      ],
+      "warm_log": null,
+      "independent": {
+        "cool": [
+          "Пт 01 янв 2027 20:51:08 MSK"
+        ],
+        "thermal": [
+          0,
+          0
+        ],
+        "fl11_1": 1,
+        "hz_actual": [
+          60.0
+        ],
+        "cache_entries": [
+          455
+        ],
+        "slots": [
+          0
+        ],
+        "sf_check_fps": 18.121085764944716,
+        "sf_N": 1087,
+        "bins_vsync": {
+          "2": 9,
+          "3": 736,
+          "4": 339,
+          "5": 3
+        },
+        "sf_66pct": 31.186752529898804,
+        "sf_50pct": 67.70929162833487,
+        "policy7_min_max_mhz": [
+          633.6,
+          1900.8
+        ],
+        "jit_profile_seconds": 59.5,
+        "jit_frames": 1078,
+        "s1_map": {
+          "top": 710.37,
+          "miss": 689.03,
+          "deopt": 21.44,
+          "cold": 0.0,
+          "warm": 0.0,
+          "coll": 0.0,
+          "decode": 556.41,
+          "rej66": 0.0,
+          "rejF2": 98.85,
+          "rejF3": 33.77,
+          "budget": 0.0,
+          "flipMB": 0.0,
+          "slots": 0.0,
+          "probe": 0.0,
+          "repeat": 0.0,
+          "inv": 0.01,
+          "AC": 0.0,
+          "D2": 345.39,
+          "0F3A_63": 0.0,
+          "REP_AB": 33.77,
+          "F7/3": 211.02,
+          "F2_0F_E6": 98.85,
+          "AD": 0.0,
+          "AB": 0.0,
+          "66_0F_A3": 0.0,
+          "F2_0F_10": 8.96,
+          "89": 3.51,
+          "F3_0F_B8": 0.0,
+          "83": 6.97,
+          "8B": 0.01,
+          "F2_0F_11": 2.0,
+          "F7/2": 0.0,
+          "C7": 0.01,
+          "55": 0.0,
+          "5D": 0.0,
+          "E9": 0.0
+        },
+        "wine_aot_map": [
+          "pe_sha256 mismatch"
+        ],
+        "wine_aot_hits": 0,
+        "gpu_seconds": 41.2342,
+        "screen": {
+          "TF-loaded.png": "979a1a8263204a5ee9f53a9c2dbe1c18644868dc7c38ada94174e44dfc4e1612",
+          "TF-start.png": "61e32c5893a60cc05f63cdf5543c5d997fbaab719af669f3088097f60f05c51e",
+          "TF-end.png": "d5c47031853c622ad69e324263373d203f555a0b4a77bac7eea92c5f136ea22f"
+        }
+      },
+      "fps_delta_percent_vs_TSO16": -9.67
+    },
+    "LF": {
+      "start": "2027-01-01T21:01:39.485831",
+      "duration": 60,
+      "sf": {
+        "t": [
+          196.4065763950348,
+          256.34482169151306
+        ],
+        "n": 1061,
+        "fps": 17.68486873042113,
+        "p50": 50.029,
+        "p99": 83.386,
+        "max": 116.67919158935547
+      },
+      "avg": 56.545514430639884,
+      "gpu_ms": 35.878793590951936,
+      "adreno": 63.446,
+      "a720": 95.7,
+      "a520": 84.8725,
+      "policy7_khz": 1776356,
+      "s1": 299.56,
+      "jit_s": 134024055.78065911,
+      "blocks": 7582151.74,
+      "entry": 24844.46,
+      "entry_parts": {
+        "special": 1247.34,
+        "budget": 2867.61,
+        "ret_c": 298.74,
+        "ind_c": 11477.01,
+        "direct_c": 8302.91,
+        "rmw": 1175.81,
+        "bus": 71.54,
+        "ec": 8075.77,
+        "slots": 0.0
+      },
+      "ras": 96.77648193325123,
+      "ic": 80303.87,
+      "leaf": 41865.625596943646,
+      "leaf_parts": {
+        "tls": 8775.765042979943,
+        "finite": 1716.6074498567336,
+        "copy": 11682.722063037249,
+        "move": 801.8175740210124,
+        "set": 2196.080229226361,
+        "cmp": 6.017191977077364,
+        "acq": 2018.582617000955,
+        "rel": 2019.0248328557784,
+        "sin": 2176.916905444126,
+        "cos": 0.0,
+        "acos": 1787.8777459407831,
+        "sqrt": 0.0,
+        "isnan": 710.4202483285578,
+        "tid": 749.1747851002865,
+        "addref": 3607.4460362941736,
+        "release": 3617.1728748806113
+      },
+      "main_ms": 26.304973313133676,
+      "WX": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": 0
+      },
+      "pass_p50": 0.8185,
+      "audio": [
+        "STARTED state=4 rate=48000 buffer=768 burst=192 low=1 frames_written=8626560 pcm=8626560 rms=0.0370274 peak=0.799999 xruns=0 underruns=0 volume=80"
+      ],
+      "ahb": [
+        36,
+        36
+      ],
+      "errors": [],
+      "modes": [
+        [
+          "960x540",
+          "submit=0"
+        ]
+      ],
+      "features": 2,
+      "residual": 650.85,
+      "input": {
+        "xinput_connected_mask": [
+          1,
+          1
+        ],
+        "win32_input_failed": [
+          0,
+          0
+        ],
+        "input_dropped": [
+          0,
+          0
+        ],
+        "adpf_reports_sent": [
+          7769,
+          10478
+        ]
+      },
+      "slot_beg_end": [
+        0,
+        0
+      ],
+      "audio_xruns_max": 0,
+      "audio_underruns_max": 0,
+      "audio_rms_range": [
+        0.0370274,
+        0.0436733
+      ],
+      "cooling": "Пт 01 янв 2027 20:57:07 MSK\n  temperature: 327\nПт 01 янв 2027 20:58:22 MSK\n  temperature: 330",
+      "thermal": [
+        "Thermal Status: 0",
+        "Thermal Status: 0"
+      ]
+    },
+    "LM": {
+      "start": "2027-01-01T21:10:20.787116",
+      "duration": 60,
+      "sf": {
+        "t": [
+          232.28759622573853,
+          292.19655752182007
+        ],
+        "n": 899,
+        "fps": 14.989410274731894,
+        "p50": 66.711,
+        "p99": 100.119,
+        "max": 150.07781982421875
+      },
+      "avg": 66.71376536311976,
+      "gpu_ms": 38.74204671857619,
+      "adreno": 58.048,
+      "a720": 91.6,
+      "a520": 82.425,
+      "policy7_khz": 1802667,
+      "s1": 304.27,
+      "jit_s": 143026275.3642741,
+      "blocks": 9550547.32,
+      "entry": 26873.58,
+      "entry_parts": {
+        "special": 1338.12,
+        "budget": 3263.65,
+        "ret_c": 365.76,
+        "ind_c": 11314.27,
+        "direct_c": 9798.71,
+        "rmw": 1269.18,
+        "bus": 68.94,
+        "ec": 9564.46,
+        "slots": 0.0
+      },
+      "ras": 96.50141101466923,
+      "ic": 89497.37,
+      "leaf": 71324.2072072072,
+      "leaf_parts": {
+        "tls": 13455.287162162162,
+        "finite": 1795.8862612612613,
+        "copy": 16654.683558558558,
+        "move": 1335.018018018018,
+        "set": 2364.221846846847,
+        "cmp": 15971.68581081081,
+        "acq": 3078.310810810811,
+        "rel": 3080.7567567567567,
+        "sin": 2566.054054054054,
+        "cos": 0.0,
+        "acos": 2106.738738738739,
+        "sqrt": 0.0,
+        "isnan": 809.5247747747748,
+        "tid": 890.7094594594595,
+        "addref": 3602.7072072072074,
+        "release": 3612.622747747748
+      },
+      "main_ms": 42.28985586368161,
+      "WX": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": 0
+      },
+      "pass_p50": 0.82,
+      "audio": [
+        "STARTED state=4 rate=48000 buffer=768 burst=192 low=1 frames_written=10685376 pcm=10685376 rms=0.0344028 peak=0.799999 xruns=0 underruns=0 volume=80"
+      ],
+      "ahb": [
+        30,
+        30
+      ],
+      "errors": [],
+      "modes": [
+        [
+          "960x540",
+          "submit=0"
+        ]
+      ],
+      "features": 2,
+      "residual": 793.07,
+      "input": {
+        "xinput_connected_mask": [
+          1,
+          1
+        ],
+        "win32_input_failed": [
+          0,
+          0
+        ],
+        "input_dropped": [
+          0,
+          0
+        ],
+        "adpf_reports_sent": [
+          9589,
+          12109
+        ]
+      },
+      "slot_beg_end": [
+        0,
+        0
+      ],
+      "audio_xruns_max": 0,
+      "audio_underruns_max": 0,
+      "audio_rms_range": [
+        0.0344028,
+        0.039141
+      ],
+      "cooling": "Пт 01 янв 2027 21:05:12 MSK\n  temperature: 334\nПт 01 янв 2027 21:06:27 MSK\n  temperature: 335",
+      "thermal": [
+        "Thermal Status: 0",
+        "Thermal Status: 0"
+      ],
+      "warm_log": "21:09:01\n21:10:16",
+      "independent": {
+        "cool": [
+          "Пт 01 янв 2027 21:05:12 MSK"
+        ],
+        "thermal": [
+          0,
+          0
+        ],
+        "fl11_1": 2,
+        "hz_actual": [
+          60.0
+        ],
+        "cache_entries": [
+          263
+        ],
+        "slots": [
+          0
+        ],
+        "sf_check_fps": 14.989410252984623,
+        "sf_N": 898,
+        "bins_vsync": {
+          "1": 1,
+          "2": 15,
+          "3": 253,
+          "4": 404,
+          "5": 174,
+          "6": 43,
+          "7": 7,
+          "9": 1
+        },
+        "sf_66pct": 44.98886414253897,
+        "sf_50pct": 28.173719376391983,
+        "policy7_min_max_mhz": [
+          1209.6,
+          1900.8
+        ],
+        "jit_profile_seconds": 59.29600000000002,
+        "jit_frames": 888,
+        "s1_map": {
+          "top": 304.27,
+          "miss": 235.29,
+          "deopt": 68.94,
+          "cold": 0.01,
+          "warm": 0.0,
+          "coll": 0.0,
+          "decode": 106.72,
+          "rej66": 18.59,
+          "rejF2": 0.0,
+          "rejF3": 109.94,
+          "dfe": 0.0,
+          "budget": 0.04,
+          "flipMB": 0.0,
+          "slots": 0.0,
+          "probe": 0.0,
+          "repeat": 0.0,
+          "inv": 0.01,
+          "REP_AB": 100.18,
+          "D0": 73.0,
+          "D2": 33.72,
+          "0F_B7": 32.91,
+          "8B": 16.19,
+          "89": 11.01,
+          "0F3A_17": 15.63,
+          "C7": 6.85,
+          "F3_0F_BC": 6.26,
+          "F3_0F_C2": 3.51,
+          "0F38_1E": 2.97,
+          "F2_0F_10": 2.0,
+          "F2_0F_11": 0.0,
+          "0F38_28": 0.0,
+          "0F_28": 0.0,
+          "55": 0.0,
+          "5D": 0.0,
+          "E9": 0.0,
+          "F6/4": 0.0,
+          "F3_0F_59": 0.0
+        },
+        "wine_aot_map": [
+          "pe_sha256 mismatch"
+        ],
+        "wine_aot_hits": 0,
+        "gpu_seconds": 34.8291,
+        "screen": {
+          "LM-menu.png": "d02405a78d9ed2a8909ac8c645ee48c29c60c3f5aa2ff57a6bdb70a16b4276c9",
+          "LM-start.png": "43d8370d5ebfc7b8aa33a3bfb2e7e51addcbb4652f1fa64dd345e71727668a26",
+          "LM-end.png": "68f34351dbbad49798aba0d2f500014f55c03b98e6b9c14da574973e681e5742"
+        }
+      },
+      "fps_delta_percent_vs_TSO16": -0.6
+    }
+  },
+  "va_trace": {
+    "strict": {
+      "traced": 396,
+      "below4GiB": 0,
+      "va_min": "0x6f39910000",
+      "by_tag": {
+        "jit.rw": 36,
+        "jit.rx": 36,
+        "jit.slots": 36,
+        "jit.page_heads": 36,
+        "jit.occupied": 36,
+        "aot.rw": 50,
+        "aot.rx": 50,
+        "test.ec": 1,
+        "pgo.image": 6,
+        "pgo.rows": 109
+      },
+      "slot_flips_max": 0,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": null
+      },
+      "map_samples": [
+        1,
+        0
+      ],
+      "cache": [],
+      "FL11_1": 0,
+      "zero_copy": [
+        0,
+        0
+      ],
+      "session": {}
+    },
+    "fast": {
+      "traced": 387,
+      "below4GiB": 0,
+      "va_min": "0x78b7000000",
+      "by_tag": {
+        "jit.rw": 36,
+        "jit.rx": 36,
+        "jit.slots": 36,
+        "jit.page_heads": 36,
+        "jit.occupied": 36,
+        "aot.rw": 50,
+        "aot.rx": 50,
+        "test.ec": 1,
+        "pgo.image": 6,
+        "pgo.rows": 100
+      },
+      "slot_flips_max": 0,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": null
+      },
+      "map_samples": [
+        1,
+        0
+      ],
+      "cache": [],
+      "FL11_1": 0,
+      "zero_copy": [
+        0,
+        0
+      ],
+      "session": {}
+    },
+    "wowLive": {
+      "traced": 33,
+      "below4GiB": 0,
+      "va_min": "0x7723670000",
+      "by_tag": {
+        "jit.rw": 2,
+        "jit.rx": 2,
+        "jit.slots": 2,
+        "jit.page_heads": 2,
+        "jit.occupied": 2,
+        "wow64.thread": 21,
+        "surface.launcher": 1,
+        "surface.wine": 1
+      },
+      "slot_flips_max": null,
+      "wx_max": {
+        "aotx_wx_count": null,
+        "total_wx_count": null,
+        "wine_total_wx_count": null
+      },
+      "map_samples": [
+        0,
+        0
+      ],
+      "cache": [],
+      "FL11_1": 0,
+      "zero_copy": [
+        0,
+        0
+      ],
+      "session": {}
+    },
+    "A": {
+      "traced": 22,
+      "below4GiB": 0,
+      "va_min": "0x70cebe0000",
+      "by_tag": {
+        "surface.launcher": 1,
+        "jit.rw": 4,
+        "jit.rx": 4,
+        "jit.slots": 4,
+        "jit.page_heads": 4,
+        "jit.occupied": 4,
+        "surface.wine": 1
+      },
+      "slot_flips_max": 0,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": 0
+      },
+      "map_samples": [
+        78,
+        74
+      ],
+      "cache": [
+        "452",
+        "452"
+      ],
+      "FL11_1": 1,
+      "zero_copy": [
+        101,
+        101
+      ],
+      "session": {
+        "event": "start_session",
+        "launch_mode": 0,
+        "exe": "/storage/emulated/0/games/TheLongDark/tld.exe",
+        "aot": "",
+        "pgo": false,
+        "tso": 1,
+        "fast_fp": true,
+        "pdata_opt": true,
+        "pin_topology": true,
+        "adpf": true,
+        "req_w": 960,
+        "req_h": 540,
+        "aspect": 0,
+        "fps_limit": 0
+      }
+    },
+    "B2": {
+      "traced": 22,
+      "below4GiB": 0,
+      "va_min": "0x6f83820000",
+      "by_tag": {
+        "surface.launcher": 1,
+        "jit.rw": 4,
+        "jit.rx": 4,
+        "jit.slots": 4,
+        "jit.page_heads": 4,
+        "jit.occupied": 4,
+        "surface.wine": 1
+      },
+      "slot_flips_max": 0,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": 0
+      },
+      "map_samples": [
+        75,
+        75
+      ],
+      "cache": [
+        "452",
+        "452"
+      ],
+      "FL11_1": 1,
+      "zero_copy": [
+        114,
+        114
+      ],
+      "session": {
+        "event": "start_session",
+        "launch_mode": 0,
+        "exe": "/storage/emulated/0/games/TheLongDark/tld.exe",
+        "aot": "",
+        "pgo": false,
+        "tso": 1,
+        "fast_fp": true,
+        "pdata_opt": true,
+        "pin_topology": false,
+        "adpf": true,
+        "req_w": 960,
+        "req_h": 540,
+        "aspect": 0,
+        "fps_limit": 0
+      }
+    },
+    "TF": {
+      "traced": 22,
+      "below4GiB": 0,
+      "va_min": "0x70d57e0000",
+      "by_tag": {
+        "surface.launcher": 1,
+        "jit.rw": 4,
+        "jit.rx": 4,
+        "jit.slots": 4,
+        "jit.page_heads": 4,
+        "jit.occupied": 4,
+        "surface.wine": 1
+      },
+      "slot_flips_max": 0,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": 0
+      },
+      "map_samples": [
+        137,
+        137
+      ],
+      "cache": [
+        "455",
+        "455"
+      ],
+      "FL11_1": 1,
+      "zero_copy": [
+        178,
+        178
+      ],
+      "session": {
+        "event": "start_session",
+        "launch_mode": 0,
+        "exe": "/storage/emulated/0/games/TheLongDark/tld.exe",
+        "aot": "",
+        "pgo": false,
+        "tso": 1,
+        "fast_fp": true,
+        "pdata_opt": true,
+        "pin_topology": true,
+        "adpf": true,
+        "req_w": 960,
+        "req_h": 540,
+        "aspect": 0,
+        "fps_limit": 0
+      }
+    },
+    "LF": {
+      "traced": 12,
+      "below4GiB": 0,
+      "va_min": "0x70d06d0000",
+      "by_tag": {
+        "surface.launcher": 1,
+        "jit.rw": 2,
+        "jit.rx": 2,
+        "jit.slots": 2,
+        "jit.page_heads": 2,
+        "jit.occupied": 2,
+        "surface.wine": 1
+      },
+      "slot_flips_max": 0,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": 0
+      },
+      "map_samples": [
+        130,
+        126
+      ],
+      "cache": [
+        "263",
+        "263"
+      ],
+      "FL11_1": 2,
+      "zero_copy": [
+        150,
+        150
+      ],
+      "session": {
+        "event": "start_session",
+        "launch_mode": 0,
+        "exe": "/storage/emulated/0/games/Lushfoil Photography Sim/LushfoilSim/Binaries/Win64/LushfoilSim-Win64-Shipping.exe",
+        "aot": "",
+        "pgo": false,
+        "tso": 1,
+        "fast_fp": true,
+        "pdata_opt": true,
+        "pin_topology": true,
+        "adpf": true,
+        "req_w": 960,
+        "req_h": 540,
+        "aspect": 0,
+        "fps_limit": 0
+      }
+    },
+    "hello_x86": {
+      "traced": 23,
+      "below4GiB": 0,
+      "va_min": "0x70cc7c0000",
+      "by_tag": {
+        "surface.launcher": 1,
+        "jit.rw": 4,
+        "jit.rx": 4,
+        "jit.slots": 4,
+        "jit.page_heads": 4,
+        "jit.occupied": 4,
+        "wow64.thread": 2
+      },
+      "slot_flips_max": null,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": null
+      },
+      "map_samples": [
+        10,
+        0
+      ],
+      "cache": [],
+      "FL11_1": 0,
+      "zero_copy": [
+        0,
+        0
+      ],
+      "session": {
+        "event": "start_session",
+        "launch_mode": 0,
+        "exe": "/data/data/dev.aotx64.launcher/files/preset/hello_x86.exe",
+        "aot": "",
+        "pgo": true,
+        "tso": 0,
+        "fast_fp": false,
+        "pdata_opt": true,
+        "pin_topology": true,
+        "adpf": true,
+        "req_w": 0,
+        "req_h": 0,
+        "aspect": 0,
+        "fps_limit": 0
+      }
+    },
+    "seh_x86": {
+      "traced": 12,
+      "below4GiB": 0,
+      "va_min": "0x70ceef0000",
+      "by_tag": {
+        "surface.launcher": 1,
+        "jit.rw": 2,
+        "jit.rx": 2,
+        "jit.slots": 2,
+        "jit.page_heads": 2,
+        "jit.occupied": 2,
+        "wow64.thread": 1
+      },
+      "slot_flips_max": null,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": null
+      },
+      "map_samples": [
+        3,
+        0
+      ],
+      "cache": [],
+      "FL11_1": 0,
+      "zero_copy": [
+        0,
+        0
+      ],
+      "session": {
+        "event": "start_session",
+        "launch_mode": 0,
+        "exe": "/data/data/dev.aotx64.launcher/files/preset/seh_x86.exe",
+        "aot": "",
+        "pgo": true,
+        "tso": 0,
+        "fast_fp": false,
+        "pdata_opt": true,
+        "pin_topology": true,
+        "adpf": true,
+        "req_w": 0,
+        "req_h": 0,
+        "aspect": 0,
+        "fps_limit": 0
+      }
+    },
+    "compat_probe_x86": {
+      "traced": 17,
+      "below4GiB": 0,
+      "va_min": "0x70d07c0000",
+      "by_tag": {
+        "surface.launcher": 1,
+        "jit.rw": 2,
+        "jit.rx": 2,
+        "jit.slots": 2,
+        "jit.page_heads": 2,
+        "jit.occupied": 2,
+        "wow64.thread": 5,
+        "surface.wine": 1
+      },
+      "slot_flips_max": null,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": null
+      },
+      "map_samples": [
+        4,
+        0
+      ],
+      "cache": [],
+      "FL11_1": 0,
+      "zero_copy": [
+        0,
+        0
+      ],
+      "session": {
+        "event": "start_session",
+        "launch_mode": 0,
+        "exe": "/data/data/dev.aotx64.launcher/files/preset/compat_probe_x86.exe",
+        "aot": "",
+        "pgo": true,
+        "tso": 0,
+        "fast_fp": false,
+        "pdata_opt": true,
+        "pin_topology": true,
+        "adpf": true,
+        "req_w": 0,
+        "req_h": 0,
+        "aspect": 0,
+        "fps_limit": 0
+      }
+    },
+    "compat_probe_x64": {
+      "traced": 11,
+      "below4GiB": 0,
+      "va_min": "0x70d0fc0000",
+      "by_tag": {
+        "surface.launcher": 1,
+        "jit.rw": 2,
+        "jit.rx": 2,
+        "jit.slots": 2,
+        "jit.page_heads": 2,
+        "jit.occupied": 2
+      },
+      "slot_flips_max": 0,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": 0
+      },
+      "map_samples": [
+        8,
+        4
+      ],
+      "cache": [],
+      "FL11_1": 0,
+      "zero_copy": [
+        0,
+        0
+      ],
+      "session": {
+        "event": "start_session",
+        "launch_mode": 0,
+        "exe": "/data/data/dev.aotx64.launcher/files/preset/compat_probe_x64.exe",
+        "aot": "",
+        "pgo": true,
+        "tso": 0,
+        "fast_fp": false,
+        "pdata_opt": true,
+        "pin_topology": true,
+        "adpf": true,
+        "req_w": 0,
+        "req_h": 0,
+        "aspect": 0,
+        "fps_limit": 0
+      }
+    },
+    "mafia": {
+      "traced": 18,
+      "below4GiB": 0,
+      "va_min": "0x70cdfe0000",
+      "by_tag": {
+        "surface.launcher": 1,
+        "jit.rw": 2,
+        "jit.rx": 2,
+        "jit.slots": 2,
+        "jit.page_heads": 2,
+        "jit.occupied": 2,
+        "wow64.thread": 7
+      },
+      "slot_flips_max": null,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": null
+      },
+      "map_samples": [
+        6,
+        0
+      ],
+      "cache": [],
+      "FL11_1": 0,
+      "zero_copy": [
+        0,
+        0
+      ],
+      "session": {
+        "event": "start_session",
+        "launch_mode": 0,
+        "exe": "/storage/emulated/0/games/Mafia II Classic/pc/mafia2.exe",
+        "aot": "",
+        "pgo": true,
+        "tso": 1,
+        "fast_fp": true,
+        "pdata_opt": true,
+        "pin_topology": true,
+        "adpf": true,
+        "req_w": 960,
+        "req_h": 540,
+        "aspect": 0,
+        "fps_limit": 0
+      }
+    },
+    "profileTest": {
+      "traced": 22,
+      "below4GiB": 0,
+      "va_min": "0x70cb3f0000",
+      "by_tag": {
+        "surface.launcher": 1,
+        "jit.rw": 4,
+        "jit.rx": 4,
+        "jit.slots": 4,
+        "jit.page_heads": 4,
+        "jit.occupied": 4,
+        "surface.wine": 1
+      },
+      "slot_flips_max": 0,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": 0
+      },
+      "map_samples": [
+        21,
+        21
+      ],
+      "cache": [
+        "455",
+        "455"
+      ],
+      "FL11_1": 1,
+      "zero_copy": [
+        15,
+        15
+      ],
+      "session": {
+        "event": "start_session",
+        "launch_mode": 0,
+        "exe": "/storage/emulated/0/games/TheLongDark/tld.exe",
+        "aot": "",
+        "pgo": false,
+        "tso": 2,
+        "fast_fp": false,
+        "pdata_opt": true,
+        "pin_topology": true,
+        "adpf": true,
+        "req_w": 960,
+        "req_h": 540,
+        "aspect": 0,
+        "fps_limit": 30
+      }
+    },
+    "LM": {
+      "traced": 12,
+      "below4GiB": 0,
+      "va_min": "0x70ce7e0000",
+      "by_tag": {
+        "surface.launcher": 1,
+        "jit.rw": 2,
+        "jit.rx": 2,
+        "jit.slots": 2,
+        "jit.page_heads": 2,
+        "jit.occupied": 2,
+        "surface.wine": 1
+      },
+      "slot_flips_max": 0,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": 0
+      },
+      "map_samples": [
+        147,
+        146
+      ],
+      "cache": [
+        "263",
+        "263"
+      ],
+      "FL11_1": 2,
+      "zero_copy": [
+        161,
+        161
+      ],
+      "session": {
+        "event": "start_session",
+        "launch_mode": 0,
+        "exe": "/storage/emulated/0/games/Lushfoil Photography Sim/LushfoilSim/Binaries/Win64/LushfoilSim-Win64-Shipping.exe",
+        "aot": "",
+        "pgo": false,
+        "tso": 1,
+        "fast_fp": true,
+        "pdata_opt": true,
+        "pin_topology": true,
+        "adpf": true,
+        "req_w": 960,
+        "req_h": 540,
+        "aspect": 0,
+        "fps_limit": 0
+      }
+    },
+    "mafiaAgain": {
+      "traced": 18,
+      "below4GiB": 0,
+      "va_min": "0x70cf3e0000",
+      "by_tag": {
+        "surface.launcher": 1,
+        "jit.rw": 2,
+        "jit.rx": 2,
+        "jit.slots": 2,
+        "jit.page_heads": 2,
+        "jit.occupied": 2,
+        "wow64.thread": 7
+      },
+      "slot_flips_max": null,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": null
+      },
+      "map_samples": [
+        7,
+        0
+      ],
+      "cache": [],
+      "FL11_1": 0,
+      "zero_copy": [
+        0,
+        0
+      ],
+      "session": {
+        "event": "start_session",
+        "launch_mode": 0,
+        "exe": "/storage/emulated/0/games/Mafia II Classic/pc/mafia2.exe",
+        "aot": "",
+        "pgo": true,
+        "tso": 1,
+        "fast_fp": true,
+        "pdata_opt": true,
+        "pin_topology": true,
+        "adpf": true,
+        "req_w": 960,
+        "req_h": 540,
+        "aspect": 0,
+        "fps_limit": 0
+      }
+    },
+    "mafiaCold": {
+      "traced": 18,
+      "below4GiB": 0,
+      "va_min": "0x70cbfe0000",
+      "by_tag": {
+        "surface.launcher": 1,
+        "jit.rw": 2,
+        "jit.rx": 2,
+        "jit.slots": 2,
+        "jit.page_heads": 2,
+        "jit.occupied": 2,
+        "wow64.thread": 7
+      },
+      "slot_flips_max": null,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": null
+      },
+      "map_samples": [
+        7,
+        0
+      ],
+      "cache": [],
+      "FL11_1": 0,
+      "zero_copy": [
+        0,
+        0
+      ],
+      "session": {
+        "event": "start_session",
+        "launch_mode": 0,
+        "exe": "/storage/emulated/0/games/Mafia II Classic/pc/mafia2.exe",
+        "aot": "",
+        "pgo": true,
+        "tso": 1,
+        "fast_fp": true,
+        "pdata_opt": true,
+        "pin_topology": true,
+        "adpf": true,
+        "req_w": 960,
+        "req_h": 540,
+        "aspect": 0,
+        "fps_limit": 0
+      }
+    },
+    "mafiaPre": {
+      "traced": 25,
+      "below4GiB": 0,
+      "va_min": "0x70cdfe0000",
+      "by_tag": {
+        "surface.launcher": 1,
+        "jit.rw": 4,
+        "jit.rx": 4,
+        "jit.slots": 4,
+        "jit.page_heads": 4,
+        "jit.occupied": 4,
+        "wow64.thread": 4
+      },
+      "slot_flips_max": null,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": null
+      },
+      "map_samples": [
+        8,
+        0
+      ],
+      "cache": [],
+      "FL11_1": 0,
+      "zero_copy": [
+        0,
+        0
+      ],
+      "session": {
+        "event": "start_session",
+        "launch_mode": 0,
+        "exe": "/storage/emulated/0/games/Mafia II Classic/pc/mafia2.exe",
+        "aot": "",
+        "pgo": true,
+        "tso": 1,
+        "fast_fp": true,
+        "pdata_opt": true,
+        "pin_topology": true,
+        "adpf": true,
+        "req_w": 960,
+        "req_h": 540,
+        "aspect": 0,
+        "fps_limit": 0
+      }
+    },
+    "mafiaPre2": {
+      "traced": 18,
+      "below4GiB": 0,
+      "va_min": "0x70cebe0000",
+      "by_tag": {
+        "surface.launcher": 1,
+        "jit.rw": 2,
+        "jit.rx": 2,
+        "jit.slots": 2,
+        "jit.page_heads": 2,
+        "jit.occupied": 2,
+        "wow64.thread": 7
+      },
+      "slot_flips_max": null,
+      "wx_max": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": null
+      },
+      "map_samples": [
+        7,
+        0
+      ],
+      "cache": [],
+      "FL11_1": 0,
+      "zero_copy": [
+        0,
+        0
+      ],
+      "session": {
+        "event": "start_session",
+        "launch_mode": 0,
+        "exe": "/storage/emulated/0/games/Mafia II Classic/pc/mafia2.exe",
+        "aot": "",
+        "pgo": true,
+        "tso": 1,
+        "fast_fp": true,
+        "pdata_opt": true,
+        "pin_topology": true,
+        "adpf": true,
+        "req_w": 960,
+        "req_h": 540,
+        "aspect": 0,
+        "fps_limit": 0
+      }
+    }
+  },
+  "screenshots": {
+    "home": "target/w13pro/home.png",
+    "profile": "target/w13pro/profile.png",
+    "profile-extra": "target/w13pro/profile-extra.png",
+    "lush-profile": "target/w13pro/lush-profile.png",
+    "TF-start": "target/w13pro/TF-start.png",
+    "TF-end": "target/w13pro/TF-end.png",
+    "LF-start": "target/w13pro/LF-start.png",
+    "LF-end": "target/w13pro/LF-end.png",
+    "compact": "target/w13pro/compact.png",
+    "panel": "target/w13pro/panel.png",
+    "keys": "target/w13pro/keys.png",
+    "hud-off": "target/w13pro/hud-off.png",
+    "detailed": "target/w13pro/detailed.png",
+    "return": "target/w13pro/return.png",
+    "profileTest": "target/w13pro/profileTest.png",
+    "hud-panel": "target/w13pro/hud-panel.png",
+    "inputpanel": "target/w13pro/inputpanel.png",
+    "hud-compact": "target/w13pro/hud-compact.png",
+    "restored": "target/w13pro/restored.png",
+    "testEdited": "target/w13pro/testEdited.png",
+    "testIsolated": "target/w13pro/testIsolated.png",
+    "testReopen": "target/w13pro/testReopen.png",
+    "LM-start": "target/w13pro/LM-start.png",
+    "LM-end": "target/w13pro/LM-end.png",
+    "LM-menu": "target/w13pro/LM-menu.png",
+    "finalHome": "target/w13pro/finalHome.png",
+    "homeAfter": "target/w13pro/homeAfter.png",
+    "overview": "target/w13pro/W13-PRO-UX.jpg"
+  },
+  "probes": {
+    "hello_x86": {
+      "rc": 0,
+      "exit": [
+        0
+      ],
+      "W11_PASS": false,
+      "evidence": [
+        "Started Wine pid=20744 mode=0 target=hello_x86.exe cache_hit=0",
+        "Wine exited pid=20744 ec=0 maxrss=53.7MB observed_ms=14715.9"
+      ],
+      "observed_faults": [],
+      "wow64_last": " pid=20744 NtTerminateProcess id=002c wow64_sim_enter=127 wow64_syscall_exit=88 jit_blocks=553517 s1a_steps=114 ras=23657/23929 slot_flips=0 wx=0 tid=20744",
+      "observed_markers": []
+    },
+    "seh_x86": {
+      "rc": 0,
+      "exit": [
+        0
+      ],
+      "W11_PASS": false,
+      "evidence": [
+        "Started Wine pid=21308 mode=0 target=seh_x86.exe cache_hit=0",
+        "Wine exited pid=21308 ec=0 maxrss=53.7MB observed_ms=853.6"
+      ],
+      "observed_faults": [],
+      "wow64_last": " pid=21308 NtTerminateProcess id=002c wow64_sim_enter=129 wow64_syscall_exit=89 jit_blocks=553495 s1a_steps=115 ras=23679/23947 slot_flips=0 wx=0 tid=21308",
+      "observed_markers": [
+        "c0000005"
+      ]
+    },
+    "compat_probe_x86": {
+      "rc": 0,
+      "exit": [
+        0
+      ],
+      "W11_PASS": true,
+      "evidence": [
+        "wine_stderr: info:  D3D9: VK_FORMAT_D16_UNORM_S8_UINT -> VK_FORMAT_D24_UNORM_S8_UINT",
+        "wine_stderr: info:  D3D9: Detected nonclassical vendor ID: 0x5143",
+        "wine_stderr: info:  D3D9: Hiding actual GPU, reporting:",
+        "wine_stderr: W11 PASS",
+        "wine_stderr_tail: info:  D3D9: Detected nonclassical vendor ID: 0x5143",
+        "wine_stderr_tail: info:  D3D9: Hiding actual GPU, reporting:",
+        "wine_stderr_tail: W11 PASS",
+        "Wine exited pid=21478 ec=0 maxrss=100.8MB observed_ms=1651.0"
+      ],
+      "observed_faults": [],
+      "wow64_last": " pid=21478 NtTerminateProcess id=002c wow64_sim_enter=1717 wow64_syscall_exit=1500 jit_blocks=12304702 s1a_steps=3034 ras=932281/935538 slot_flips=0 wx=0 tid=21478",
+      "observed_markers": [
+        "W11 PASS"
+      ]
+    },
+    "compat_probe_x64": {
+      "rc": 0,
+      "exit": [
+        0
+      ],
+      "W11_PASS": true,
+      "evidence": [
+        "wine_stderr: info:  D3D9: VK_FORMAT_D16_UNORM_S8_UINT -> VK_FORMAT_D24_UNORM_S8_UINT",
+        "wine_stderr: info:  D3D9: Detected nonclassical vendor ID: 0x5143",
+        "wine_stderr: info:  D3D9: Hiding actual GPU, reporting:",
+        "wine_stderr: W11 PASS",
+        "wine_stderr_tail: info:  D3D9: Detected nonclassical vendor ID: 0x5143",
+        "wine_stderr_tail: info:  D3D9: Hiding actual GPU, reporting:",
+        "wine_stderr_tail: W11 PASS",
+        "Wine exited pid=21668 ec=0 maxrss=53.7MB observed_ms=10112.3"
+      ],
+      "observed_faults": [],
+      "wow64_last": null,
+      "observed_markers": [
+        "W11 PASS"
+      ]
+    },
+    "mafia": {
+      "rc": 1,
+      "exit": [
+        5
+      ],
+      "W11_PASS": false,
+      "evidence": [
+        "Started Wine pid=22171 mode=0 target=mafia2.exe cache_hit=0",
+        "wine_stderr: 0024:err:seh:start_debugger Couldn't start debugger L\"winedbg --auto 32 352\" (2)",
+        "wine_stderr_tail: 0024:err:seh:start_debugger Couldn't start debugger L\"winedbg --auto 32 352\" (2)",
+        "Wine exited pid=22171 ec=5 maxrss=154.9MB observed_ms=6731.6",
+        "Radar: x86 WoW64 · DXVK · ec=0x00000005"
+      ],
+      "observed_faults": [
+        "wine: Unhandled page fault on read access to FFFFFFFF at address 7B970F0B (thread 0024), starting debugger..."
+      ],
+      "wow64_last": " pid=22171 NtTerminateProcess id=002c wow64_sim_enter=18940 wow64_syscall_exit=18796 jit_blocks=9341517 s1a_steps=12583 ras=789616/869676 slot_flips=0 wx=0 tid=22171",
+      "observed_markers": [
+        "c0000005",
+        "mafia2.exe"
+      ],
+      "status": "PROGRESS ONLY; not a successful game launch."
+    },
+    "mafiaAgain": {
+      "rc": 1,
+      "exit": [
+        5
+      ],
+      "W11_PASS": false,
+      "evidence": [
+        "Started Wine pid=1946 mode=0 target=mafia2.exe cache_hit=0",
+        "wine_stderr: 0024:err:seh:start_debugger Couldn't start debugger L\"winedbg --auto 32 352\" (2)",
+        "wine_stderr_tail: 0024:err:seh:start_debugger Couldn't start debugger L\"winedbg --auto 32 352\" (2)",
+        "Wine exited pid=1946 ec=5 maxrss=155.3MB observed_ms=7155.1",
+        "Radar: x86 WoW64 · DXVK · ec=0x00000005"
+      ],
+      "observed_faults": [
+        "wine: Unhandled page fault on read access to FFFFFFFF at address 7B970F0B (thread 0024), starting debugger..."
+      ],
+      "wow64_last": " pid=1946 NtTerminateProcess id=002c wow64_sim_enter=18944 wow64_syscall_exit=18800 jit_blocks=9340746 s1a_steps=12586 ras=789647/869736 slot_flips=0 wx=0 tid=1946",
+      "observed_markers": [
+        "c0000005",
+        "mafia2.exe"
+      ],
+      "status": "PROGRESS ONLY; not a successful game launch."
+    },
+    "mafiaCold": {
+      "rc": 1,
+      "exit": [
+        5
+      ],
+      "W11_PASS": false,
+      "evidence": [
+        "Started Wine pid=2685 mode=0 target=mafia2.exe cache_hit=0",
+        "wine_stderr: 0024:err:seh:start_debugger Couldn't start debugger L\"winedbg --auto 32 352\" (2)",
+        "wine_stderr_tail: 0024:err:seh:start_debugger Couldn't start debugger L\"winedbg --auto 32 352\" (2)",
+        "Wine exited pid=2685 ec=5 maxrss=155.1MB observed_ms=7899.6",
+        "Radar: x86 WoW64 · DXVK · ec=0x00000005"
+      ],
+      "observed_faults": [
+        "wine: Unhandled page fault on read access to FFFFFFFF at address 7B970F0B (thread 0024), starting debugger..."
+      ],
+      "wow64_last": " pid=2685 NtTerminateProcess id=002c wow64_sim_enter=18956 wow64_syscall_exit=18812 jit_blocks=9340746 s1a_steps=12586 ras=789699/869816 slot_flips=0 wx=0 tid=2685",
+      "observed_markers": [
+        "c0000005",
+        "mafia2.exe"
+      ],
+      "status": "PROGRESS ONLY; not a successful game launch."
+    },
+    "mafiaPre": {
+      "rc": 124,
+      "exit": [],
+      "W11_PASS": false,
+      "evidence": [
+        "Started Wine pid=6070 mode=0 target=mafia2.exe cache_hit=0"
+      ],
+      "observed_faults": [],
+      "wow64_last": " pid=6070 NtContinue id=0043 wow64_sim_enter=1768 wow64_syscall_exit=1700 jit_blocks=8551 s1a_steps=18 ras=444874/448424 slot_flips=0 wx=0 tid=6678",
+      "observed_markers": [
+        "mafia2.exe"
+      ],
+      "status": "PROGRESS ONLY; not a successful game launch."
+    },
+    "mafiaPre2": {
+      "rc": 1,
+      "exit": [
+        5
+      ],
+      "W11_PASS": false,
+      "evidence": [
+        "Started Wine pid=7166 mode=0 target=mafia2.exe cache_hit=0",
+        "wine_stderr: 0024:err:seh:start_debugger Couldn't start debugger L\"winedbg --auto 32 352\" (2)",
+        "wine_stderr_tail: 0024:err:seh:start_debugger Couldn't start debugger L\"winedbg --auto 32 352\" (2)",
+        "Wine exited pid=7166 ec=5 maxrss=155.6MB observed_ms=7571.8",
+        "Radar: x86 WoW64 · DXVK · ec=0x00000005"
+      ],
+      "observed_faults": [
+        "wine: Unhandled page fault on read access to FFFFFFFF at address 7B970F0B (thread 0024), starting debugger..."
+      ],
+      "wow64_last": " pid=7166 NtTerminateProcess id=002c wow64_sim_enter=18956 wow64_syscall_exit=18812 jit_blocks=9353521 s1a_steps=25361 ras=789738/869876 slot_flips=0 wx=0 tid=7166",
+      "observed_markers": [
+        "c0000005",
+        "mafia2.exe"
+      ],
+      "status": "PROGRESS ONLY; not a successful game launch."
+    }
+  },
+  "observations": [
+    "A = pre-W13 installed APK, TLD 16 s, pin+ADPF. B2 = W13 trial, Android scheduler + ADPF. Not a pure causal test: APK differs too. B discarded. Reverted Android option after higher p99.",
+    "Final CPU/JIT, startup services, TSO16 fast path, driver choice, shader threads (3) and auto GPL unchanged.",
+    "PE larger than 32 MiB red then green. Profiles keyed on EXE, use global fallbacks. Strict now applies Barrier + non-fast FP. No independent new Turbo engine.",
+    "DXVK GPU option sets PCI and a reported VRAM ceiling, not dedicated physical memory. No registry editing.",
+    "VA checks cover instrumented mappings only. Runtime W^X sampled, not continuous. XInput via virtual gamepad; no physical pad attestation.",
+    "W11 historical test saw progress only. W13 ec=5 (3/3); saved initial APK pre: first timeout, second same ec=5 reading FFFFFFFF at 7B970F0B. Predates W13, unresolved.",
+    "W13 uses Android SDK only; no new dependencies. Environment/DLL allow-list, not arbitrary substitution. GPU preset via DXVK only, no registry changes.",
+    "W13-PRO direct user scope, no new active task or contract relaxations. G0/G2/G7/G9 skipped, not full acceptance."
+  ],
+  "hypotheses": [
+    "One short A/B does not separate pin from heat, content, cache or APK differences. Historical TSO16 not a same-day control.",
+    "RX 580 presentation may help adapter checks but is not evidence that a failing title will start. No claim of JIT or performance gain."
+  ],
+  "not_implemented": [
+    "No new Leaf-EC, S1A or ind_c, startup service suppression, A520 classifier, GPLAsync, DInput8, registry spoof, per-game D3D9 replacement, font/codepage packs or compat-pack reset. Reused key mapping, right stick as mouse and native limiter. No general onscreen keyboard or precision touch trackpad.",
+    "ph42oN/dxvk-gplasync 404; not substituted. No proot or additional libs."
+  ],
+  "rmse_rgb_0_255": {
+    "W9 vs TSO16-start": {
+      "full": 2.4936134815216064,
+      "center_960x800": 0.0,
+      "size": [
+        1272,
+        2800,
+        3
+      ]
+    },
+    "W9 vs W13-start": {
+      "full": 3.086029052734375,
+      "center_960x800": 0.0,
+      "size": [
+        1272,
+        2800,
+        3
+      ]
+    },
+    "W9 vs W13-end": {
+      "full": 3.187704563140869,
+      "center_960x800": 0.0,
+      "size": [
+        1272,
+        2800,
+        3
+      ]
+    },
+    "TSO16-start vs W13-start": {
+      "full": 2.84610652923584,
+      "center_960x800": 0.0,
+      "size": [
+        1272,
+        2800,
+        3
+      ]
+    },
+    "TSO16-start vs W13-end": {
+      "full": 1.9857873916625977,
+      "center_960x800": 0.0,
+      "size": [
+        1272,
+        2800,
+        3
+      ]
+    },
+    "TSO16-end vs W13-end": {
+      "full": 2.9138710498809814,
+      "center_960x800": 0.0,
+      "size": [
+        1272,
+        2800,
+        3
+      ]
+    }
+  },
+  "game_stat": {
+    "command": "adb shell 'find /storage/emulated/0/games -print0 | xargs -0 -n 100 stat -c \"%n|%s|%X|%Y|%Z|%i|%a\"' | LC_ALL=C sort > \"$T/$1.stat\"",
+    "count": [
+      18747,
+      18747
+    ],
+    "before": "fca08d425f051ec1f07618bc8b322185c1de76b7ecf5290a18ee82561ebe2c25",
+    "after": "fca08d425f051ec1f07618bc8b322185c1de76b7ecf5290a18ee82561ebe2c25",
+    "changed": 0
+  },
+  "sources_http": [
+    {
+      "url": "https://github.com/StevenMXZ/Winlator-Ludashi/blob/638ed384180e1c99edbfa78d40c26b5e7c174211/README.md",
+      "code": 200,
+      "signals": [
+        "dxvk",
+        "env"
+      ]
+    },
+    {
+      "url": "https://github.com/StevenMXZ/Winlator-Ludashi/blob/638ed384180e1c99edbfa78d40c26b5e7c174211/app/src/main/java/com/winlator/cmod/contentdialog/DXVKConfigDialog.java",
+      "code": 200,
+      "signals": [
+        "dxvk",
+        "profile",
+        "env"
+      ]
+    },
+    {
+      "url": "https://github.com/StevenMXZ/Winlator-Ludashi/blob/638ed384180e1c99edbfa78d40c26b5e7c174211/app/src/main/java/com/winlator/cmod/contentdialog/ShortcutSettingsDialog.java",
+      "code": 200,
+      "signals": [
+        "startup",
+        "dxvk",
+        "profile",
+        "env"
+      ]
+    },
+    {
+      "url": "https://github.com/longjunyu2/winlator/blob/0556c80dbf644c124e46e996f918bda05f7f9f34/app/src/main/java/com/winlator/XServerDisplayActivity.java",
+      "code": 200,
+      "signals": [
+        "affinity",
+        "startup",
+        "FPS",
+        "dxvk",
+        "profile",
+        "wow64",
+        "env",
+        "DLL"
+      ]
+    },
+    {
+      "url": "https://github.com/utkarshdalal/GameNative/blob/7d1aa3683c2f35ab7b9060b7af9a0ea972d78ddb/app/src/main/java/app/gamenative/powercontrol/ContainerAffinity.kt",
+      "code": 200,
+      "signals": [
+        "affinity",
+        "processor",
+        "wow64"
+      ]
+    },
+    {
+      "url": "https://github.com/utkarshdalal/GameNative/blob/7d1aa3683c2f35ab7b9060b7af9a0ea972d78ddb/app/src/main/java/com/winlator/container/Container.java",
+      "code": 200,
+      "signals": [
+        "processor",
+        "startup",
+        "FPS",
+        "dxvk",
+        "maxDeviceMemory",
+        "wow64",
+        "env"
+      ]
+    },
+    {
+      "url": "https://github.com/coffincolors/winlator/blob/49bfb90fce932107cf6a7c1af62f910e7a1a2bfd/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java",
+      "code": 200,
+      "signals": [
+        "affinity",
+        "startup",
+        "FPS",
+        "dxvk",
+        "HUD",
+        "maxDeviceMemory",
+        "profile",
+        "wow64",
+        "env",
+        "DLL"
+      ]
+    },
+    {
+      "url": "https://github.com/FEX-Emu/FEX/blob/b90febffe3883c170825fb3cfe1ae71c72d99b55/ThunkLibs/README.md",
+      "code": 200,
+      "signals": [
+        "Thunk"
+      ]
+    },
+    {
+      "url": "https://github.com/FEX-Emu/FEX/blob/b90febffe3883c170825fb3cfe1ae71c72d99b55/FEXCore/Source/Interface/Config/Config.json.in",
+      "code": 200,
+      "signals": [
+        "startup",
+        "HUD",
+        "Thunk",
+        "profile",
+        "wow64",
+        "env"
+      ]
+    },
+    {
+      "url": "https://github.com/ptitSeb/box64/blob/585183f5d39a8d19a62ca65f8f7ac8d5acda6703/docs/USAGE.md",
+      "code": 200,
+      "signals": [
+        "startup",
+        "profile",
+        "wow64",
+        "env",
+        "DLL"
+      ]
+    },
+    {
+      "url": "https://github.com/doitsujin/dxvk/blob/e4fd172b13c2c78a533c186617ec9895e20eae51/dxvk.conf",
+      "code": 200,
+      "signals": [
+        "startup",
+        "FPS",
+        "dxvk",
+        "HUD",
+        "customVendorId",
+        "maxDeviceMemory",
+        "profile",
+        "env"
+      ]
+    },
+    {
+      "url": "https://github.com/AndreRH/hangover/blob/27d73d7c99b2976c422078c8f78a5fbd08f5f47f/README.md",
+      "code": 200,
+      "signals": [
+        "dxvk",
+        "wow64",
+        "env",
+        "DLL"
+      ]
+    },
+    {
+      "url": "https://github.com/brunodev85/winlator/blob/21fb449e9792825dfbaa220c307c0da7f18d074d/README.md",
+      "code": 200,
+      "signals": [
+        "dxvk",
+        "env"
+      ]
+    },
+    {
+      "url": "https://github.com/heje1221/Winlator-HDroidX/blob/f30e4ece737cd8e7b65d6c6ea3c734175a548e0c/README.md",
+      "code": 200,
+      "signals": [
+        "dxvk",
+        "env"
+      ]
+    },
+    {
+      "url": "https://github.com/heje1221/Winlator-HDroidX/blob/f30e4ece737cd8e7b65d6c6ea3c734175a548e0c/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java",
+      "code": 200,
+      "signals": [
+        "affinity",
+        "startup",
+        "FPS",
+        "dxvk",
+        "HUD",
+        "maxDeviceMemory",
+        "profile",
+        "wow64",
+        "env",
+        "DLL"
+      ]
+    }
+  ],
+  "ab": [
+    {
+      "test": "TLD CPU A vs B2",
+      "A": "pre-W13 topology+ADPF",
+      "B": "trial build Android scheduler + ADPF",
+      "decision": "removed new scheduler option: p99 66.705 -> 83.342 ms; no claim of causality. 16 s smoke, neither a 60 s comparison nor same APK."
+    },
+    {
+      "test": "Large PE",
+      "A": "MRE rejects 154 MiB and old quick play uses placeholder",
+      "B": "same fixture passed + TLD, Mafia II and Lushfoil actual artwork on RMX5051",
+      "decision": "bounded random access retained"
+    },
+    {
+      "test": "per-game, HUD and GPU",
+      "A": "legacy shared defaults, Strict could still request fast TSO",
+      "B": "testEdited -> testIsolated -> testReopen -> profileTest -> restored; HUD compact/detail/off; verified dxgi/d3d9 1002:67df, 4096 MiB, tso=2, fast_fp=false, fps_limit=30",
+      "decision": "opt-in only, no claim of higher FPS or automatic compatibility; panel, flags and rendering checked, no hardware pad or stable limiter cadence test above 30 fps"
+    },
+    {
+      "test": "UX/compatibility beyond above",
+      "decision": "JVM/host coverage for validators and radar. No isolated device A/B on every key or remediation."
+    }
+  ],
+  "measurement_method": {
+    "TF": "TLD 960x540 IRON ROAD, cold 75s, intro, wait, 32s warm after audio, 60s sample.",
+    "LM": "Lushfoil 960x540 photos menu. 75s cool, >=2000 frames then Esc, warm 75s, 60s sample.",
+    "LF": "Lushfoil no Esc, discarded for TSO16 comparison.",
+    "units": "SurfaceFlinger intervals (FPS, p99 ms); GPU and main CPU per presented frame from Perfetto. entry is C entries per frame. Thermal from Android. RMSE RGB values in 0..255, all pixels and x920..1879 y185..984 of 2800x1272 PNG.",
+    "cache": "dxvk_cache kept by in-place install, evidence of reuse via DXVK valid cache entries. No private directory hash via run-as.",
+    "isolated_timing": "A and B2 are short same-device measurements only. Same resolution and ADPF. Thermal/caches and APK differ. No other speculative performance flags retained."
+  },
+  "reference_TSO16": {
+    "TF": {
+      "fps": 20.06,
+      "gpu_ms": 32.3,
+      "main_ms": 34.7
+    },
+    "LM": {
+      "fps": 15.08,
+      "main_ms": 41.8,
+      "entry": 27993
+    },
+    "source": "user; scene and RGB reference from target/tso16/Lfinal-start.png and Lfinal-end.png"
+  },
+  "va_trace_coverage": {
+    "scope": "W10.va instrumented events in listed runs (includes baseline A, trial B2 and repeat baseline controls); not proof for unexecuted mappings",
+    "n": 1088,
+    "below_4GiB": 0,
+    "final_apk_only": 185
+  },
+  "limited_checks": [
+    "No separate registry spoof, A520 classifier, or startup suppression. No new JIT path. No full QWERTY or DInput8. Existing mouse mapping is right-stick based.",
+    "Only the opt-in 4 GiB preset was exercised on device. No confirmation of an actual rejected game passing a hardware check. Radar decisions unit-tested, not validated across all crashes.",
+    "Existing detailed HUD may overlap the virtual gamepad and a saturated JIT counter is not used as perf evidence; measurements use logs and Perfetto. No new bottleneck classifier.",
+    "Wrapper exit codes recorded separately. Initial iteration harness errors superseded, not erased. Same named attempts can overwrite logs; not a complete shell history."
+  ],
+  "control_apk": {
+    "sha256": "bf16a0d7e94686aac6b529763a3533ec0d5d65eaa2f0fd1aa68510c25eea0d1a",
+    "source": "Original APK saved from RMX5051 before W13",
+    "outcome": "Mafia II 18s timeout then ec=5 / 7B970F0B. adb install -r both directions, streamed byte comparisons pre and final, final stat after return to W13."
+  },
+  "limitations_summary": "Partial W13; not full acceptance, no demonstrated speedup. See not_implemented, limited_checks, gates and probes.",
+  "reports": [
+    "tasks/reports/W13-PRO.result.json"
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "task_id": "TSO18-ARCH",
+  "phase": "W8",
+  "mode": "implement",
+  "title": "TSO18-ARCH RMX5051",
+  "objective": "Game Fast multiblock XMM and CALLRET, flags, peepholes, disk cache; retain Strict and ABI",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "tasks/active/TSO18-ARCH.json",
+      "tasks/reports/TSO18-ARCH.result.json",
+      "crates/runtime-core/native/w6_2_jit.*",
+      "crates/runtime-core/native/w6_2_unixlib.c",
+      "crates/runtime-core/native/w6_2_runner.c",
+      "crates/runtime-core/native/w7_1*",
+      "target/tso18/**"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "scripts/gates/**",
+      "tasks/reports/W8-2b*",
+      "crates/abi-defs/**",
+      "tasks/done/**"
+    ],
+    "max_diff_lines": 6000,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "TSO17-FAST main working tree",
+    "RMX5051 <device-serial>"
+  ],
+  "deliverables": [
+    "target/tso18/TSO18-ARCH.apk",
+    "tasks/reports/TSO18-ARCH.result.json"
+  ],
+  "acceptance_gates": [
+    "JIT smoke",
+    "--dev-apk",
+    "--update-existing",
+    "15-20s TLD and Lushfoil cold/warm 960x540"
+  ],
+  "handoff": "User speed mode: skip G0-G9, sanitizers, long checks. No network, commits or game file changes.",
+  "rollback_policy": "Disable failing optimizations independently, preserve cache, games and existing changes."
+}

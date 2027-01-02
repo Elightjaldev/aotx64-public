@@ -1,0 +1,816 @@
+{
+  "task_id": "TSO17-FAST",
+  "mode": "implement",
+  "phase": "W8",
+  "verdict": "Prototype, not full acceptance",
+  "device": "RMX5051 <device-serial>",
+  "apk": {
+    "path": "target/tso17/TSO17-FAST.apk",
+    "sha256": "81749c22ca48281d5b91a78d15261b1d5818e6c71cfedf6a9228ddd830f6d3be",
+    "installed_match": true
+  },
+  "commands": [
+    {
+      "cmd": "bash <repo_root>/target/tso17/live T1 tld",
+      "rc": 143,
+      "log": "target/tso17/runT1.log",
+      "reason": "Stopped: initial saved TLD profile 1280x720; launcher profile then set to 540p."
+    },
+    {
+      "cmd": "bash <repo_root>/target/tso17/live T tld",
+      "rc": null,
+      "log": "target/tso17/runT.log",
+      "reason": "Stopped after frame 2100 and no new AHB frames for ~60s during loading. No FPS result. Disabled new native methods + QPC/lock leaves for Unity."
+    },
+    {
+      "cmd": "python target/tso15/schema.py tasks/active/TSO17-FAST.json",
+      "rc": 0,
+      "log": "target/tso17/schema.log"
+    },
+    {
+      "cmd": "bash <repo_root>/crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+      "rc": 0,
+      "log": "target/tso17/first/arm.log"
+    },
+    {
+      "cmd": "bash <repo_root>/crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "rc": 0,
+      "log": "target/tso17/first/apk.log"
+    },
+    {
+      "cmd": "bash <repo_root>/target/tso17/install --update-existing",
+      "rc": 0,
+      "log": "target/tso17/first/install.log"
+    },
+    {
+      "cmd": "bash <repo_root>/target/tso17/live T2 tld",
+      "rc": 0,
+      "log": "target/tso17/runT2.log"
+    },
+    {
+      "cmd": "bash <repo_root>/target/tso17/live L2 lushfoil",
+      "rc": 143,
+      "log": "target/tso17/runL2.log",
+      "reason": "Terminated after frame 1170; JIT nearly idle and S1 stalled for >60s. Rolled back new ntdll targets."
+    },
+    {
+      "cmd": "bash <repo_root>/crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+      "rc": 0,
+      "log": "target/tso17/second/arm.log"
+    },
+    {
+      "cmd": "bash <repo_root>/crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "rc": 0,
+      "log": "target/tso17/second/apk.log"
+    },
+    {
+      "cmd": "bash <repo_root>/target/tso17/install --update-existing",
+      "rc": 0,
+      "log": "target/tso17/second/install.log"
+    },
+    {
+      "cmd": "bash <repo_root>/target/tso17/live L3 lushfoil",
+      "rc": 143,
+      "log": "target/tso17/runL3.log",
+      "reason": "Terminated after frame 1200. Stalled while loading even without new ntdll paths. Reverted new D3D11 targets and disabled ASM refill for worker threads."
+    },
+    {
+      "cmd": "bash <repo_root>/crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+      "rc": 0,
+      "log": "target/tso17/third/arm.log"
+    },
+    {
+      "cmd": "bash <repo_root>/crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "rc": 0,
+      "log": "target/tso17/third/apk.log"
+    },
+    {
+      "cmd": "bash <repo_root>/target/tso17/install --update-existing",
+      "rc": 0,
+      "log": "target/tso17/third/install.log"
+    },
+    {
+      "cmd": "bash <repo_root>/crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+      "rc": 0,
+      "log": "target/tso17/arm.log"
+    },
+    {
+      "cmd": "bash <repo_root>/crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "rc": 0,
+      "log": "target/tso17/apk.log"
+    },
+    {
+      "cmd": "bash <repo_root>/target/tso17/install --update-existing",
+      "rc": 0,
+      "log": "target/tso17/install.log"
+    },
+    {
+      "cmd": "bash <repo_root>/target/tso17/live L4 lushfoil",
+      "rc": 0,
+      "log": "target/tso17/runL4.log"
+    },
+    {
+      "cmd": "bash <repo_root>/target/tso17/live T4 tld",
+      "rc": 0,
+      "log": "target/tso17/runT4.log"
+    },
+    {
+      "cmd": "llvm-objdump -d target/native-arm64/w6_2_jit.o | awk (x18/w18 and BLR x20 counts)",
+      "rc": 0,
+      "log": "target/tso17/regs"
+    },
+    {
+      "cmd": "bash target/tso17/both (initial 540p campaign)",
+      "rc": "interrupted",
+      "reason": "Stopped after prolonged gap in TLD AHB frames; no FPS sample"
+    }
+  ],
+  "source_sha256": {
+    "crates/runtime-core/native/w6_2_jit.c": {
+      "input": "4b98ba843d58d75244dd302c637a8029a91603b0a1feae2fe4892c20ece29fb4",
+      "result": "f9e45e8eb929e3b2edb8b21fbde186028b8ab981871fe4e580a96ac1302df150"
+    },
+    "crates/runtime-core/native/w6_2_jit.h": {
+      "input": "c8b05952fb3e7e00e4d52b84b3112da195150d0649fb6db9bffaaae3f34dacc9",
+      "result": "d2662a1ee6f84ca9464381338d234da7e307fc52e2035a753752b33b22ae8c4c"
+    },
+    "crates/runtime-core/native/w6_2_unixlib.c": {
+      "input": "fdd41b0031255b15d691256c7720902d3f5b66f21d42fe4c5441f7fdeb5bb3a4",
+      "result": "e7bdea0c17b61a53db94031e7df1d4e8063ebe7199053bac48cfe95ac0cc8ade"
+    },
+    "crates/runtime-core/native/w7_2a_launcher_jni.c": {
+      "input": "bfae607efd630c41854e0a63fc96279aa6c7d8b7f14750157c52303003188d56",
+      "result": "1e4a9cd76563ac143bc6f6d1bd82024637b366929e7158c4ab60b98f5e5c746b"
+    },
+    "crates/runtime-core/native/w7_2a_surface_bridge.c": {
+      "input": "82f0594e059ff1c540631853f2033dc6174d4a94282e7dc0a57790ed4de3a8ad",
+      "result": "5041daaad151f876831c9d89e1ade48a0099fcc3f79fefdb426b5ab036f403bd"
+    },
+    "crates/runtime-core/native/w7_2b_upscaler.c": {
+      "input": "e9c5e5305d550397d59fedf10962c48616c3a5c651d353a028aed424ed10e164",
+      "result": "711bf1caf4fd083f846ea75d8cc705ddd02cb8f1e82ec91d7db059bffd7e6724"
+    },
+    "crates/runtime-core/native/w7_2b_upscaler.h": {
+      "input": "6eb702f64a9dac7e2be18f5d82fdec3f1f4b79e951a1beb0ad261aed4b218a0e",
+      "result": "c8328fbb599720c87b174cc2952cca48c17a725a1f71ee9f1c05e08dc00dece4"
+    },
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/GameSurfaceActivity.java": {
+      "input": "1461fbc81fb0d42c3664ad6b2436cc8fb8c97efa1f9eec0b07a6c1d9654a457b",
+      "result": "a0bc4d45b421f68348b45cb6af6007d1131bec370537927de67266ea265dd531"
+    },
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/LauncherBridge.java": {
+      "input": "4803bbbb4d53b6d029fb46d5173f73f221091b0be291ab430e4997be9e82a917",
+      "result": "379dea42f7485e5e1b72e2bcc91265718b51b066018a9d70800acfe485f2f946"
+    }
+  },
+  "skipped": {
+    "G0": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "G1": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "G2": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "G3": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "G4": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "G5": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "G6": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "G7": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "G8": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "G9": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "TSan": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "Host sanitizers": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "JVM": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "w8-2c": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "tso15-max": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "w9-play": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "w10-wow64": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "W11/Mafia II": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "game stat scan": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    },
+    "60s/75s runs": {
+      "status": "SKIP",
+      "reason": "User requested speed prototype and only dev build, update and live games."
+    }
+  },
+  "verified": {
+    "measurements": {
+      "TLD": {
+        "start": "2027-01-01T22:37:24.910882",
+        "duration": 16,
+        "sf": {
+          "t": [
+            116.49746537208557,
+            132.46408820152283
+          ],
+          "n": 282,
+          "fps": 17.599213246393436,
+          "p50": 50.01,
+          "p99": 66.686,
+          "max": 66.68829917907715
+        },
+        "avg": 56.82072181294397,
+        "gpu_ms": 37.59503546099291,
+        "adreno": 66.261,
+        "a720": 42.61,
+        "a520": 76.9075,
+        "policy7_khz": 814629,
+        "s1": 703.11,
+        "jit_s": 94881796.73409697,
+        "blocks": 5388235.46,
+        "entry": 14521.35,
+        "entry_parts": {
+          "special": 2123.75,
+          "budget": 1564.36,
+          "ret_c": 229.32,
+          "ind_c": 6982.01,
+          "direct_c": 2452.22,
+          "rmw": 2101.08,
+          "bus": 22.66,
+          "ec": 1770.49,
+          "slots": 0.0
+        },
+        "ras": 97.08084364805035,
+        "ic": 45423.06,
+        "leaf": 15250.826989619376,
+        "leaf_parts": {
+          "tls": 13637.020761245674,
+          "finite": 0.0,
+          "copy": 0.0,
+          "move": 0.0,
+          "set": 0.0,
+          "cmp": 0.0,
+          "acq": 154.44290657439447,
+          "rel": 154.44982698961937,
+          "sin": 0.0,
+          "cos": 0.0,
+          "acos": 0.0,
+          "sqrt": 0.0,
+          "isnan": 0.0,
+          "tid": 1084.7231833910034,
+          "addref": 0.0,
+          "release": 0.0,
+          "refill": 220.19031141868513
+        },
+        "main_ms": 37.85964694396456,
+        "WX": {
+          "aotx_wx_count": 0,
+          "total_wx_count": 0,
+          "wine_total_wx_count": 0
+        },
+        "pass_p50": 0.901,
+        "audio": [
+          "STARTED state=4 rate=48000 buffer=768 burst=192 low=1 frames_written=4262592 pcm=4262592 rms=0.0163313 peak=0.197165 xruns=0 underruns=0 volume=80"
+        ],
+        "ahb": [
+          9,
+          9
+        ],
+        "errors": [],
+        "modes": [
+          [
+            "960x540",
+            "submit=0"
+          ]
+        ],
+        "features": 1,
+        "residual": 1169.69,
+        "input": {
+          "xinput_connected_mask": [
+            1,
+            1
+          ],
+          "win32_input_failed": [
+            0,
+            0
+          ],
+          "input_dropped": [
+            0,
+            0
+          ],
+          "adpf_reports_sent": [
+            4691,
+            5195
+          ]
+        },
+        "slot_beg_end": [
+          0,
+          0
+        ],
+        "audio_xruns_max": 0,
+        "audio_underruns_max": 0,
+        "audio_rms_range": [
+          0.0104578,
+          0.0163313
+        ],
+        "wine_pid": "30217",
+        "adpf": [
+          "aotx_adpf: tid=30217 init=30217 target=16666667 frames=1 active=1"
+        ],
+        "present": [
+          "TSO17 Present: mode=MAILBOX images=6 slots=3"
+        ],
+        "thermal": [
+          "22:37:19",
+          "Thermal Status: 0",
+          "1900800",
+          "  DisplayDeviceInfo{\"Встроенный экран\": uniqueId=\"local:4630947025146133890\", 1272 x 2800, modeId 2, renderFrameRate 60.000004, defaultModeId 1, use",
+          "  mCurrentFocus=Window{f624722 u0 dev.aotx64.launcher/dev.aotx64.launcher.GameSurfaceActivity}",
+          "22:37:47",
+          "Thermal Status: 0",
+          "633600",
+          "  DisplayDeviceInfo{\"Встроенный экран\": uniqueId=\"local:4630947025146133890\", 1272 x 2800, modeId 2, renderFrameRate 60.000004, defaultModeId 1, use",
+          "  mCurrentFocus=Window{f624722 u0 dev.aotx64.launcher/dev.aotx64.launcher.GameSurfaceActivity}"
+        ],
+        "raw": "target/tso17/T4.summary.json",
+        "change_fps_pct": -2.88,
+        "ahb_reader": [
+          "aotx_sb: AHB maxImages=16 requested=16"
+        ],
+        "ahb_id_count_log": 21,
+        "rate_request": [
+          "Surface rate=120 compatibility=default rc=0"
+        ],
+        "summary_sha256": "539f6145d1b93dc53e661dbb9dad19aaa0d69b04df4628aae24be9aea8a660a2",
+        "apk_sha256": "81749c22ca48281d5b91a78d15261b1d5818e6c71cfedf6a9228ddd830f6d3be"
+      },
+      "Lushfoil": {
+        "start": "2027-01-01T22:35:04.309937",
+        "duration": 16,
+        "sf": {
+          "t": [
+            165.7283124923706,
+            181.64444041252136
+          ],
+          "n": 252,
+          "fps": 15.770167295666127,
+          "p50": 66.656,
+          "p99": 100.037,
+          "max": 116.68658256530762
+        },
+        "avg": 63.41086820777194,
+        "gpu_ms": 36.95912698412699,
+        "adreno": 58.211,
+        "a720": 93.41,
+        "a520": 81.3075,
+        "policy7_khz": 1854171,
+        "s1": 302.16,
+        "jit_s": 146465520.9606453,
+        "blocks": 9253906.51,
+        "entry": 26077.11,
+        "entry_parts": {
+          "special": 1312.66,
+          "budget": 2647.25,
+          "ret_c": 354.44,
+          "ind_c": 11166.1,
+          "direct_c": 9835.49,
+          "rmw": 1240.01,
+          "bus": 72.66,
+          "ec": 9607.27,
+          "slots": 0.0
+        },
+        "ras": 96.48533435708309,
+        "ic": 82332.92,
+        "leaf": 69707.19305019305,
+        "leaf_parts": {
+          "tls": 13165.826254826256,
+          "finite": 1618.6100386100386,
+          "copy": 16122.505791505791,
+          "move": 1303.8339768339767,
+          "set": 2283.3088803088804,
+          "cmp": 15731.212355212356,
+          "acq": 2978.4285714285716,
+          "rel": 2972.930501930502,
+          "sin": 2388.5096525096524,
+          "cos": 0.0,
+          "acos": 1961.1891891891892,
+          "sqrt": 0.0,
+          "isnan": 740.7451737451737,
+          "tid": 873.6563706563707,
+          "addref": 3538.891891891892,
+          "release": 3548.2818532818533,
+          "refill": 479.26254826254825
+        },
+        "main_ms": 38.69331178038244,
+        "WX": {
+          "aotx_wx_count": 0,
+          "total_wx_count": 0,
+          "wine_total_wx_count": 0
+        },
+        "pass_p50": 0.793,
+        "audio": [
+          "STARTED state=4 rate=48000 buffer=768 burst=192 low=1 frames_written=5489088 pcm=5488896 rms=0.0449805 peak=0.767461 xruns=0 underruns=0 volume=80"
+        ],
+        "ahb": [
+          9,
+          9
+        ],
+        "errors": [],
+        "modes": [
+          [
+            "960x540",
+            "submit=0"
+          ]
+        ],
+        "features": 2,
+        "residual": 761.17,
+        "input": {
+          "xinput_connected_mask": [
+            1,
+            1
+          ],
+          "win32_input_failed": [
+            0,
+            0
+          ],
+          "input_dropped": [
+            0,
+            0
+          ],
+          "adpf_reports_sent": [
+            6536,
+            6982
+          ]
+        },
+        "slot_beg_end": [
+          0,
+          0
+        ],
+        "audio_xruns_max": 0,
+        "audio_underruns_max": 0,
+        "audio_rms_range": [
+          0.0449805,
+          0.0474121
+        ],
+        "wine_pid": "25443",
+        "adpf": [
+          "aotx_adpf: tid=25443 init=25443 target=16666667 frames=1 active=1"
+        ],
+        "present": [
+          "TSO17 Present: mode=MAILBOX images=6 slots=3"
+        ],
+        "thermal": [
+          "22:35:00",
+          "Thermal Status: 0",
+          "2496000",
+          "  DisplayDeviceInfo{\"Встроенный экран\": uniqueId=\"local:4630947025146133890\", 1272 x 2800, modeId 2, renderFrameRate 60.000004, defaultModeId 1, use",
+          "  mCurrentFocus=Window{f7fbdf4 u0 dev.aotx64.launcher/dev.aotx64.launcher.GameSurfaceActivity}",
+          "22:35:26",
+          "Thermal Status: 0",
+          "1900800",
+          "  DisplayDeviceInfo{\"Встроенный экран\": uniqueId=\"local:4630947025146133890\", 1272 x 2800, modeId 2, renderFrameRate 60.000004, defaultModeId 1, use",
+          "  mCurrentFocus=Window{f7fbdf4 u0 dev.aotx64.launcher/dev.aotx64.launcher.GameSurfaceActivity}"
+        ],
+        "raw": "target/tso17/L4.summary.json",
+        "change_fps_pct": 5.21,
+        "ahb_reader": [
+          "aotx_sb: AHB maxImages=16 requested=16"
+        ],
+        "ahb_id_count_log": 21,
+        "rate_request": [
+          "Surface rate=120 compatibility=default rc=0"
+        ],
+        "summary_sha256": "583a04b41fea2b94a168d79edbce30f751cb9105033a3cc5d1ce3ea4d209cf12",
+        "apk_sha256": "81749c22ca48281d5b91a78d15261b1d5818e6c71cfedf6a9228ddd830f6d3be"
+      }
+    },
+    "baseline": {
+      "file": "tasks/reports/W13-PRO.result.json",
+      "windows": [
+        "TF",
+        "LM"
+      ],
+      "metrics": {
+        "TLD": {
+          "sf": {
+            "t": [
+              137.70469164848328,
+              197.6900599002838
+            ],
+            "n": 1088,
+            "fps": 18.121085719389118,
+            "p50": 50.036,
+            "p99": 66.736,
+            "max": 83.38427543640137
+          },
+          "main_ms": 36.94039145147679,
+          "gpu_ms": 37.89908088235295,
+          "adreno": 68.724,
+          "policy7_khz": 680533,
+          "entry": 14451.03,
+          "entry_parts": {
+            "special": 2097.11,
+            "budget": 1788.03,
+            "ret_c": 226.08,
+            "ind_c": 6698.37,
+            "direct_c": 2488.05,
+            "rmw": 2075.67,
+            "bus": 21.44,
+            "ec": 1798.96,
+            "slots": 0.0
+          },
+          "duration": 60,
+          "start": "2027-01-01T20:54:41.659126"
+        },
+        "Lushfoil": {
+          "sf": {
+            "t": [
+              232.28759622573853,
+              292.19655752182007
+            ],
+            "n": 899,
+            "fps": 14.989410274731894,
+            "p50": 66.711,
+            "p99": 100.119,
+            "max": 150.07781982421875
+          },
+          "main_ms": 42.28985586368161,
+          "gpu_ms": 38.74204671857619,
+          "adreno": 58.048,
+          "policy7_khz": 1802667,
+          "entry": 26873.58,
+          "entry_parts": {
+            "special": 1338.12,
+            "budget": 3263.65,
+            "ret_c": 365.76,
+            "ind_c": 11314.27,
+            "direct_c": 9798.71,
+            "rmw": 1269.18,
+            "bus": 68.94,
+            "ec": 9564.46,
+            "slots": 0.0
+          },
+          "duration": 60,
+          "start": "2027-01-01T21:10:20.787116"
+        }
+      }
+    },
+    "jit_object": "x18/w18: 0 blr x20: 0",
+    "method": "16s SF latency. Wine leader /proc CPU ticks at CLK_TCK=100, Perfetto gpu_work_period for UID 10500, sampled policy7; entry per app frame from deltas in Wine counters. W13 used 60s windows and different warmup.",
+    "changes": [
+      "No change to ABI, spec or gates. Experimental EC methods and ntdll updates rolled back. Main Wine TID only for ASM refill.",
+      "Game Fast stack, 3 Vulkan frame slots and display rate request; ADPF game target 16666667 ns."
+    ],
+    "tso16_reference": {
+      "file": "tasks/reports/TSO16-TURBO.result.json",
+      "T540": {
+        "sf": {
+          "t": [
+            108.76531,
+            168.6899
+          ],
+          "n": 1203,
+          "fps": 20.05854,
+          "p50": 50.007,
+          "p99": 66.693,
+          "max": 83.34613
+        },
+        "main_ms": 34.7433,
+        "gpu_ms": 32.29584,
+        "adreno": 64.753,
+        "policy7_khz": 1268622,
+        "entry": 12990.49,
+        "entry_parts": {
+          "special": 2160.56,
+          "budget": 1628.26,
+          "ret_c": 227.45,
+          "ind_c": 5449.91,
+          "direct_c": 2366.46,
+          "rmw": 2141.4,
+          "bus": 19.16,
+          "ec": 1780.28,
+          "slots": 0.0
+        },
+        "duration": 60,
+        "start": "2027-01-01T18:44:01.925283"
+      },
+      "Lfinal": {
+        "sf": {
+          "t": [
+            239.05928,
+            298.93603
+          ],
+          "n": 904,
+          "fps": 15.08098,
+          "p50": 66.691,
+          "p99": 100.073,
+          "max": 450.22774
+        },
+        "main_ms": 41.78111,
+        "gpu_ms": 37.89591,
+        "adreno": 57.096,
+        "policy7_khz": 1810489,
+        "entry": 27993.19,
+        "entry_parts": {
+          "special": 1404.9,
+          "budget": 3224.24,
+          "ret_c": 373.67,
+          "ind_c": 11833.71,
+          "direct_c": 10344.27,
+          "rmw": 1331.91,
+          "bus": 72.99,
+          "ec": 10111.09,
+          "slots": 0.0
+        },
+        "duration": 60,
+        "start": "2027-01-01T18:50:33.145849"
+      }
+    },
+    "source_version": "main plus previously uncommitted W13 work. Before-images in target/tso17/base. Local Wine staging source c5be294.",
+    "target_met": {
+      "TLD FPS >=26": false,
+      "TLD CPU <30ms": false,
+      "TLD policy7 >2000MHz": false,
+      "Lushfoil >=18 FPS": false,
+      "Lushfoil C/frame <12000": false,
+      "Lushfoil Adreno >75%": false
+    },
+    "rollback": [
+      "L2: QPC, RtlEnter/LeaveCriticalSection and acquire SRW (no Release addition).",
+      "L3: BLR for 8 DXVK method candidates. Worker thread JIT refills removed. No generic dxgi or ntdll bypass added."
+    ],
+    "discarded_builds": {
+      "first": "dfef90540110fef4cae2dfd5e0837941955955bf6fbb5ccd2b533eb45c4b1871",
+      "second": "8f49a03842797901faba6079b7f7368cb6f2626d61bfc3351dbe9791b059f030",
+      "third": "d0091a50501b1de9fb7dd35fb614d78fa87c5d8452f068d7ec608489241c270f"
+    },
+    "T2_prior_window": {
+      "start": "2027-01-01T22:24:09.034929",
+      "duration": 16,
+      "sf": {
+        "t": [
+          103.8600378036499,
+          119.7765564918518
+        ],
+        "n": 295,
+        "fps": 18.471375918273324,
+        "p50": 50.003,
+        "p99": 83.337,
+        "max": 100.01635551452637
+      },
+      "avg": 54.13781866735342,
+      "gpu_ms": 37.51796610169491,
+      "adreno": 69.174,
+      "a720": 46.98,
+      "a520": 76.38,
+      "policy7_khz": 1165714,
+      "s1": 687.78,
+      "jit_s": 98535896.69295184,
+      "blocks": 5319962.82,
+      "entry": 13193.93,
+      "entry_parts": {
+        "special": 2159.15,
+        "budget": 0.02,
+        "ret_c": 216.46,
+        "ind_c": 7253.17,
+        "direct_c": 2426.34,
+        "rmw": 2139.66,
+        "bus": 19.49,
+        "ec": 1756.4,
+        "slots": 0.0
+      },
+      "ras": 97.03213103249814,
+      "ic": 45212.06,
+      "leaf": 16791.452145214524,
+      "leaf_parts": {
+        "tls": 13631.349834983499,
+        "finite": 0.0,
+        "copy": 0.0,
+        "move": 0.0,
+        "set": 0.0,
+        "cmp": 0.0,
+        "acq": 168.47524752475246,
+        "rel": 168.81848184818483,
+        "sin": 0.0,
+        "cos": 0.0,
+        "acos": 0.0,
+        "sqrt": 0.0,
+        "isnan": 0.0,
+        "tid": 1072.9372937293729,
+        "addref": 0.0,
+        "release": 0.0,
+        "qpc": 0.0,
+        "enter": 0.0,
+        "leave": 0.0,
+        "exclusive": 0.0,
+        "native": 0.0,
+        "refill": 1749.8712871287128
+      },
+      "main_ms": 35.6443398105855,
+      "WX": {
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "wine_total_wx_count": 0
+      },
+      "pass_p50": 0.9005000000000001,
+      "audio": [
+        "STARTED state=4 rate=48000 buffer=768 burst=192 low=1 frames_written=3881472 pcm=3881472 rms=0.0170901 peak=0.199286 xruns=0 underruns=0 volume=80"
+      ],
+      "ahb": [
+        10,
+        10
+      ],
+      "errors": [],
+      "modes": [
+        [
+          "960x540",
+          "submit=0"
+        ]
+      ],
+      "features": 1,
+      "residual": 1138.79,
+      "input": {
+        "xinput_connected_mask": [
+          1,
+          1
+        ],
+        "win32_input_failed": [
+          0,
+          0
+        ],
+        "input_dropped": [
+          0,
+          0
+        ],
+        "adpf_reports_sent": [
+          3931,
+          4457
+        ]
+      },
+      "slot_beg_end": [
+        0,
+        0
+      ],
+      "audio_xruns_max": 0,
+      "audio_underruns_max": 0,
+      "audio_rms_range": [
+        0.0112262,
+        0.0170901
+      ],
+      "apk": "second"
+    }
+  },
+  "hypotheses": [
+    "The loading pause on first TLD could be an EC path or normal asset loading. Not isolated. No attribution of FPS changes to individual edits from two short runs.",
+    "Stall at L2 frame 1170 with four new ntdll targets; no isolated cause."
+  ],
+  "limitations": [
+    "No broad regression testing. Strict and VA floor not retested. Object register count not a runtime scan of every generated JIT block.",
+    "No additional ARM64EC bridge left enabled. SRW release stays in Wine. New QPC, SRW and CS paths rolled back.",
+    "Doorbell checked at ASM refill, not per block. Bounded simulation limit/epoch changes still exit. 3 slots do not prove three concurrent GPU workloads.",
+    "JVM tests not part of requested fast minimum despite Java display changes.",
+    "HAL returned success to 120 Hz request but display stayed at 60 Hz. No system settings changed. Original launcher TLD profile set from 720p to requested 540p."
+  ]
+}

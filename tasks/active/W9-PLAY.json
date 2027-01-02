@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "task_id": "W9-PLAY",
+  "phase": "W9",
+  "mode": "implement",
+  "title": "Playable Android sessions on TSO15-MAX",
+  "objective": "Connect Wine audio, physical and touch controls, game library, settings and play HUD on RMX5051",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "tasks/active/W9-PLAY.json",
+      "tasks/reports/W9-PLAY.result.json",
+      "crates/runtime-core/native/**",
+      "android/w7_2a_launcher/**",
+      "tests/mre/**",
+      "target/w9/**"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "scripts/gates/**",
+      "tasks/reports/W8-2b*",
+      "crates/abi-defs/**",
+      "tasks/done/**"
+    ],
+    "max_diff_lines": 6000,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "TSO15-MAX working tree",
+    "RMX5051 <device-serial>"
+  ],
+  "deliverables": [
+    "Runtime, launcher, tests and device measurements",
+    "tasks/reports/W9-PLAY.result.json"
+  ],
+  "acceptance_gates": [
+    "Schema; MRE; host ASan UBSan LSan TSan; JVM; ARM64 live Strict and Game Fast",
+    "dev-apk; ELF alignment, WX, TLS and register checks; zipalign; v3; update-existing; game stat comparison",
+    "Game signal and XInput, overlay interactions, screenshots and 30-60s gameplay windows"
+  ],
+  "handoff": "No commits, network, audits or G9. Report skips.",
+  "rollback_policy": "Disable failing optimizations independently, preserve cache, games and existing changes."
+}

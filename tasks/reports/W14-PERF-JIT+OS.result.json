@@ -1,0 +1,163 @@
+{
+  "task_id": "W14-PERF-JIT+OS",
+  "mode": "pc_only_verification",
+  "status": "PASS_WITH_SKIPS",
+  "full_acceptance": false,
+  "full_acceptance_reason": "Strict PC-only scope: RMX5051 <device-serial> / adb / APK install / live game benchmarks, qemu-aarch64 execution, G0-G9, and sanitizers were SKIPped.",
+  "changed_files": {
+    "w14_source_files": [
+      "android/w7_2a_launcher/AndroidManifest.xml (already had android:appCategory=\"game\"; verified unchanged)",
+      "android/w7_2a_launcher/src/dev/aotx64/launcher/GameSurfaceActivity.java",
+      "crates/runtime-core/native/w7_2a_launcher_jni.c",
+      "crates/runtime-core/native/w7_1_platform.h",
+      "crates/runtime-core/native/w7_1_platform.c",
+      "crates/runtime-core/native/w10_fp_jit.h (untracked file; +20/-4 lines per @cache-dev)",
+      "crates/runtime-core/native/w6_2_jit.h",
+      "crates/runtime-core/native/w6_2_jit.c",
+      "crates/runtime-core/native/w6_2_unixlib.c",
+      "crates/runtime-core/native/w6_2_runner.c"
+    ],
+    "diff_vs_head_tracked_w14_files": "9 files changed, 7276 insertions(+), 517 deletions(-)",
+    "pre_w14_baseline_tracked_w14_files": "9 files changed, 5599 insertions(+), 503 deletions(-)",
+    "net_w14_delta_tracked_approx": "~+1677 insertions, ~+14 deletions (plus w10_fp_jit.h +20/-4)",
+    "forbidden_paths_modified": false,
+    "forbidden_paths_checked": [
+      "spec/",
+      "scripts/gates/",
+      "crates/abi-defs/",
+      "tasks/done/"
+    ]
+  },
+  "verified_facts": {
+    "host_build": {
+      "command": "clang -std=gnu11 -Wall -Wextra -Werror -O2 -fvisibility=hidden -fPIC -ffunction-sections -fdata-sections -pthread (libaotx_hodll64.so, aotx64ec.so, w6_2_runner)",
+      "rc": 0,
+      "logs": [
+        "target/w14/host_build.log",
+        "target/w14/host_runner_rebuild.log"
+      ]
+    },
+    "host_w14_smoke": {
+      "command": "target/w14/host/w6_2_runner --w14-smoke target/w14/host/aotx64ec.so target/w14/host/libaotx_hodll64.so target/w52c/dx11_window_probe.exe target/w52c/dx11_window_probe.aot",
+      "rc": 0,
+      "log": "target/w14/w14_smoke.log",
+      "results": {
+        "pe_volatile_unit_ok": true,
+        "fastnan_fastround_ok": true,
+        "ss_ps_rename_hoist_ok": true,
+        "pause_yield_ok": true,
+        "hotpage_smc_ok": true,
+        "mt_two_phase_ok": true,
+        "w14_fastnan_emits": 2,
+        "w14_fastround_emits": 2,
+        "w14_scalar_renames": 4,
+        "w14_xmm_hoists": 0,
+        "w14_hotpage_promotions": 1,
+        "w14_hotpage_checks": 16,
+        "w14_pause_yields": 3,
+        "w14_two_phase_publishes": 30,
+        "w14_volatile_elided": 0,
+        "w14_volatile_kept": 0,
+        "os_nofile_cur": 1048576,
+        "os_nofile_max": 1048576,
+        "os_esync_eventfd2": true,
+        "os_fsync_futex_waitv": "ok_einval",
+        "os_timerslack_ns": 50000,
+        "aotx_wx_count": 0
+      },
+      "bugs_caught_and_fixed_during_verification": [
+        "w6_2_runner.c:6090 w14_build_synth_pe() placed VolatileMetadata (RVA 0x1100 / file off 0x500) directly on top of LoadConfig64.VolatileMetadataPointer (lc+0x100 = file off 0x500); fixed by @runner-dev (#37) by moving vm/acc/rng to 0x520/0x540/0x560."
+      ]
+    },
+    "host_tso18_regression": {
+      "command": "target/w14/host/w6_2_runner --tso18-smoke target/w14/host/aotx64ec.so target/w14/host/libaotx_hodll64.so target/w52c/dx11_window_probe.exe target/w52c/dx11_window_probe.aot",
+      "rc": 0,
+      "log": "target/w14/tso18_smoke.log",
+      "results": {
+        "s1a_s1b_equiv_ok": true,
+        "multiblock_ok": true,
+        "xmm_residency_ok": true,
+        "callret2_ok": true,
+        "flagm_and_fallback_ok": true,
+        "peepholes_ok": true,
+        "bench_blocks_before": 3501,
+        "bench_blocks_after": 2,
+        "bench_ns_before": 204760,
+        "bench_ns_after": 185341,
+        "tso18_superblocks": 4,
+        "tso18_back_edges_linked": 2,
+        "tso18_xmm_kept": 3,
+        "tso18_callret2_hits": 21,
+        "tso18_callret2_mismatches": 111,
+        "tso18_flagm_emits": 3,
+        "tso18_peephole_hits": 9,
+        "dcache_roundtrip_ok": true,
+        "dcache_rx_strict": true,
+        "dcache_wx_count": 0,
+        "dcache_lru_evicted": 1
+      }
+    },
+    "scan_pe_staging": {
+      "command": "target/w14/host/w6_2_runner --scan-pe <6 local PE32+ files>",
+      "rc": 0,
+      "log": "target/w14/scan_pe.log",
+      "files": [
+        { "path": "$HOME/aotx64_staging/w62/out/dxvk/d3d11.dll", "rc": 0, "is_pe32_plus": true, "has_metadata": false, "size_of_image": 7888896 },
+        { "path": "$HOME/aotx64_staging/w62/out/dxvk/dxgi.dll", "rc": 0, "is_pe32_plus": true, "has_metadata": false, "size_of_image": 5271552 },
+        { "path": "$HOME/aotx64_staging/w63/compiled/fex.exe", "rc": 0, "is_pe32_plus": true, "has_metadata": false, "size_of_image": 8085504 },
+        { "path": "$HOME/aotx64_staging/w62/out/wine/lib/wine/aarch64-windows/ntoskrnl.exe", "rc": 0, "is_pe32_plus": true, "has_metadata": false, "size_of_image": 1179648 },
+        { "path": "$HOME/aotx64_staging/w11_compat/arm/d3d11.dll", "rc": 0, "is_pe32_plus": true, "has_metadata": false, "size_of_image": 7888896 },
+        { "path": "target/w52c/dx11_window_probe.exe", "rc": 0, "is_pe32_plus": true, "has_metadata": false, "size_of_image": 20480 }
+      ]
+    },
+    "manifest_and_java_check": {
+      "source_manifest": "android/w7_2a_launcher/AndroidManifest.xml:14 android:appCategory=\"game\"",
+      "apk_manifest_aapt2": "android:appCategory(0x01010545)=0 (CATEGORY_GAME), versionName=\"0.8.2b\", package=\"dev.aotx64.launcher\"",
+      "classes_dex_rebuilt": true,
+      "javac_status": "PASS via build_w8_2b_apk.sh --dev-apk (-Werror -source 11 -target 11 against android-35/android.jar)"
+    },
+    "arm64_builds": {
+      "w6_2_runner_dev_apk": {
+        "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+        "rc": 0,
+        "log": "target/w14/build_w62_dev_apk.log"
+      },
+      "w8_2b_dev_apk": {
+        "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+        "rc": 0,
+        "log": "target/w14/build_w82b_dev_apk.log",
+        "source_apk": "target/w82b/aotx64-launcher-debug.apk",
+        "deliverable_apk": "target/w14/W14-PERF-JIT+OS.apk",
+        "apk_size_bytes": 87093798,
+        "apk_sha256": "25c8512a5da374d9cab64eab37868add57ce9d05aa44ae70870d0e1f53986e7d",
+        "signature_scheme_v3": true,
+        "libs_packaged": 41,
+        "aarch64_pe_unresolved_imports": 0,
+        "i386_pe_unresolved_imports": 0,
+        "version_name": "0.8.2b"
+      }
+    },
+    "arm64_elf_invariants": {
+      "log": "target/w14/elf_invariants.log",
+      "rc": 0,
+      "artifacts": {
+        "target/native-arm64/aotx64ec.so": { "loads": 4, "align": "0x4000", "wx": 0, "gnu_stack": "RW", "emutls": 0, "x18_hits": 0, "size": 380304, "sha256": "fcc2ac2179a8ad8dab4c186ee0f463da16623ddb0e5c113651410ed7a7b06757" },
+        "target/native-arm64/w6_2_runner": { "loads": 4, "align": "0x4000", "wx": 0, "gnu_stack": "RW", "emutls": 0, "x18_hits": 0, "size": 304032, "sha256": "436897a8aeb2a911ec8d41dd921def95feb4aa26464b261beca64d66a338932a" },
+        "target/native-arm64/libaotx_launcher_jni.so": { "loads": 4, "align": "0x4000", "wx": 0, "gnu_stack": "RW", "emutls": 0, "x18_hits": 0, "size": 231520, "sha256": "e757b473d3a781da6a5f1a674920a519eaf4b07fb06d5fac9959e94465e68d5c" },
+        "target/native-arm64/w6_2_jit.o": { "emutls": 0, "x18_hits": 0, "size": 244552, "sha256": "642d0e6ed46cf73a7694d94e5a7f0f48d8c62797874a4dd4b076e0815258c624" },
+        "target/native-arm64/w6_2_unixlib.o": { "emutls": 0, "x18_hits": 0, "size": 253632, "sha256": "2ecb393293514f4c296f8de0df9de09db33a2464943c319b102e4c9f87321cc7" },
+        "target/native-arm64/w7_1_platform.o": { "emutls": 0, "x18_hits": 0, "size": 56712, "sha256": "1fa58c82132c778e5f59b0362ab4b3d71630d1322c1a3a3c94d578602d193e2e" },
+        "target/w82b/arm64/w7_2a_launcher_jni.o": { "emutls": 0, "x18_hits": 0, "size": 263024, "sha256": "c3218ac9670c7f7eb235ce62b27cd2611e423d40aaa69370de3c53a8b92408c9" }
+      }
+    }
+  },
+  "skipped_checks": [
+    { "name": "qemu-aarch64", "status": "SKIP", "reason": "qemu-aarch64 is not installed on host; installation forbidden in PC-only offline mode." },
+    { "name": "G0-G9, sanitizers, JVM tests, RMX5051/adb/live game launches", "status": "SKIP", "reason": "Strict PC-only verification scope." }
+  ],
+  "limitations": [
+    "In host --w14-smoke, w14_xmm_hoists=0 and w14_volatile_elided/kept=0 because the runner smoke harness did not attach a PE volatile metadata table to aotx64ec.so or exercise the RIP-relative loop-invariant MOVAPS/MOVUPS/MOVDQA hoist counter (@jit-dev verified hoists=1 and vol kept=1/elided=2 in standalone unit test, #35).",
+    "Local staging PE32+ files scanned (dxvk d3d11/dxgi, fex.exe, Wine ntoskrnl.exe, dx11_window_probe.exe) are MinGW/Wine builds without Microsoft CHPE Volatile Metadata (all returned rc=0, valid=true, is_pe32_plus=true, has_metadata=false); real Volatile Metadata parsing was verified via synthetic PE32+ tests.",
+    "PC host smoke tests run the x86_64 host oracle in w6_2_jit.c rather than executing emitted ARM64 machine code; Android 15 GameState/RLIMIT_NOFILE/WINEESYNC/WINEFSYNC/PR_SET_TIMERSLACK runtime behavior and emitted ARM64 W14 codegen require RMX5051 or qemu-aarch64."
+  ]
+}

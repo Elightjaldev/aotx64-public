@@ -1,0 +1,768 @@
+{
+  "task_id": "W10.1",
+  "base": "main / bf577e58c7300885caa375a0eecb3a528702dc2a + W9-PLAY and pre-existing W10.1 changes",
+  "status": "Variant B / local verification passed; partial acceptance",
+  "facts": {
+    "wine": {
+      "repo": "https://github.com/GameNative/proton-wine.git",
+      "tag": "proton-11.0-3-20261226",
+      "commit": "c5be294eb42e7c97641c56e7f7f9b87a7c49d314",
+      "version": "Wine 11.0",
+      "configure": "--host=aarch64-linux-android28 --enable-archs=arm64ec,aarch64 --enable-win64",
+      "root": "$HOME/aotx64_staging/w62/out/wine/lib/wine/aarch64-windows",
+      "refs": [
+        "out/MANIFEST.json",
+        "build/wine-bionic/config.log",
+        "src/wine/dlls/wow64/{syscall.c,wow64_private.h}",
+        "src/wine/dlls/wow64cpu/{wow64cpu.spec,cpu.c}",
+        "src/wine/dlls/ntdll/unix/{loader.c,virtual.c}",
+        "src/wine/include/winternl.h",
+        "src/wine/loader/wine.inf.in"
+      ],
+      "found": {
+        "ntdll.dll": "ac33a202440552dc60f374e125da5406397a6c60c71e78f66a739bff49b98709",
+        "wow64.dll": "241a2bacb9c16267973419e29ce8951422654efa9a1904cdac446ec01e862fdb",
+        "wow64win.dll": "207e25a2b6c37528de24433ba792daf9774aaabe24d67290028efeafbf3e3351",
+        "xtajit64.dll": "2dfe700121aaeac2d7369e0193788eee1a546dd6307056f6f5ad64ecf162b064"
+      },
+      "missing_native": [
+        "wow64cpu.dll",
+        "xtajit.dll",
+        "libwow64fex.dll"
+      ],
+      "model": "ARM64EC/ARM64X x64 via aotx64ec.dll, ARM64 wow64.dll; no native i386-windows tree for New WoW64. xtajit64.dll is not an x86 backend.",
+      "scope": "Repository, third_party, target, 61 initial APKs / 11 distinct embedded archives, Android staging. /opt/wine-cachyos/lib/wine/i386-windows is x86-host Wine 10.0, not used.",
+      "missing_directory": "wine/lib/wine/i386-windows",
+      "missing_requested_set": [
+        "ntdll.dll",
+        "kernel32.dll",
+        "kernelbase.dll",
+        "user32.dll",
+        "gdi32.dll",
+        "advapi32.dll",
+        "msvcrt.dll",
+        "ucrtbase.dll",
+        "ole32.dll",
+        "winmm.dll",
+        "dinput8.dll"
+      ]
+    },
+    "cpu": {
+      "calling_convention": "WINAPI, native ARM64; TurboThunkControl optional, not requested by Wine wow64/syscall.c; enable returns STATUS_NOT_SUPPORTED",
+      "abi": {
+        "void(void)": [
+          "BTCpuProcessInit",
+          "BTCpuThreadInit",
+          "BTCpuSimulate"
+        ],
+        "void *(void)": [
+          "BTCpuGetBopCode",
+          "__wine_get_unix_opcode"
+        ],
+        "NTSTATUS(HANDLE,HANDLE,void*,WOW64_CONTEXT*)": [
+          "BTCpuGetContext",
+          "BTCpuSetContext"
+        ],
+        "NTSTATUS(EXCEPTION_POINTERS*)": [
+          "BTCpuResetToConsistentState"
+        ],
+        "void(const void*,SIZE_T)": [
+          "BTCpuFlushInstructionCache2",
+          "BTCpuFlushInstructionCacheHeavy"
+        ],
+        "void(HANDLE,BOOL,NTSTATUS)": [
+          "BTCpuProcessTerm"
+        ],
+        "BOOLEAN(UINT)": [
+          "BTCpuIsProcessorFeaturePresent"
+        ],
+        "NTSTATUS(ULONG)": [
+          "BTCpuTurboThunkControl"
+        ]
+      },
+      "registry": "HKLM\\Software\\Microsoft\\Wow64\\x86 default REG_SZ aotx_wow64cpu.dll (new prefix_x86 only, packaged arm64 INF NOCLOBBER)",
+      "selection": "wow64/syscall.c queries default HKLM value in native view. HODLL/WINEWOW64 are not used to select this x86 backend.",
+      "mode": "W62_MODE_X86_32 / 0x014c / Unix table index 16",
+      "context": "Wine WOW64_CONTEXT 716 bytes, Eip +184 Esp +196 SegFs +144. TEB32=TEB64+signed WowTebOffset at 0x180c. BOP: EAX service, args ESP+8, restore EIP=[ESP] and ESP+=4; do not overwrite new control state.",
+      "unit_ARM64": {
+        "wow64_init": 1,
+        "wow64_sim_enter": 6,
+        "wow64_syscall_exit": 2,
+        "NT_boundary": "doubles",
+        "unixlib": "real"
+      },
+      "hello": {
+        "file": "target/w9/w10/hello_x86.exe",
+        "sha256": "a3c49dde78010139873a148ab56eb4e15138c9c00692a905fbbd0169003215bd",
+        "machine": "0x014c",
+        "magic": "0x10b",
+        "image_base": "0x00400000",
+        "import_call": "KERNEL32.ExitProcess(0)",
+        "execution": "SKIP B"
+      }
+    },
+    "VA": {
+      "strict_first": {
+        "jit.rw": {
+          "bytes": 67108864,
+          "W9": "0x7182600000",
+          "W10": "0x7938090000"
+        },
+        "jit.rx": {
+          "bytes": 67108864,
+          "W9": "0x717e600000",
+          "W10": "0x7934090000"
+        },
+        "jit.slots": {
+          "bytes": 58720256,
+          "W9": "0x717ae00000",
+          "W10": "0x7930890000"
+        },
+        "jit.page_heads": {
+          "bytes": 262144,
+          "W9": "0x72089a0000",
+          "W10": "0x79c16e0000"
+        },
+        "jit.occupied": {
+          "bytes": 65536,
+          "W9": "0x7209310000",
+          "W10": "0x79c4180000"
+        },
+        "aot.rw": {
+          "bytes": 16384,
+          "W9": "0x72092e0000",
+          "W10": "0x79c4150000"
+        },
+        "aot.rx": {
+          "bytes": 16384,
+          "W9": "0x7209270000",
+          "W10": "0x79c40e0000"
+        },
+        "pgo.image": {
+          "bytes": 196656,
+          "W9": "0xb400007343d40000",
+          "W10": "0x79c17c0000"
+        },
+        "pgo.rows": {
+          "bytes": 196608,
+          "W9": "0xb400007343e30000",
+          "W10": "0x79c1750000"
+        }
+      },
+      "notes": "ASLR examples; W9 ARM64 wrapped replay, PGO from target/w9/w10/trace-w9/log, W10 Strict. Tagged heap addresses printed unchanged. JIT/AOT RW,RX alias one fd per pair. Surface SHM contains input and PCM. Volumes per buffer, not RSS.",
+      "replay_RMX5051": {
+        "audio.ring": {
+          "bytes": 65536,
+          "W9": [
+            "0xb400007f1da30000"
+          ],
+          "W10": [
+            "0x73abd70000"
+          ]
+        },
+        "surface.launcher": {
+          "bytes": 4278272,
+          "W9": [
+            "0x7efd630000"
+          ],
+          "W10": [
+            "0x72ff010000"
+          ]
+        },
+        "surface.wine": {
+          "bytes": 4278272,
+          "W9": [
+            "0x7efd210000"
+          ],
+          "W10": [
+            "0x72febf0000"
+          ]
+        },
+        "input": {
+          "bytes": 29072,
+          "W9": [
+            "0x7efd630000",
+            "0x7efd210000"
+          ],
+          "W10": [
+            "0x72ff010000",
+            "0x72febf0000"
+          ]
+        },
+        "pcm": {
+          "bytes": 65568,
+          "W9": [
+            "0x7efd637190",
+            "0x7efd217190"
+          ],
+          "W10": [
+            "0x72ff017190",
+            "0x72febf7190"
+          ]
+        },
+        "fallback.rgba": {
+          "bytes": 2073600,
+          "W9": [
+            "0xb400007efcc00000"
+          ],
+          "W10": [
+            "0x73abad0000"
+          ]
+        }
+      },
+      "trace_counts": {
+        "strict": 377,
+        "fast": 372,
+        "tld": 22,
+        "wow_live2": 2
+      },
+      "low_maps": 0,
+      "all_addresses": "target/w9/w101/VA.json",
+      "stack_adjustments_16byte": 16
+    },
+    "apk": {
+      "path": "target/w9/w101/w101.apk",
+      "sha256": "9f9ffb0033b61028087a4dd7ae4081b00070df1c1eb06f21543b07195f81efc0",
+      "installed_identical": true,
+      "zipalign_P16_4": true,
+      "signature_v3": true,
+      "ELF_count": 41,
+      "LOAD_count": 159,
+      "LOAD_align": "0x4000",
+      "emutls": 0,
+      "own_x18_w18": 0,
+      "details": {
+        "ELF": {
+          "libaotx_launcher_jni.so": 4,
+          "libaotx_surface_bridge.so": 4,
+          "libaotx_hodll64.so": 4,
+          "libaotx64ec.so": 4,
+          "aotx64ec.so": 4,
+          "libandroid-shmem.so": 4,
+          "libfreetype.so": 3,
+          "libwine_bin.so": 4,
+          "libwine_preloader.so": 4,
+          "libwine_wineserver.so": 4,
+          "libwine_unix_avicap32.so": 4,
+          "libwine_unix_bcrypt.so": 3,
+          "libwine_unix_crypt32.so": 4,
+          "libwine_unix_ctapi32.so": 4,
+          "libwine_unix_dnsapi.so": 4,
+          "libwine_unix_dwrite.so": 4,
+          "libwine_unix_kerberos.so": 3,
+          "libwine_unix_localspl.so": 4,
+          "libwine_unix_mountmgr.so": 4,
+          "libwine_unix_msv1_0.so": 4,
+          "libwine_unix_netapi32.so": 3,
+          "libwine_unix_nsiproxy.so": 4,
+          "libwine_unix_ntdll.so": 4,
+          "libwine_unix_odbc32.so": 4,
+          "libwine_unix_opencl.so": 4,
+          "libwine_unix_opengl32.so": 4,
+          "libwine_unix_qcap.so": 4,
+          "libwine_unix_secur32.so": 3,
+          "libwine_unix_win32u.so": 4,
+          "libwine_unix_windows.media.speech.so": 4,
+          "libwine_unix_winebth.so": 4,
+          "libwine_unix_winebus.so": 4,
+          "libwine_unix_winedmo.so": 4,
+          "libwine_unix_wineps.so": 4,
+          "libwine_unix_winevulkan.so": 4,
+          "libwine_unix_winspool.so": 4,
+          "libwine_unix_ws2_32.so": 4,
+          "libwine_unix_winepulse.so": 4,
+          "libwine_unix_xinput1_3.so": 4,
+          "libwine_unix_xinput1_4.so": 4,
+          "libwine_unix_xinput9_1_0.so": 4
+        },
+        "own": [
+          "libaotx_launcher_jni.so",
+          "libaotx_surface_bridge.so",
+          "libaotx_hodll64.so",
+          "libaotx64ec.so",
+          "aotx64ec.so",
+          "libwine_unix_winepulse.so",
+          "libwine_unix_xinput1_3.so",
+          "libwine_unix_xinput1_4.so",
+          "libwine_unix_xinput9_1_0.so",
+          "aotx_wow64cpu.dll",
+          "aotx64ec.dll",
+          "winepulse.drv",
+          "xinput1_3.dll",
+          "xinput1_4.dll",
+          "xinput9_1_0.dll"
+        ],
+        "exports": [
+          "BTCpuFlushInstructionCache2",
+          "BTCpuFlushInstructionCacheHeavy",
+          "BTCpuGetBopCode",
+          "BTCpuGetContext",
+          "BTCpuIsProcessorFeaturePresent",
+          "BTCpuProcessInit",
+          "BTCpuProcessTerm",
+          "BTCpuResetToConsistentState",
+          "BTCpuSetContext",
+          "BTCpuSimulate",
+          "BTCpuThreadInit",
+          "BTCpuTurboThunkControl",
+          "__wine_get_unix_opcode"
+        ],
+        "dllhash": "63bcd256b3c9a5b751de295050b4179e40bcd4ddaba8a5750a8a06194b12dc35"
+      },
+      "device": "RMX5051 / Android 15",
+      "update": "adb install --no-incremental -r; no clear/uninstall. firstInstallTime unchanged. run-as unavailable; private dxvk_cache contents not compared."
+    },
+    "launcher": {
+      "path": "target/w9/w101/home.png",
+      "badges": [
+        "The Long Dark: x64",
+        "Lushfoil: x64",
+        "Mafia II Classic: x86 (WoW64)"
+      ]
+    },
+    "TLD": {
+      "samples": 76,
+      "wine_scans": 73,
+      "max_WX": 0,
+      "max_slot_flips": 0,
+      "slot_samples": 619,
+      "AHB_samples": 236,
+      "last_AHB_idx": "6780",
+      "staged": 0,
+      "last_AAudio": {
+        "state": "4",
+        "rate": "48000",
+        "buffer": "768",
+        "burst": "192",
+        "low": "1",
+        "frames_written": "5336832",
+        "pcm": "5336832",
+        "rms": "0.0063669",
+        "peak": "0.114192",
+        "xruns": "0",
+        "underruns": "0",
+        "volume": "80"
+      },
+      "AAudio_samples": 37,
+      "peak_sampled_rss_mb": 1917.69,
+      "stopped": true,
+      "addresses": {
+        "surface.launcher": "0x716e3e0000",
+        "input": "0x716e3e0000",
+        "pcm": "0x716e3e7190",
+        "audio.ring": "0x7228840000",
+        "surface.wine": "0x7b433e0000"
+      },
+      "XInput_A_down": 3,
+      "XInput_up_or_initial": 4,
+      "tso": 1,
+      "fast_fp": true,
+      "screen": "target/w9/w101/iron-road.png",
+      "intro_video": "Player.log: intro_cards.mp4 unsupported 0xc00d36c4; also present in previous log. Title reached."
+    },
+    "games_stat": {
+      "fields": "name, size, atime, mtime, ctime, inode, mode",
+      "records": 18747,
+      "changed": 0,
+      "sha256": "fca08d425f051ec1f07618bc8b322185c1de76b7ecf5290a18ee82561ebe2c25"
+    },
+    "arm64": {
+      "strict": {
+        "runner": "w6_2_runner",
+        "mode": "--live",
+        "btcpu_process_init_ok": true,
+        "btcpu_simulate_calls": 94680,
+        "aot_hits": 33751,
+        "jit_hits": 867144,
+        "jit_blocks_compiled": 1328,
+        "jit_hwcap_lrcpc": 1,
+        "jit_hwcap_ilrcpc": 1,
+        "jit_sigbus_deopts": 42,
+        "jit_dfe_elided": 7,
+        "stage1_fallback_entries": 51619,
+        "rwx_reject_count": 3,
+        "w6_2_f1_concurrent_retire_ok": true,
+        "w6_2_f2_proc_lifecycle_tsan_ok": true,
+        "w6_2_f3_dll_init_ok": true,
+        "w6_2_f6_range_and_prot_ok": true,
+        "w7_1_pgo_teardown_tsan_ok": true,
+        "w7_1_hwcap_gate_ok": true,
+        "w7_2a_hwcap_sha256_mismatch_ok": true,
+        "w8_2b_stage1b_jit_ok": true,
+        "w8_2b_scalar_tso_ok": true,
+        "w8_2b_sigbus_16b_deopt_ok": true,
+        "w8_2b_dfe_ok": true,
+        "w8_2b_macro_fusion_ok": true,
+        "w8_2b_lushfoil_top_opcodes_ok": true,
+        "w8_2b_lushfoil_simd_div_ok": true,
+        "bank_switches": 3,
+        "overlap_lost_updates": 0,
+        "smc_revoke_rounds": 96,
+        "maps_scan_ok": true,
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "fast_fp_samples": 0
+      },
+      "fast": {
+        "runner": "w6_2_runner",
+        "mode": "--live",
+        "btcpu_process_init_ok": true,
+        "btcpu_simulate_calls": 105589,
+        "aot_hits": 45649,
+        "jit_hits": 499665,
+        "jit_blocks_compiled": 1322,
+        "jit_hwcap_lrcpc": 1,
+        "jit_hwcap_ilrcpc": 1,
+        "jit_sigbus_deopts": 42,
+        "jit_dfe_elided": 7,
+        "stage1_fallback_entries": 51830,
+        "rwx_reject_count": 3,
+        "w6_2_f1_concurrent_retire_ok": true,
+        "w6_2_f2_proc_lifecycle_tsan_ok": true,
+        "w6_2_f3_dll_init_ok": true,
+        "w6_2_f6_range_and_prot_ok": true,
+        "w7_1_pgo_teardown_tsan_ok": true,
+        "w7_1_hwcap_gate_ok": true,
+        "w7_2a_hwcap_sha256_mismatch_ok": true,
+        "w8_2b_stage1b_jit_ok": true,
+        "w8_2b_scalar_tso_ok": true,
+        "w8_2b_sigbus_16b_deopt_ok": true,
+        "w8_2b_dfe_ok": true,
+        "w8_2b_macro_fusion_ok": true,
+        "w8_2b_lushfoil_top_opcodes_ok": true,
+        "w8_2b_lushfoil_simd_div_ok": true,
+        "bank_switches": 3,
+        "overlap_lost_updates": 0,
+        "smc_revoke_rounds": 96,
+        "maps_scan_ok": true,
+        "aotx_wx_count": 0,
+        "total_wx_count": 0,
+        "fast_fp_samples": 18
+      }
+    }
+  },
+  "hypotheses": [],
+  "limits": [
+    "No i386-windows or PE32 interpreter/JIT. BOP only. No live x86 initialization, loader, syscall or ExitProcess claim. Host/ARM64 CPU test uses NT boundary doubles and real unixlib.",
+    "Unknown Eip terminates with 0xc0000002. Invalid ESP/read returns 0xc0000005. Reset and flush are stateless; no x86 JIT cache.",
+    "Physical RSS equality not established. Ranges checked for our maps only, not Android or Wine internal allocation. No RGBA fallback under AHB.",
+    "No change to an existing system.reg. No live Wine validation of x86 registry. No physical pad or Lushfoil session in this phase.",
+    "No guest CPU beyond the BOP path. List of missing i386 modules is for requested set, not a complete dependency closure. No separate W9 gameplay benchmark or exact RSS parity claim."
+  ],
+  "commands": [
+    {
+      "id": "mre",
+      "cmd": "bash tests/mre/w10-wow64.sh",
+      "rc": 134,
+      "log": "target/w9/w101/mre.log",
+      "reason": "Expected RED: BOP with unreadable ESP incremented syscall_exit before stack read. Fixed; wow_host2/wow_live2 pass."
+    },
+    {
+      "id": "wow_host",
+      "cmd": "bash tests/mre/w10-wow64.sh",
+      "rc": 0,
+      "log": "target/w9/w101/wow_host.log"
+    },
+    {
+      "id": "wow_live",
+      "cmd": "bash tests/mre/w10-wow64.sh --live",
+      "rc": 0,
+      "log": "target/w9/w101/wow_live.log"
+    },
+    {
+      "id": "runner_asan",
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan",
+      "rc": 0,
+      "log": "target/w9/w101/runner_asan.log"
+    },
+    {
+      "id": "g1",
+      "cmd": "bash scripts/gates/g1_build_lint.sh",
+      "rc": 0,
+      "log": "target/w9/w101/g1.log"
+    },
+    {
+      "id": "w82c",
+      "cmd": "env AOTX_VA_TRACE=1 bash tests/mre/w8-2c.sh",
+      "rc": 0,
+      "log": "target/w9/w101/w82c.log"
+    },
+    {
+      "id": "g3",
+      "cmd": "bash scripts/gates/g3_determinism.sh",
+      "rc": 0,
+      "log": "target/w9/w101/g3.log"
+    },
+    {
+      "id": "g4",
+      "cmd": "bash scripts/gates/g4_safety_tests.sh",
+      "rc": 0,
+      "log": "target/w9/w101/g4.log"
+    },
+    {
+      "id": "runner_tsan",
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan",
+      "rc": 0,
+      "log": "target/w9/w101/runner_tsan.log"
+    },
+    {
+      "id": "w9",
+      "cmd": "bash tests/mre/w9-play.sh",
+      "rc": 0,
+      "log": "target/w9/w101/w9.log"
+    },
+    {
+      "id": "tso15",
+      "cmd": "bash tests/mre/tso15-max.sh --host",
+      "rc": 0,
+      "log": "target/w9/w101/tso15.log"
+    },
+    {
+      "id": "g5",
+      "cmd": "bash scripts/gates/g5_pe_smoke.sh",
+      "rc": 0,
+      "log": "target/w9/w101/g5.log"
+    },
+    {
+      "id": "g6",
+      "cmd": "bash scripts/gates/g6_oracle_selftest.sh",
+      "rc": 0,
+      "log": "target/w9/w101/g6.log"
+    },
+    {
+      "id": "g8",
+      "cmd": "bash scripts/gates/g8_budget_baseline.sh",
+      "rc": 0,
+      "log": "target/w9/w101/g8.log"
+    },
+    {
+      "id": "runner_build",
+      "cmd": "bash crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+      "rc": 0,
+      "log": "target/w9/w101/runner_build.log"
+    },
+    {
+      "id": "prior",
+      "cmd": "bash target/w9/w101/live prior",
+      "rc": 0,
+      "log": "target/w9/w101/prior.log"
+    },
+    {
+      "id": "strict",
+      "cmd": "bash target/w9/w101/live strict",
+      "rc": 0,
+      "log": "target/w9/w101/strict.log"
+    },
+    {
+      "id": "fast",
+      "cmd": "bash target/w9/w101/live fast",
+      "rc": 0,
+      "log": "target/w9/w101/fast.log"
+    },
+    {
+      "id": "wow_host2",
+      "cmd": "bash tests/mre/w10-wow64.sh",
+      "rc": 0,
+      "log": "target/w9/w101/wow_host2.log"
+    },
+    {
+      "id": "wow_live2",
+      "cmd": "bash tests/mre/w10-wow64.sh --live",
+      "rc": 0,
+      "log": "target/w9/w101/wow_live2.log"
+    },
+    {
+      "id": "jvm",
+      "cmd": "bash crates/runtime-core/native/build_w8_2b_apk.sh --jvm-tests",
+      "rc": 0,
+      "log": "target/w9/w101/jvm.log"
+    },
+    {
+      "id": "host_asan",
+      "cmd": "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-asan",
+      "rc": 0,
+      "log": "target/w9/w101/host_asan.log"
+    },
+    {
+      "id": "host_tsan",
+      "cmd": "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-tsan",
+      "rc": 0,
+      "log": "target/w9/w101/host_tsan.log"
+    },
+    {
+      "id": "apk",
+      "cmd": "bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "rc": 0,
+      "log": "target/w9/w101/apk.log"
+    },
+    {
+      "id": "before",
+      "cmd": "bash target/w9/w101/stat before",
+      "rc": 0,
+      "log": "target/w9/w101/before.log"
+    },
+    {
+      "id": "zipalign",
+      "cmd": "$HOME/Android/Sdk/build-tools/35.0.0/zipalign -c -P 16 4 target/w9/w101/w101.apk",
+      "rc": 0,
+      "log": "target/w9/w101/zipalign.log"
+    },
+    {
+      "id": "signature",
+      "cmd": "$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose target/w9/w101/w101.apk",
+      "rc": 0,
+      "log": "target/w9/w101/signature.log"
+    },
+    {
+      "id": "package",
+      "cmd": "python target/w9/w101/package.py w101",
+      "rc": 1,
+      "log": "target/w9/w101/package.log",
+      "reason": "Verifier wrongly expected xtajit64.dll in package. W9 uses aotx64ec.dll; staged xtajit64.dll is not the x86 backend."
+    },
+    {
+      "id": "package2",
+      "cmd": "python target/w9/w101/package.py w101",
+      "rc": 1,
+      "log": "target/w9/w101/package2.log",
+      "reason": "llvm-objdump rejected hybrid winepulse.drv RVA. Checked executable sections via llvm-mc and original .o files instead."
+    },
+    {
+      "id": "package3",
+      "cmd": "python target/w9/w101/package.py w101",
+      "rc": 0,
+      "log": "target/w9/w101/package3.log"
+    },
+    {
+      "id": "update",
+      "cmd": "bash target/w9/w101/install --update-existing",
+      "rc": 0,
+      "log": "target/w9/w101/update.log"
+    },
+    {
+      "id": "session",
+      "cmd": "bash target/w9/w101/tld",
+      "rc": 0,
+      "log": "target/w9/w101/session.log"
+    },
+    {
+      "id": "pad1",
+      "cmd": "bash target/w9/w101/pad",
+      "rc": 0,
+      "log": "target/w9/w101/pad1.log"
+    },
+    {
+      "id": "pad2",
+      "cmd": "bash target/w9/w101/pad",
+      "rc": 0,
+      "log": "target/w9/w101/pad2.log"
+    },
+    {
+      "id": "pad3",
+      "cmd": "bash target/w9/w101/pad",
+      "rc": 0,
+      "log": "target/w9/w101/pad3.log"
+    },
+    {
+      "id": "leave",
+      "cmd": "bash target/w9/w101/leave",
+      "rc": 0,
+      "log": "target/w9/w101/leave.log"
+    },
+    {
+      "id": "checks",
+      "cmd": "python target/w9/w101/verify_game.py",
+      "rc": 0,
+      "log": "target/w9/w101/checks.log"
+    },
+    {
+      "id": "after",
+      "cmd": "bash target/w9/w101/stat after",
+      "rc": 0,
+      "log": "target/w9/w101/after.log"
+    },
+    {
+      "id": "replay",
+      "cmd": "bash target/w9/w101/replay",
+      "rc": 1,
+      "log": "target/w9/w101/replay.log",
+      "reason": "Missing metrics object in comparison harness; linked metrics and upscaler; replay2 PASS."
+    },
+    {
+      "id": "replay2",
+      "cmd": "bash target/w9/w101/replay",
+      "rc": 0,
+      "log": "target/w9/w101/replay2.log"
+    },
+    {
+      "id": "details",
+      "cmd": "python target/w9/w101/static.py",
+      "rc": 1,
+      "log": "target/w9/w101/details.log",
+      "reason": "Unanchored register regex matched 0x180004000. Word boundary check details2 PASS."
+    },
+    {
+      "id": "details2",
+      "cmd": "python target/w9/w101/static.py",
+      "rc": 0,
+      "log": "target/w9/w101/details2.log"
+    }
+  ],
+  "environment": "source target/w9/w101/env; for G1,G3-G6,G8 use CARGO_TARGET_DIR=$V/cargo. CARGO_NET_OFFLINE=true.",
+  "gates": {
+    "PASS": [
+      "G1",
+      "G3",
+      "G4",
+      "G5",
+      "G6",
+      "G8"
+    ],
+    "SKIP": {
+      "G0": "No W10.1 active task per user; W9 scope is unrelated",
+      "G2": "Audits prohibited",
+      "G7": "Calls G2 audit unconditionally; ARM64 live run separately",
+      "G9": "Explicitly prohibited"
+    }
+  },
+  "changed_files": [
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java",
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/PeMachine.java",
+    "android/w7_2a_launcher/test/W10JvmTest.java",
+    "android/w7_2a_launcher/test/W72cJvmTest.java",
+    "crates/runtime-core/native/build_w7_2c_apk.sh",
+    "crates/runtime-core/native/w10_pe.sh",
+    "crates/runtime-core/native/w10_prefix.h",
+    "crates/runtime-core/native/w10_va.h",
+    "crates/runtime-core/native/w10_wow64.h",
+    "crates/runtime-core/native/w10_wow64cpu.def",
+    "crates/runtime-core/native/w10_wow64cpu_dll.c",
+    "crates/runtime-core/native/w6_2_jit.c",
+    "crates/runtime-core/native/w6_2_unixlib.c",
+    "crates/runtime-core/native/w6_2_unixlib.h",
+    "crates/runtime-core/native/w7_2a_launcher_jni.c",
+    "crates/runtime-core/native/w7_2a_surface_bridge.c",
+    "crates/runtime-core/native/w7_2b_audio.c",
+    "crates/runtime-core/native/w9_mmdev.c",
+    "tests/mre/w10-wow64.sh",
+    "tests/mre/w10_cpu.c",
+    "tests/mre/w10_hello_x86.c",
+    "tasks/reports/W10.1.result.json"
+  ],
+  "current_delta": [
+    "crates/runtime-core/native/build_w7_2c_apk.sh",
+    "crates/runtime-core/native/w10_pe.sh",
+    "crates/runtime-core/native/w10_va.h",
+    "crates/runtime-core/native/w10_wow64.h",
+    "crates/runtime-core/native/w10_wow64cpu_dll.c",
+    "crates/runtime-core/native/w6_2_jit.c",
+    "crates/runtime-core/native/w6_2_unixlib.c",
+    "crates/runtime-core/native/w7_2a_launcher_jni.c",
+    "crates/runtime-core/native/w9_mmdev.c",
+    "tests/mre/w10-wow64.sh",
+    "tests/mre/w10_cpu.c",
+    "tasks/reports/W10.1.result.json"
+  ],
+  "diff_lines_vs_w9_excluding_report": 737,
+  "previous_report": "target/w9/w101/previous.json"
+}

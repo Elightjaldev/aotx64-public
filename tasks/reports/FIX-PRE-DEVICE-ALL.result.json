@@ -1,0 +1,821 @@
+{
+  "task_id": "FIX-PRE-DEVICE-ALL",
+  "mode": "pc-only-independent-verification",
+  "branch": "main",
+  "spec_and_gates_integrity": {
+    "git_diff_spec_scripts_gates_bytes": 0,
+    "g2_weakened_or_bypassed": false,
+    "verified": true
+  },
+  "fixes_table": [
+    {
+      "id": "F-APK-01",
+      "severity": "P0",
+      "category": "blocker",
+      "file": "target/w82b/aotx64-launcher-debug.apk (via crates/runtime-core/native/build_w8_2b_apk.sh)",
+      "mre": "Independent SHA-256/zipalign/apksigner/ELF/PE-closure verification of unified APK",
+      "status": "FIXED_VIA_DEV_PACK_VERIFIED",
+      "verified_fact": "Unified APK rebuilt via build_w8_2b_apk.sh --dev-apk (reusing fresh Block 1+2 .so and win32u.so): 87,142,950 B (83.106 MiB), sha256 cbf5dafc1ac4106f2611e914262a65b1fc4fd0e7ff9f46d6e97fcc04d81c7aa3, versionName=0.8.2b, 41 libs, 10 presets, 6/6 fresh native .so SHA-matched by verifier. Note: non-dev --apk stopped at pre-existing stale NEEDED allowlist build_w7_2c_apk.sh:176 (aotx64ec.so has DT_NEEDED libm.so for W10 x87 math) and would also hit F-X18-01 on ntdll.so at :184-186."
+    },
+    {
+      "id": "DC-NEW-01",
+      "severity": "P1",
+      "category": "blocker",
+      "file": "crates/runtime-core/native/w6_2_jit.c:330-346,7840-7847",
+      "mre": "tests/mre/fix_pre_device_jit.c (PASS ASan+UBSan+LSan & TSan)",
+      "status": "FIXED",
+      "verified_fact": "w62_dcache_init_exec_io() assigns stack-local zeroed dc_ras (io.ras=&dc_ras, io.l1=NULL, io.budget=max(guard,insns)); never leaks dc_rx into ts->ras or pops unpinned RAM continuations. Live ARM64 dc_rx CALL/RET execution host-SKIP."
+    },
+    {
+      "id": "DC-NEW-02",
+      "severity": "P1",
+      "category": "blocker",
+      "file": "crates/runtime-core/native/w6_2_jit.c:274,300-327,1018-1022,7240,7435",
+      "mre": "tests/mre/fix_pre_device_jit.c (before: 688769/1559863 torn; after: ASan 0/2356457, TSan 0/355098)",
+      "status": "FIXED",
+      "verified_fact": "Lock-free seqlock (dcache_rx_seq with release/acquire fences, bounded 8-try retry, 0 mutexes) verified sound for ARM64 weak memory model too. Attach and drain writers both call w62_dcache_rx_publish_locked()."
+    },
+    {
+      "id": "DC-NEW-03",
+      "severity": "P1",
+      "category": "blocker",
+      "file": "crates/runtime-core/native/w7_1_platform.h:142,241-243; w7_1_platform.c:714-716,1021-1022; w6_2_jit.h:230-232; w6_2_jit.c:69,7086-7087,7665-7704,7830-7912",
+      "mre": "tests/mre/fix_pre_device_jit.c + tests/mre/fix_dcache.c (PASS both sanitizers)",
+      "status": "FIXED",
+      "verified_fact": "AOTX_DCACHE_FORMAT_VER=3U, W62_JIT_EMITTER_REV=0x20260103U, aotx_dcache_entry_t=40 B (+guard, +reserved=0, validated & hashed). dc_budget=max(guard,insns)<=avail, tso18_dcache_hits incremented only when dc_blocks>0 (removed from acquire/lookup)."
+    },
+    {
+      "id": "JIT-02-HOIST-BYPASS",
+      "severity": "P1",
+      "category": "blocker",
+      "file": "crates/runtime-core/native/w6_2_jit.c:3739-3752,3985,4020,4045",
+      "mre": "tests/mre/fix_pre_device_jit.c + tests/mre/fix_core_jit.c (PASS both sanitizers)",
+      "status": "FIXED",
+      "verified_fact": "w62_jit_is_loop_inv_xmm_load() scans k<loop_head_idx and rejects targets in [loop_head_idx, cand_idx+1] or forward byte offsets in [head_pos, hoist_end_pos]; compile_ir tracks bool hoisted_emitted before skipping original load."
+    },
+    {
+      "id": "RS-SB-01",
+      "severity": "P1",
+      "category": "blocker",
+      "file": "crates/runtime-core/native/w7_2a_surface_bridge.c:56-74,423-464,680-776,918-947",
+      "mre": "tests/mre/fix_pre_device_ahb.c + stress_sb_mt_fixed (PASS both sanitizers)",
+      "status": "FIXED",
+      "verified_fact": "g_sb_cv + g_sb.inflight[SB_MAX_INFLIGHT] under g_sb_lock (preserving g_sb_io_lock->g_sb_lock DAG). AImageReader_delete waits for inflight send_ahb + drains/waits pending fences before fn_delete(r). stress_sb_mt_fixed: RACE_1_FIXED waited_for_send=1."
+    },
+    {
+      "id": "RS-SB-02",
+      "severity": "P1",
+      "category": "blocker",
+      "file": "crates/runtime-core/native/w7_2a_surface_bridge.c:680-776,993-1025",
+      "mre": "tests/mre/fix_pre_device_ahb.c + stress_sb_mt_fixed (PASS both sanitizers)",
+      "status": "FIXED",
+      "verified_fact": "AImage_delete marks image_deleting and waits while inflight; sb_try_ahb_io_locked sees drop, keeps inflight active while calling sb_wait_close_fences(&fd, 1, 2s), avoids inserting freed im into pending[], then broadcasts g_sb_cv. stress_sb_mt_fixed: RACE_2_FIXED fds=79->79 async_of_16_after=16 sync_of_16_after=0 leaked_slots=0."
+    },
+    {
+      "id": "EC-05",
+      "severity": "P1",
+      "category": "blocker",
+      "file": "crates/runtime-core/native/w6_2_jit.c:1241-1245,1935-1936,2069-2077,2083-2088,6690-6694",
+      "mre": "tests/mre/fix_pre_device_jit.c + tests/mre/fix_dcache.c (PASS both sanitizers)",
+      "status": "FIXED",
+      "verified_fact": "Strict (AOTX_GAME_FAST=0) or i386 forces stack_tso_off=0 even with AOTX_STACK_TSO_OFF=1; Game Fast defaults to 1 (override AOTX_STACK_TSO_OFF=0). Gates em_addr_tso(RSP), em_stack_store, and em_stack_pair(push/pop/mov STP/LDP). ARM64 em_stack_pair runtime exec host-SKIP."
+    },
+    {
+      "id": "F-X18-01",
+      "severity": "P1",
+      "category": "blocker",
+      "file": "target/w82b/ntdll.so (signal_arm64.c); libwine_preloader.so (preloader.c:471)",
+      "mre": "target/fix_pre_device/x18/{before_table.json,after_table.json,g2_ntdll_honest.log,g2_preloader_honest.log}",
+      "status": "BLOCKED_UPSTREAM_ABI_HONEST_FAIL",
+      "verified_fact": "Wine Unix CFLAGS/CXXFLAGS already pass -ffixed-x18 (Makefile:66,73); 0 compiler regalloc x18 hits; 29/29 other Wine unix binaries have 0 x18 hits. All 17 hits are explicit handwritten ARM64 asm (16 TEB-switch/read/save/restore in ntdll signal_arm64.c + 1 pre-linker mov x18,#0 in preloader.c:471) required by Windows ARM64/ARM64EC ABI. Neither binary nor g2_abi_audit.sh was weakened or modified. Honest G2: RC_G2_NTDLL=1, RC_G2_PRELOADER=1, RC_G2_OWN=0."
+    },
+    {
+      "id": "EC-14-NO-SETTHREADS-CALLER",
+      "severity": "P2",
+      "category": "p2",
+      "file": "crates/runtime-core/native/w7_1_platform.c:269-299; w6_2_unixlib.c:4100-4115,4449",
+      "mre": "tests/mre/fix_pre_device_jit.c + test_ec14_unixlib (PASS both sanitizers)",
+      "status": "FIXED",
+      "verified_fact": "adpf_filter_tids() sorts and deduplicates TIDs via overflow-safe cmp_i32_asc; w62_adpf_sync_threads_locked() wired into uc_thread_init/term; g_proc.adpf_active uses __atomic_load_n/__atomic_store_n (ACQUIRE/RELEASE)."
+    },
+    {
+      "id": "EC-09-RELEASE-FENCE-DROP",
+      "severity": "P2",
+      "category": "p2",
+      "file": "crates/runtime-core/native/w7_2b_upscaler.c:714-728,818-866; w7_2a_launcher_jni.c:1485-1491",
+      "mre": "tests/mre/fix_pre_device_ahb.c -DAOTX_TEST_VK -DMRE_EC09_TEST (PASS both sanitizers)",
+      "status": "FIXED",
+      "verified_fact": "drain_ahb_release_on_err() runs DeviceWaitIdle (falling back to poll(2000ms)), sets frames[i].idle=true on VK_SUCCESS, closes *release_fd=-1 on present error and OUT_OF_DATE_KHR; local exp_fd closes any fd on export_fd error; JNI adds 2s EINTR-safe poll before close on rc!=0 && release>=0."
+    },
+    {
+      "id": "SB-DISCONNECT-NO-FENCE-WAIT",
+      "severity": "P2",
+      "category": "p2",
+      "file": "crates/runtime-core/native/w7_2a_surface_bridge.c:59,423-451,467-490",
+      "mre": "tests/mre/fix_pre_device_ahb.c (PASS both sanitizers)",
+      "status": "FIXED",
+      "verified_fact": "sb_disconnect_io_locked() calls sb_wait_close_fences() outside g_sb_lock to poll detached pending sync_file fds in parallel up to 500 ms before closing each once."
+    },
+    {
+      "id": "OS-04-VOL-MODSIZE-ZERO",
+      "severity": "P2",
+      "category": "p2",
+      "file": "crates/runtime-core/native/w6_2_jit.c:3720-3722,4093-4094,7539",
+      "mre": "tests/mre/fix_pre_device_jit.c + stress_volmeta_fixed (PASS both sanitizers)",
+      "status": "FIXED",
+      "verified_fact": "w62_jit_set_volatile_meta() rejects !module_size with -EINVAL; w62_jit_vol_find_mod_rdlocked() skips !m->module_size (never expands to UINT64_MAX)."
+    },
+    {
+      "id": "SB-EC10-MULTI-READER",
+      "severity": "P2",
+      "category": "p2",
+      "file": "crates/runtime-core/native/w7_2a_surface_bridge.c:56-57,73,685-767",
+      "mre": "tests/mre/fix_pre_device_ahb.c (PASS both sanitizers)",
+      "status": "FIXED",
+      "verified_fact": "Global pending[] expanded from 16 to SB_MAX_PENDING_TOTAL=256 while preserving per-reader quota SB_MAX_PENDING=16; empty slots keyed by image==NULL so fd==0 is never closed."
+    }
+  ],
+  "f_x18_01_audit": {
+    "status": "BLOCKED_BY_UPSTREAM_ABI_HONEST_FAIL",
+    "wine_unix_cflags_has_ffixed_x18": true,
+    "compiler_regalloc_x18": 0,
+    "explicit_asm_x18": 17,
+    "before_table_count": 17,
+    "after_table_count": 17,
+    "rebuilt_binaries": false,
+    "before_table": [
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x618f0",
+        "word": "0xaa0403f2",
+        "function": "00000000000618c0 <call_user_mode_callback>:",
+        "instruction": "mov x18, x4",
+        "classification": "explicit_asm_TEB_switch",
+        "source": "signal_arm64.c:930",
+        "abi_note": "Sets x18 = teb (x4) before entering Windows PE callback. Required by Windows ARM64/ARM64EC ABI.",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61900",
+        "word": "0xf9400242",
+        "function": "00000000000618c0 <call_user_mode_callback>:",
+        "instruction": "ldr x2, [x18]",
+        "classification": "explicit_asm_TEB_read",
+        "source": "signal_arm64.c:934",
+        "abi_note": "Reads teb->Tib.ExceptionList from [x18]. Required by Windows ARM64/ARM64EC ABI.",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61908",
+        "word": "0xf941be47",
+        "function": "00000000000618c0 <call_user_mode_callback>:",
+        "instruction": "ldr x7, [x18, #0x378]",
+        "classification": "explicit_asm_TEB_read",
+        "source": "signal_arm64.c:937",
+        "abi_note": "Reads thread_data->syscall_frame from [x18, #0x378].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61910",
+        "word": "0xf901be41",
+        "function": "00000000000618c0 <call_user_mode_callback>:",
+        "instruction": "str x1, [x18, #0x378]",
+        "classification": "explicit_asm_TEB_write",
+        "source": "signal_arm64.c:939",
+        "abi_note": "Stores new syscall_frame into [x18, #0x378].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x6191c",
+        "word": "0xb943824b",
+        "function": "00000000000618c0 <call_user_mode_callback>:",
+        "instruction": "ldr w11, [x18, #0x380]",
+        "classification": "explicit_asm_TEB_read",
+        "source": "signal_arm64.c:942",
+        "abi_note": "Reads thread_data->syscall_trace from [x18, #0x380].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x6192c",
+        "word": "0xaa1203f3",
+        "function": "00000000000618c0 <call_user_mode_callback>:",
+        "instruction": "mov x19, x18",
+        "classification": "explicit_asm_TEB_save",
+        "source": "signal_arm64.c:947",
+        "abi_note": "Saves TEB (x18) into callee-saved x19 before trace_usercall.",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x6194c",
+        "word": "0xaa1303f2",
+        "function": "00000000000618c0 <call_user_mode_callback>:",
+        "instruction": "mov x18, x19",
+        "classification": "explicit_asm_TEB_restore",
+        "source": "signal_arm64.c:955",
+        "abi_note": "Restores TEB (x18) from x19 after trace_usercall before br x21 to PE.",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61a44",
+        "word": "0xf941be4a",
+        "function": "0000000000061a40 <__wine_syscall_dispatcher>:",
+        "instruction": "ldr x10, [x18, #0x378]",
+        "classification": "explicit_asm_TEB_read",
+        "source": "signal_arm64.c:1726",
+        "abi_note": "Entered from PE: reads thread_data->syscall_frame from [x18, #0x378].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61a48",
+        "word": "0xa9094d52",
+        "function": "0000000000061a40 <__wine_syscall_dispatcher>:",
+        "instruction": "stp x18, x19, [x10, #0x90]",
+        "classification": "explicit_asm_TEB_save",
+        "source": "signal_arm64.c:1727",
+        "abi_note": "Saves PE x18 (TEB) and x19 into syscall_frame [x10, #0x90].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61ad4",
+        "word": "0xf941ba50",
+        "function": "0000000000061a40 <__wine_syscall_dispatcher>:",
+        "instruction": "ldr x16, [x18, #0x370]",
+        "classification": "explicit_asm_TEB_read",
+        "source": "signal_arm64.c:1779",
+        "abi_note": "Reads thread_data->syscall_table from [x18, #0x370].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61b1c",
+        "word": "0xb943824b",
+        "function": "0000000000061a40 <__wine_syscall_dispatcher>:",
+        "instruction": "ldr w11, [x18, #0x380]",
+        "classification": "explicit_asm_TEB_read",
+        "source": "signal_arm64.c:1797",
+        "abi_note": "Reads thread_data->syscall_trace from [x18, #0x380].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61b74",
+        "word": "0xa9494ff2",
+        "function": "0000000000061a40 <__wine_syscall_dispatcher>:",
+        "instruction": "ldp x18, x19, [sp, #0x90]",
+        "classification": "explicit_asm_TEB_restore",
+        "source": "signal_arm64.c:1821",
+        "abi_note": "Restores PE x18 (TEB) and x19 from [sp, #0x90] before return to PE.",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61c60",
+        "word": "0xb943824b",
+        "function": "0000000000061c60 <__wine_syscall_dispatcher_return>:",
+        "instruction": "ldr w11, [x18, #0x380]",
+        "classification": "explicit_asm_TEB_read",
+        "source": "signal_arm64.c:1887",
+        "abi_note": "Reads thread_data->syscall_trace from [x18, #0x380].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61c74",
+        "word": "0xf941be4a",
+        "function": "0000000000061c70 <__wine_unix_call_dispatcher>:",
+        "instruction": "ldr x10, [x18, #0x378]",
+        "classification": "explicit_asm_TEB_read",
+        "source": "signal_arm64.c:1897",
+        "abi_note": "Entered from PE: reads thread_data->syscall_frame from [x18, #0x378].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61c78",
+        "word": "0xa9094d52",
+        "function": "0000000000061c70 <__wine_unix_call_dispatcher>:",
+        "instruction": "stp x18, x19, [x10, #0x90]",
+        "classification": "explicit_asm_TEB_save",
+        "source": "signal_arm64.c:1898",
+        "abi_note": "Saves PE x18 (TEB) and x19 into syscall_frame [x10, #0x90].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61ccc",
+        "word": "0xa9494ff2",
+        "function": "0000000000061c70 <__wine_unix_call_dispatcher>:",
+        "instruction": "ldp x18, x19, [sp, #0x90]",
+        "classification": "explicit_asm_TEB_restore",
+        "source": "signal_arm64.c:1937",
+        "abi_note": "Restores PE x18 (TEB) and x19 from [sp, #0x90] before ret x17 to PE.",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_preloader.so (wine-preloader)",
+        "path": "$HOME/aotx64_staging/w62/out/wine/lib/wine/aarch64-unix/wine-preloader",
+        "offset": "0x7d400074",
+        "word": "0xd2800012",
+        "function": "000000007d400000 <.text>:",
+        "instruction": "mov x18, #0x0",
+        "classification": "explicit_asm_startup_zero",
+        "source": "preloader.c:471",
+        "abi_note": "Static _start trampoline zeroes x0..x18 before ret to dynamic linker (before Bionic/SCS init).",
+        "safe_to_remove": false
+      }
+    ],
+    "after_table": [
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x618f0",
+        "word": "0xaa0403f2",
+        "function": "00000000000618c0 <call_user_mode_callback>:",
+        "instruction": "mov x18, x4",
+        "classification": "explicit_asm_TEB_switch",
+        "source": "signal_arm64.c:930",
+        "abi_note": "Sets x18 = teb (x4) before entering Windows PE callback. Required by Windows ARM64/ARM64EC ABI.",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61900",
+        "word": "0xf9400242",
+        "function": "00000000000618c0 <call_user_mode_callback>:",
+        "instruction": "ldr x2, [x18]",
+        "classification": "explicit_asm_TEB_read",
+        "source": "signal_arm64.c:934",
+        "abi_note": "Reads teb->Tib.ExceptionList from [x18]. Required by Windows ARM64/ARM64EC ABI.",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61908",
+        "word": "0xf941be47",
+        "function": "00000000000618c0 <call_user_mode_callback>:",
+        "instruction": "ldr x7, [x18, #0x378]",
+        "classification": "explicit_asm_TEB_read",
+        "source": "signal_arm64.c:937",
+        "abi_note": "Reads thread_data->syscall_frame from [x18, #0x378].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61910",
+        "word": "0xf901be41",
+        "function": "00000000000618c0 <call_user_mode_callback>:",
+        "instruction": "str x1, [x18, #0x378]",
+        "classification": "explicit_asm_TEB_write",
+        "source": "signal_arm64.c:939",
+        "abi_note": "Stores new syscall_frame into [x18, #0x378].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x6191c",
+        "word": "0xb943824b",
+        "function": "00000000000618c0 <call_user_mode_callback>:",
+        "instruction": "ldr w11, [x18, #0x380]",
+        "classification": "explicit_asm_TEB_read",
+        "source": "signal_arm64.c:942",
+        "abi_note": "Reads thread_data->syscall_trace from [x18, #0x380].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x6192c",
+        "word": "0xaa1203f3",
+        "function": "00000000000618c0 <call_user_mode_callback>:",
+        "instruction": "mov x19, x18",
+        "classification": "explicit_asm_TEB_save",
+        "source": "signal_arm64.c:947",
+        "abi_note": "Saves TEB (x18) into callee-saved x19 before trace_usercall.",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x6194c",
+        "word": "0xaa1303f2",
+        "function": "00000000000618c0 <call_user_mode_callback>:",
+        "instruction": "mov x18, x19",
+        "classification": "explicit_asm_TEB_restore",
+        "source": "signal_arm64.c:955",
+        "abi_note": "Restores TEB (x18) from x19 after trace_usercall before br x21 to PE.",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61a44",
+        "word": "0xf941be4a",
+        "function": "0000000000061a40 <__wine_syscall_dispatcher>:",
+        "instruction": "ldr x10, [x18, #0x378]",
+        "classification": "explicit_asm_TEB_read",
+        "source": "signal_arm64.c:1726",
+        "abi_note": "Entered from PE: reads thread_data->syscall_frame from [x18, #0x378].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61a48",
+        "word": "0xa9094d52",
+        "function": "0000000000061a40 <__wine_syscall_dispatcher>:",
+        "instruction": "stp x18, x19, [x10, #0x90]",
+        "classification": "explicit_asm_TEB_save",
+        "source": "signal_arm64.c:1727",
+        "abi_note": "Saves PE x18 (TEB) and x19 into syscall_frame [x10, #0x90].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61ad4",
+        "word": "0xf941ba50",
+        "function": "0000000000061a40 <__wine_syscall_dispatcher>:",
+        "instruction": "ldr x16, [x18, #0x370]",
+        "classification": "explicit_asm_TEB_read",
+        "source": "signal_arm64.c:1779",
+        "abi_note": "Reads thread_data->syscall_table from [x18, #0x370].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61b1c",
+        "word": "0xb943824b",
+        "function": "0000000000061a40 <__wine_syscall_dispatcher>:",
+        "instruction": "ldr w11, [x18, #0x380]",
+        "classification": "explicit_asm_TEB_read",
+        "source": "signal_arm64.c:1797",
+        "abi_note": "Reads thread_data->syscall_trace from [x18, #0x380].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61b74",
+        "word": "0xa9494ff2",
+        "function": "0000000000061a40 <__wine_syscall_dispatcher>:",
+        "instruction": "ldp x18, x19, [sp, #0x90]",
+        "classification": "explicit_asm_TEB_restore",
+        "source": "signal_arm64.c:1821",
+        "abi_note": "Restores PE x18 (TEB) and x19 from [sp, #0x90] before return to PE.",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61c60",
+        "word": "0xb943824b",
+        "function": "0000000000061c60 <__wine_syscall_dispatcher_return>:",
+        "instruction": "ldr w11, [x18, #0x380]",
+        "classification": "explicit_asm_TEB_read",
+        "source": "signal_arm64.c:1887",
+        "abi_note": "Reads thread_data->syscall_trace from [x18, #0x380].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61c74",
+        "word": "0xf941be4a",
+        "function": "0000000000061c70 <__wine_unix_call_dispatcher>:",
+        "instruction": "ldr x10, [x18, #0x378]",
+        "classification": "explicit_asm_TEB_read",
+        "source": "signal_arm64.c:1897",
+        "abi_note": "Entered from PE: reads thread_data->syscall_frame from [x18, #0x378].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61c78",
+        "word": "0xa9094d52",
+        "function": "0000000000061c70 <__wine_unix_call_dispatcher>:",
+        "instruction": "stp x18, x19, [x10, #0x90]",
+        "classification": "explicit_asm_TEB_save",
+        "source": "signal_arm64.c:1898",
+        "abi_note": "Saves PE x18 (TEB) and x19 into syscall_frame [x10, #0x90].",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_unix_ntdll.so (target/w82b/ntdll.so)",
+        "path": "target/w82b/ntdll.so",
+        "offset": "0x61ccc",
+        "word": "0xa9494ff2",
+        "function": "0000000000061c70 <__wine_unix_call_dispatcher>:",
+        "instruction": "ldp x18, x19, [sp, #0x90]",
+        "classification": "explicit_asm_TEB_restore",
+        "source": "signal_arm64.c:1937",
+        "abi_note": "Restores PE x18 (TEB) and x19 from [sp, #0x90] before ret x17 to PE.",
+        "safe_to_remove": false
+      },
+      {
+        "library": "libwine_preloader.so (wine-preloader)",
+        "path": "$HOME/aotx64_staging/w62/out/wine/lib/wine/aarch64-unix/wine-preloader",
+        "offset": "0x7d400074",
+        "word": "0xd2800012",
+        "function": "000000007d400000 <.text>:",
+        "instruction": "mov x18, #0x0",
+        "classification": "explicit_asm_startup_zero",
+        "source": "preloader.c:471",
+        "abi_note": "Static _start trampoline zeroes x0..x18 before ret to dynamic linker (before Bionic/SCS init).",
+        "safe_to_remove": false
+      }
+    ],
+    "honest_g2_results": {
+      "g2_final_own_log": {
+        "rc": 0,
+        "status": "PASS",
+        "path": "target/fix_pre_device/apk/g2_final_own.log"
+      },
+      "g2_final_all_41_log": {
+        "rc": 1,
+        "status": "FAIL",
+        "path": "target/fix_pre_device/apk/g2_final.log",
+        "first_fail": "libwine_preloader.so: 7d400074 mov x18, #0x0"
+      },
+      "g2_ntdll_honest_log": {
+        "rc": 1,
+        "status": "FAIL",
+        "path": "target/fix_pre_device/x18/g2_ntdll_honest.log",
+        "first_fail": "target/w82b/ntdll.so: 618f0 mov x18, x4"
+      },
+      "g2_preloader_honest_log": {
+        "rc": 1,
+        "status": "FAIL",
+        "path": "target/fix_pre_device/x18/g2_preloader_honest.log",
+        "first_fail": "wine-preloader: 7d400074 mov x18, #0x0"
+      }
+    },
+    "risks": [
+      "In signal_arm64.c:930 (call_user_mode_callback), incoming x18 is unconditionally overwritten with Windows TEB (x4) without saving/restoring any hypothetical Bionic SCS register. Whether RMX5051 Android 15 system libc.so/libdl.so/libm.so uses x18 for SCS during Wine unix calls cannot be verified in strict PC-only mode (RISK).",
+      "Non-dev build_w8_2b_apk.sh runs g2_abi_audit.sh on target/w82b/ntdll.so (build_w7_2c_apk.sh:184), which will honestly fail G2 unless an explicit policy/spec_amendment distinguishes upstream Wine PE<->Unix TEB dispatchers from project-owned code (NOT changed here; spec/ and scripts/gates/ untouched)."
+    ]
+  },
+  "checks_summary": {
+    "asan_ubsan_lsan": {
+      "status": "PASS",
+      "suites_pass": 33,
+      "suites_fail": 0,
+      "sanitizer_errors": 0,
+      "leaked_bytes": 0,
+      "source": "target/fix_pre_device/sanitizers/results.json"
+    },
+    "tsan": {
+      "status": "PASS",
+      "suites_pass": 33,
+      "suites_fail": 0,
+      "sanitizer_errors": 0,
+      "lsan_note": "TSan does not execute LSan.",
+      "source": "target/fix_pre_device/sanitizers/results.json"
+    },
+    "skipped_host_limitations": [
+      {
+        "name": "w62_leaf_arm64_asm",
+        "status": "SKIP",
+        "reason": "x86_64 host cannot execute ARM64 w62_leaf inline asm."
+      },
+      {
+        "name": "w62_jit_enter_arm64_and_em_stack_pair",
+        "status": "SKIP",
+        "reason": "ARM64 emitted code execution (dc_rx CALL/RET RAS isolation, EC-05 STP/LDP fusion) requires AArch64 host/device."
+      },
+      {
+        "name": "fix_core_jit_arm64_paths",
+        "status": "SKIP",
+        "reason": "EC-03/05/13/15 guarded by #ifdef __aarch64__ in tests/mre/fix_core_jit.c."
+      },
+      {
+        "name": "w6_2_aotx64ec_dll_arm64_asm",
+        "status": "SKIP",
+        "reason": "ARM64 inline asm requires AArch64; only W62_DLL_HOST_TEST C helpers executed."
+      },
+      {
+        "name": "w7_1_runner_live_adpf",
+        "status": "SKIP",
+        "reason": "PC-only phase; no libandroid.so / RMX5051 on host."
+      },
+      {
+        "name": "w4_2_runner_live",
+        "status": "SKIP",
+        "reason": "RMX5051 device runner (host MT suite ran as w4_2_mt)."
+      },
+      {
+        "name": "w10_cpu_live_and_pe_probes",
+        "status": "SKIP",
+        "reason": "RMX5051 / Wine PE probes not runnable in PC-only host sanitizer run."
+      },
+      {
+        "name": "w10_va_4gib_enforcement_host",
+        "status": "SKIP",
+        "reason": "Android >=4 GiB VA check is #if defined(__ANDROID__)."
+      }
+    ],
+    "rust_offline": {
+      "cargo_target_dir": "<repo_root>/target/fix_pre_device/cargo_target",
+      "offline": true,
+      "log": "<repo_root>/target/fix_pre_device/apk/rust_checks.log",
+      "cargo_fmt_check": {
+        "rc": 0,
+        "status": "PASS"
+      },
+      "cargo_clippy_all_targets_D_warnings": {
+        "rc": 0,
+        "status": "PASS"
+      },
+      "cargo_test_workspace": {
+        "rc": 0,
+        "status": "PASS"
+      },
+      "cli_abi_check": {
+        "rc": 0,
+        "status": "PASS"
+      }
+    },
+    "jvm": {
+      "classes_dir": "<repo_root>/target/fix_pre_device/classes",
+      "log": "<repo_root>/target/fix_pre_device/apk/jvm.log",
+      "javac_werror_xlint_all_minus_options": {
+        "rc": 0,
+        "status": "PASS"
+      },
+      "W72cJvmTest": {
+        "rc": 0,
+        "status": "PASS",
+        "detail": "76 checks, 0 failures (includes W9, W10, W13)"
+      },
+      "W16JvmTest": {
+        "rc": 0,
+        "status": "PASS",
+        "detail": "73 checks, 0 failures (real staging pack: 3 engines)"
+      }
+    },
+    "elf_audit": {
+      "all_load_align_ge_0x4000": true,
+      "total_wx_segments": 0,
+      "all_gnu_stack_rw": true,
+      "total_emutls_refs": 0,
+      "own_libs_x18_zero": true,
+      "libs_with_x18": {
+        "libwine_preloader.so": {
+          "x18_hits": 1,
+          "sample": [
+            "7d400074:      \tmov\tx18, #0x0"
+          ]
+        },
+        "libwine_unix_ntdll.so": {
+          "x18_hits": 16,
+          "sample": [
+            "618f0:      \tmov\tx18, x4",
+            "61900:      \tldr\tx2, [x18]",
+            "61908:      \tldr\tx7, [x18, #0x378]",
+            "61910:      \tstr\tx1, [x18, #0x378]",
+            "6191c:      \tldr\tw11, [x18, #0x380]"
+          ]
+        }
+      },
+      "aotx64ec_needed": [
+        "libdl.so",
+        "libm.so",
+        "libc.so"
+      ]
+    },
+    "pe_closure": {
+      "status": "PASS",
+      "total_pe_count": 354,
+      "aarch64_pe_count": 212,
+      "aarch64_breakdown": "207 in wine/lib/wine/aarch64-windows/ + 5 in dxvk/ (independently verified by verifier)",
+      "i386_pe_count": 142,
+      "unresolved_imports": 0,
+      "dxvk_sha_and_no_collision": {
+        "d3d8.dll": true,
+        "d3d9.dll": true,
+        "d3d10core.dll": true,
+        "d3d11.dll": true,
+        "dxgi.dll": true
+      },
+      "missing_dx11_w82_req": [],
+      "foreign_cpu_dlls": [],
+      "own_pes_x18": {
+        "wine/lib/wine/aarch64-windows/aotx64ec.dll": {
+          "size": 32256,
+          "machine": "0x8664",
+          "x18_hits": null
+        },
+        "wine/lib/wine/aarch64-windows/aotx_wow64cpu.dll": {
+          "size": 14848,
+          "machine": "0xaa64",
+          "x18_hits": 0
+        },
+        "wine/lib/wine/aarch64-windows/xinput1_3.dll": {
+          "size": 524288,
+          "machine": "0xaa64",
+          "x18_hits": 0
+        },
+        "wine/lib/wine/aarch64-windows/xinput1_4.dll": {
+          "size": 589824,
+          "machine": "0xaa64",
+          "x18_hits": 0
+        },
+        "wine/lib/wine/aarch64-windows/xinput9_1_0.dll": {
+          "size": 524288,
+          "machine": "0xaa64",
+          "x18_hits": 0
+        }
+      },
+      "wine_zip_bytes": 78128104,
+      "wine_zip_sha256": "adb0e1e815a7128c54b8f6c5d12dd6bb371208b6df922e499ca70c6a723d2b47"
+    },
+    "w6_2_jit_x18_grep": {
+      "log": "<repo_root>/target/fix_pre_device/apk/w6_2_jit_x18_grep.log",
+      "hits": 3,
+      "note": "Comment-only hits at w6_2_jit.c:2, 75, 1206; 0 code/asm/emitter hits."
+    },
+    "non_dev_build_w82b_apk_attempt": {
+      "command": "CARGO_NET_OFFLINE=true bash crates/runtime-core/native/build_w8_2b_apk.sh --apk",
+      "rc": 1,
+      "status": "FAIL",
+      "log": "<repo_root>/target/fix_pre_device/apk/build_w82b_full.log",
+      "failure_location": "crates/runtime-core/native/build_w7_2c_apk.sh:176",
+      "failure_detail": "AssertionError: ('target/native-arm64/aotx64ec.so', {'libdl.so', 'libm.so', 'libc.so'})",
+      "root_cause_verified": "Pre-existing stale NEEDED allowlist in build_w7_2c_apk.sh:176 omits libm.so for aotx64ec.so (both prior w82b and w72c APKs already had DT_NEEDED libm.so for W10 x87 math symbols atan2/log2/frexp/ilogb/scalbn/fmod/remquo/log1p/expm1/tan/sincos/sin/cos). Also line 184-186 would subsequently fail G2 on upstream Wine target/w82b/ntdll.so (16 TEB-switch x18 asm instructions).",
+      "fresh_native_g2_passed_inside_build_w6_2_runner": [
+        "target/native-arm64/aotx64ec.so (80577 insns)",
+        "target/native-arm64/libaotx_hodll64.so (25873 insns)",
+        "target/native-arm64/w6_2_jit.o (43010 insns)",
+        "target/native-arm64/w6_2_runner (51726 insns)",
+        "target/native-arm64/w6_2_runner.o (44904 insns)",
+        "target/native-arm64/w6_2_unixlib.o (30593 insns)",
+        "target/native-arm64/w7_1_platform.o (6556 insns)"
+      ]
+    }
+  },
+  "final_apk": {
+    "path": "<repo_root>/target/w82b/aotx64-launcher-debug.apk",
+    "size_bytes": 87142950,
+    "size_mib": 83.106,
+    "sha256": "cbf5dafc1ac4106f2611e914262a65b1fc4fd0e7ff9f46d6e97fcc04d81c7aa3",
+    "version_name": "0.8.2b",
+    "lib_count": 41,
+    "preset_count": 10,
+    "zipalign_16k": "PASS (rc=0, independently re-run)",
+    "apksigner_verify": "PASS (rc=0, v3=true, independently re-run)",
+    "fresh_native_sha_match_6_of_6": true,
+    "packaging_method": "build_w8_2b_apk.sh --dev-apk (reusing freshly compiled Block 1+2 .so and win32u.so) after --apk failed at stale NEEDED allowlist build_w7_2c_apk.sh:176 (libm.so in aotx64ec.so)."
+  },
+  "rmx5051_readiness_verdict": {
+    "verdict": "READY_FOR_DEVICE_TEST_WITH_EXPLICIT_EXCEPTIONS",
+    "full_g2_gate_pass": false,
+    "facts": [
+      "8/9 blockers (F-APK-01, DC-NEW-01, DC-NEW-02, DC-NEW-03, JIT-02-HOIST-BYPASS, RS-SB-01, RS-SB-02, EC-05) and 5/5 P2 fixes (EC-14, EC-09, SB-DISCONNECT, OS-04, SB-EC10) are verified in source and PASS 66/66 ASan+UBSan+LSan & TSan suites (0 errors, 0 leaks).",
+      "Rust offline checks, JVM tests (W72cJvmTest 76/0, W16JvmTest 73/0), zipalign -P 16, apksigner v3, ELF invariants (LOAD>=0x4000, WX=0, GNU_STACK=RW, emutls=0), PE closure (354 PEs, 0 unresolved), and G2 on all project-owned/audio/win32u libs (RC_G2_OWN=0) PASS.",
+      "spec/ and scripts/gates/ have 0 bytes changed; G2 was NOT weakened.",
+      "Non-dev build_w8_2b_apk.sh --apk fails honestly at (a) stale NEEDED allowlist build_w7_2c_apk.sh:176 (aotx64ec.so DT_NEEDED libm.so) and (b) F-X18-01 upstream Wine ntdll.so (16 TEB-switch asm insns) + wine-preloader (1 pre-linker mov x18,#0)."
+    ],
+    "remaining_device_only_checks_and_risks": [
+      "RMX5051 Android 15 system Bionic SCS interaction with Wine signal_arm64.c:930 call_user_mode_callback overwriting x18 with TEB (RISK — cannot be verified on PC).",
+      "ARM64 runtime execution of w62_jit_enter_arm64 (DC-NEW-01 live dc_rx CALL/RET), em_stack_pair (EC-05), w62_leaf, and Android >=4 GiB VA enforcement.",
+      "To achieve full non-dev --apk G2 PASS: update stale libm.so entry in build_w7_2c_apk.sh:176 and explicitly resolve/scope upstream Wine TEB-switch x18 via formal spec_amendment (do not silently bypass G2)."
+    ]
+  },
+  "worker_deliverables": {
+    "ahb": "target/fix_pre_device/ahb/results.json",
+    "jit": "target/fix_pre_device/jit/results.json",
+    "x18": "target/fix_pre_device/x18/results.json",
+    "apk": "target/fix_pre_device/apk/results.json",
+    "sanitizers": "target/fix_pre_device/sanitizers/results.json"
+  }
+}

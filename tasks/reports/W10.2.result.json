@@ -1,0 +1,886 @@
+{
+  "task_id": "W10.2",
+  "status": "LIVE_HELLO_AND_SEH_PASS_MAFIA_IMPORT_BLOCKED_PARTIAL_GATES",
+  "branch": "main",
+  "device": {
+    "model": "RMX5051",
+    "serial": "<device-serial>",
+    "android": 15,
+    "kernel_page_bytes": 4096
+  },
+  "artifacts_dir": "target/w9/w102",
+  "artifacts": [
+    "w102.apk",
+    "sessions.json",
+    "wow64-entry.log",
+    "verified.json",
+    "summary.json",
+    "iron-road.png",
+    "delta.patch",
+    "package.json",
+    "hello.log",
+    "seh.log",
+    "cold.log",
+    "mafia.log",
+    "tld.log",
+    "VA.json",
+    "wow_host.log",
+    "wow_live.log",
+    "strict.log",
+    "fast.log"
+  ],
+  "changed_files_vs_W10_1b": [
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java",
+    "crates/runtime-core/native/build_w7_2c_apk.sh",
+    "crates/runtime-core/native/w10_i386_run.h",
+    "crates/runtime-core/native/w10_i386_step.h",
+    "crates/runtime-core/native/w10_pe.sh",
+    "crates/runtime-core/native/w10_wow64.h",
+    "crates/runtime-core/native/w10_wow64cpu_dll.c",
+    "crates/runtime-core/native/w6_2_jit.c",
+    "crates/runtime-core/native/w6_2_jit.h",
+    "crates/runtime-core/native/w6_2_unixlib.c",
+    "tests/mre/w10-i386-live.py",
+    "tests/mre/w10-i386.py",
+    "tests/mre/w10-wow64.sh",
+    "tests/mre/w10_cpu.c",
+    "tests/mre/w10_i386_matrix.h",
+    "tests/mre/w10_mode_test.c",
+    "tests/mre/w10_seh_x86.c",
+    "tasks/reports/W10.2.result.json"
+  ],
+  "source_sha256": {
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java": "ef8255c528cea83b42e7ff639bc79a4a63eed4555287bab1c6e80b994ac6b2e4",
+    "crates/runtime-core/native/build_w7_2c_apk.sh": "8816b410fddd353d6cf7b212a703674e679d32b2af0c3d355d9be7875d3704d6",
+    "crates/runtime-core/native/w10_i386_run.h": "b6d8ff9ab22c9881b19232c5238dd0a3bda4b5746b9745b384298602c593967e",
+    "crates/runtime-core/native/w10_i386_step.h": "c7dcdc707735dced2fd26942f470ff40e4d179d559777bf1cdcca49731ac4a6b",
+    "crates/runtime-core/native/w10_pe.sh": "e9d46f9ac13bfb23a8288c5d326c87744d0d234ac28fe68f6d1b66b9e31e8b7c",
+    "crates/runtime-core/native/w10_wow64.h": "b4aa6965a1e21ee7543fbf54d447e89b9f872d59db2264a26fa3762b0d2a6e3d",
+    "crates/runtime-core/native/w10_wow64cpu_dll.c": "81c2501515dd69a1d01fd112e9deb6ecda214503bad59b8878d93b59b809d575",
+    "crates/runtime-core/native/w6_2_jit.c": "759ad4ad82370b5c473da857492919a8e6fc3c72cb4be54ef8b501be75d7bc9b",
+    "crates/runtime-core/native/w6_2_jit.h": "158cdb4c784033a28b17997dc88edd5af4ff1414a67bc48a25aeb38cc46f5d18",
+    "crates/runtime-core/native/w6_2_unixlib.c": "277d16814ae86642c3e2e6e2b58b09b611226915e2873cb593021db601c9deb7",
+    "tests/mre/w10-i386-live.py": "4194efdeb00d98a1021392212b7b004af4e806db9542af677cd8049ffc92477e",
+    "tests/mre/w10-i386.py": "c509c4ecd693a831cb54b7d9612c86db23e8c2e89abbe96609acbb781bc1fd21",
+    "tests/mre/w10-wow64.sh": "d2ebb8c4bafc5abe64cb8c272f0eed5b73c7502358920ba9844da966bc45fa01",
+    "tests/mre/w10_cpu.c": "4a6f4f85b582322737edda6413f29a02cedb700a82bd63f9034a4e216d4ba271",
+    "tests/mre/w10_i386_matrix.h": "fb6ecc6e810f09cba4d7fef6421a4b738ecbc95f13d08424c76748c853b9f058",
+    "tests/mre/w10_mode_test.c": "f49a9e7b57a16471b02f12455c3435f29435462ae600ecc1c0fff7b094e23332",
+    "tests/mre/w10_seh_x86.c": "368f5e9f927073edbda1b3664e9df95585fa7081555018103289a71eab6356d5"
+  },
+  "commands": {
+    "after": {
+      "command": "bash <repo_root>/target/w9/w102/stat after",
+      "rc": 0,
+      "result": "PASS",
+      "log": "after.log"
+    },
+    "after_mafia": {
+      "command": "bash <repo_root>/target/w9/w102/stat after_mafia",
+      "rc": 0,
+      "result": "PASS",
+      "log": "after_mafia.log"
+    },
+    "all_live_pe": {
+      "command": "python tests/mre/w10-i386.py <repo_root>/target/w9/w102/installed.apk <repo_root>/target/w9/w102/cold.log <repo_root>/target/w9/w102/hello.log <repo_root>/target/w9/w102/seh.log <repo_root>/target/w9/w102/mafia.log",
+      "rc": 0,
+      "result": "PASS",
+      "log": "all_live_pe.log"
+    },
+    "apk": {
+      "command": "env AOTX_W10_I386_ROOT=$HOME/aotx64_staging/w10_i386 bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "rc": 0,
+      "result": "PASS",
+      "log": "apk.log"
+    },
+    "apk_pe": {
+      "command": "python tests/mre/w10-i386.py <repo_root>/target/w9/w102/installed.apk <repo_root>/target/w9/w102/hello.log <repo_root>/target/w9/w102/seh.log",
+      "rc": 0,
+      "result": "PASS",
+      "log": "apk_pe.log"
+    },
+    "before": {
+      "command": "bash <repo_root>/target/w9/w102/stat before",
+      "rc": 0,
+      "result": "PASS",
+      "log": "before.log"
+    },
+    "before_cold": {
+      "command": "python tests/mre/w10-i386.py <repo_root>/target/w9/w102/installed.apk <repo_root>/target/w9/w102/cold.log",
+      "rc": 1,
+      "result": "PRE_FIX_FAIL",
+      "log": "before_cold.log",
+      "reason": "False positive: Wine TID 0100 rundll32 warnings matched, not TID 0024. Corrected and rechecked."
+    },
+    "cmp_after": {
+      "command": "cmp <repo_root>/target/w9/w102/before.stat <repo_root>/target/w9/w102/after.stat",
+      "rc": 0,
+      "result": "PASS",
+      "log": "cmp_after.log"
+    },
+    "cmp_mafia": {
+      "command": "cmp <repo_root>/target/w9/w102/before.stat <repo_root>/target/w9/w102/after_mafia.stat",
+      "rc": 0,
+      "result": "PASS",
+      "log": "cmp_mafia.log"
+    },
+    "edge_mre": {
+      "command": "bash tests/mre/w10-wow64.sh",
+      "rc": 134,
+      "result": "PRE_FIX_FAIL",
+      "log": "edge_mre.log",
+      "reason": "Truncated MOV previously consumed zero padding and advanced EIP; explicit checked cursor now passes."
+    },
+    "fast": {
+      "command": "bash <repo_root>/target/w9/w102/live fast",
+      "rc": 0,
+      "result": "PASS",
+      "log": "fast.log"
+    },
+    "g1": {
+      "command": "env CARGO_TARGET_DIR=target/w9/w102/cargo-clean bash scripts/gates/g1_build_lint.sh",
+      "rc": 0,
+      "result": "PASS",
+      "log": "g1.log"
+    },
+    "g3": {
+      "command": "env CARGO_TARGET_DIR=target/w9/w102/cargo-clean bash scripts/gates/g3_determinism.sh",
+      "rc": 0,
+      "result": "PASS",
+      "log": "g3.log"
+    },
+    "g4": {
+      "command": "env CARGO_TARGET_DIR=target/w9/w102/cargo-clean bash scripts/gates/g4_safety_tests.sh",
+      "rc": 0,
+      "result": "PASS",
+      "log": "g4.log"
+    },
+    "g5": {
+      "command": "env CARGO_TARGET_DIR=target/w9/w102/cargo-clean bash scripts/gates/g5_pe_smoke.sh",
+      "rc": 0,
+      "result": "PASS",
+      "log": "g5.log"
+    },
+    "g6": {
+      "command": "env CARGO_TARGET_DIR=target/w9/w102/cargo-clean bash scripts/gates/g6_oracle_selftest.sh",
+      "rc": 0,
+      "result": "PASS",
+      "log": "g6.log"
+    },
+    "g8": {
+      "command": "env CARGO_TARGET_DIR=target/w9/w102/cargo-clean bash scripts/gates/g8_budget_baseline.sh",
+      "rc": 0,
+      "result": "PASS",
+      "log": "g8.log"
+    },
+    "host_asan": {
+      "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-asan",
+      "rc": 0,
+      "result": "PASS",
+      "log": "host_asan.log"
+    },
+    "host_tsan": {
+      "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-tsan",
+      "rc": 0,
+      "result": "PASS",
+      "log": "host_tsan.log"
+    },
+    "independent": {
+      "command": "python <repo_root>/target/w9/w102/finalcheck.py",
+      "rc": 0,
+      "result": "PASS",
+      "log": "independent.log"
+    },
+    "install": {
+      "command": "bash <repo_root>/target/w9/w102/install --update-existing",
+      "rc": 0,
+      "result": "PASS",
+      "log": "install.log"
+    },
+    "jvm": {
+      "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --jvm-tests",
+      "rc": 0,
+      "result": "PASS",
+      "log": "jvm.log"
+    },
+    "live_exit": {
+      "command": "python tests/mre/w10-i386-live.py <repo_root>/target/w9/w102/cold.log <repo_root>/target/w9/w102/hello.log <repo_root>/target/w9/w102/seh.log",
+      "rc": 0,
+      "result": "PASS",
+      "log": "live_exit.log"
+    },
+    "negative_tid": {
+      "command": "python tests/mre/w10-i386-live.py <repo_root>/target/w9/w102/negative-tid.log",
+      "rc": 1,
+      "result": "EXPECTED_REJECTION",
+      "log": "negative_tid.log",
+      "reason": "Negative control: assign the failed loads to the main TID; rejection required."
+    },
+    "p_hello": {
+      "command": "bash <repo_root>/target/w9/w102/probe hello",
+      "rc": 0,
+      "result": "PASS",
+      "log": "p_hello.log"
+    },
+    "p_hello1": {
+      "command": "bash <repo_root>/target/w9/w102/probe hello1",
+      "rc": 1,
+      "result": "PRE_FIX_FAIL",
+      "log": "p_hello1.log",
+      "reason": "First probe expired while updating the prefix. Final cold and warm captures completed."
+    },
+    "p_seh": {
+      "command": "bash <repo_root>/target/w9/w102/probe seh seh_x86",
+      "rc": 0,
+      "result": "PASS",
+      "log": "p_seh.log"
+    },
+    "package": {
+      "command": "python <repo_root>/target/w9/w102/package.py w102",
+      "rc": 0,
+      "result": "PASS",
+      "log": "package.log"
+    },
+    "pe": {
+      "command": "bash crates/runtime-core/native/w10_pe.sh $HOME/aotx64_staging/w62 target/w9/w10",
+      "rc": 0,
+      "result": "PASS",
+      "log": "pe.log"
+    },
+    "pre_mre": {
+      "command": "python tests/mre/w10-i386-live.py <repo_root>/target/w9/w101b/hello.log",
+      "rc": 1,
+      "result": "PRE_FIX_FAIL",
+      "log": "pre_mre.log",
+      "reason": "W10.1b hello ec=2. Superseded by PID 13878 ec=0."
+    },
+    "pre_seh": {
+      "command": "python tests/mre/w10-i386-live.py <repo_root>/target/w9/w102/initial/seh.log",
+      "rc": 1,
+      "result": "PRE_FIX_FAIL",
+      "log": "pre_seh.log",
+      "reason": "Original cold MOV not proven in JIT; now warmed at the same PC and validated in PID 13614."
+    },
+    "press1": {
+      "command": "bash <repo_root>/target/w9/w102/pad",
+      "rc": 0,
+      "result": "PASS",
+      "log": "press1.log"
+    },
+    "press2": {
+      "command": "bash <repo_root>/target/w9/w102/pad",
+      "rc": 0,
+      "result": "PASS",
+      "log": "press2.log"
+    },
+    "press3": {
+      "command": "bash <repo_root>/target/w9/w102/pad",
+      "rc": 0,
+      "result": "PASS",
+      "log": "press3.log"
+    },
+    "probe_mafia": {
+      "command": "bash <repo_root>/target/w9/w102/probe mafia 544 843",
+      "rc": 0,
+      "result": "PASS",
+      "log": "probe_mafia.log"
+    },
+    "runner_asan": {
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan",
+      "rc": 0,
+      "result": "PASS",
+      "log": "runner_asan.log"
+    },
+    "runner_build": {
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+      "rc": 0,
+      "result": "PASS",
+      "log": "runner_build.log"
+    },
+    "runner_tsan": {
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan",
+      "rc": 0,
+      "result": "PASS",
+      "log": "runner_tsan.log"
+    },
+    "signature": {
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose <repo_root>/target/w9/w102/w102.apk",
+      "rc": 0,
+      "result": "PASS",
+      "log": "signature.log"
+    },
+    "stop": {
+      "command": "bash <repo_root>/target/w9/w102/leave",
+      "rc": 0,
+      "result": "PASS",
+      "log": "stop.log"
+    },
+    "strict": {
+      "command": "bash <repo_root>/target/w9/w102/live strict",
+      "rc": 0,
+      "result": "PASS",
+      "log": "strict.log"
+    },
+    "tld": {
+      "command": "bash <repo_root>/target/w9/w102/tld",
+      "rc": 0,
+      "result": "PASS",
+      "log": "tld.log"
+    },
+    "tso15": {
+      "command": "bash tests/mre/tso15-max.sh --host",
+      "rc": 0,
+      "result": "PASS",
+      "log": "tso15.log"
+    },
+    "verify_tld": {
+      "command": "python <repo_root>/target/w9/w102/verify_game.py",
+      "rc": 0,
+      "result": "PASS",
+      "log": "verify_tld.log"
+    },
+    "w82c": {
+      "command": "env AOTX_VA_TRACE=1 bash tests/mre/w8-2c.sh",
+      "rc": 0,
+      "result": "PASS",
+      "log": "w82c.log"
+    },
+    "w9": {
+      "command": "bash tests/mre/w9-play.sh",
+      "rc": 0,
+      "result": "PASS",
+      "log": "w9.log"
+    },
+    "wow_host": {
+      "command": "bash tests/mre/w10-wow64.sh",
+      "rc": 0,
+      "result": "PASS",
+      "log": "wow_host.log"
+    },
+    "wow_live": {
+      "command": "bash tests/mre/w10-wow64.sh --live",
+      "rc": 0,
+      "result": "PASS",
+      "log": "wow_live.log"
+    },
+    "zipalign": {
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/zipalign -c -P 16 4 <repo_root>/target/w9/w102/w102.apk",
+      "rc": 0,
+      "result": "PASS",
+      "log": "zipalign.log"
+    }
+  },
+  "gates": {
+    "G1": {
+      "result": "PASS",
+      "command_key": "g1"
+    },
+    "G3": {
+      "result": "PASS",
+      "command_key": "g3"
+    },
+    "G4": {
+      "result": "PASS",
+      "command_key": "g4"
+    },
+    "G5": {
+      "result": "PASS",
+      "command_key": "g5"
+    },
+    "G6": {
+      "result": "PASS",
+      "command_key": "g6"
+    },
+    "G8": {
+      "result": "PASS",
+      "command_key": "g8"
+    },
+    "G0": {
+      "result": "SKIP",
+      "reason": "No W10.2 task JSON; creation prohibited."
+    },
+    "G2": {
+      "result": "SKIP",
+      "reason": "Audits prohibited by user."
+    },
+    "G7": {
+      "result": "SKIP",
+      "reason": "Invokes G2. Standalone ARM64 strict/fast, CPU, APK and device runs executed separately."
+    },
+    "G9": {
+      "result": "SKIP",
+      "reason": "Explicitly prohibited by user."
+    }
+  },
+  "facts": {
+    "wine_commit": "c5be294eb42e7c97641c56e7f7f9b87a7c49d314",
+    "pe32_payload_files": 61,
+    "contract": {
+      "sources": [
+        "dlls/wow64/syscall.c:198,504,886,1062,1386",
+        "dlls/wow64cpu/cpu.c:188,256",
+        "dlls/ntdll/signal_i386.c:LdrInitializeThunk",
+        "installed APK i386-windows/ntdll.dll"
+      ],
+      "bop": "mov eax,id; mov edx,thunk; call edx; jmp dword ptr [__wine_syscall_dispatcher]. Wine installs BTCpuGetBopCode(). Guest [ESP] -> EIP, ESP += 4, Wow64SystemServiceEx(EAX, old ESP + 8). Not a direct INT 2e, far jump or FS:[c0] in this ntdll.",
+      "unix": "__wine_unix_call_dispatcher -> __wine_get_unix_opcode(), return PC + handle64 + id32 + ptr32, pop 20.",
+      "continuations": "Wine cpu_simulate owns the loop. NtContinue[Ex] sets the new context. Reread after each service. BTCpuResetToConsistentState consumes the pending pre-instruction state before Wow64PassExceptionToGuest prepares the KiUserExceptionDispatcher stack. FS:[0] dispatch is guest ntdll code."
+    },
+    "verified": {
+      "files": {
+        "w102.apk": "eb6d78b7e7a81843cd2ab71d3370b7f7d3e5cabba990b0808b9415a94f3388d0",
+        "installed.apk": "eb6d78b7e7a81843cd2ab71d3370b7f7d3e5cabba990b0808b9415a94f3388d0",
+        "before.stat": "fca08d425f051ec1f07618bc8b322185c1de76b7ecf5290a18ee82561ebe2c25",
+        "after_mafia.stat": "fca08d425f051ec1f07618bc8b322185c1de76b7ecf5290a18ee82561ebe2c25",
+        "after.stat": "fca08d425f051ec1f07618bc8b322185c1de76b7ecf5290a18ee82561ebe2c25",
+        "iron-road.png": "586f51b79bf18bcb54990d27301bccede07624f6184ca180bc4637cc1df2f480"
+      },
+      "presets": {
+        "hello_x86.exe": {
+          "sha256": "a3c49dde78010139873a148ab56eb4e15138c9c00692a905fbbd0169003215bd",
+          "entry": "0x401000",
+          "imports": [
+            [
+              "KERNEL32.dll",
+              "ExitProcess"
+            ]
+          ],
+          "bytes": "5589e55031c0c7042400000000ff1540204000"
+        },
+        "seh_x86.exe": {
+          "sha256": "8ed84343296905aff27b49eecabfa2a96ea3f154297907bc78f42cbd022b0888",
+          "entry": "0x4010d0",
+          "imports": [
+            [
+              "KERNEL32.dll",
+              "ExitProcess"
+            ]
+          ],
+          "bytes": "680010400064ff350000000064892500000000",
+          "faulting_mov": "0x4010f5"
+        }
+      },
+      "ntdll": {
+        "NtContinue": {
+          "stub": "b843000000baf0d9c47bffd2",
+          "id": 67,
+          "thunk": "0x7bc4d9f0",
+          "jmp": "ff25bc68c87b"
+        },
+        "NtContinueEx": {
+          "stub": "b875000000baf0d9c47bffd2",
+          "id": 117,
+          "thunk": "0x7bc4d9f0",
+          "jmp": "ff25bc68c87b"
+        },
+        "NtTerminateProcess": {
+          "stub": "b82c000000baf0d9c47bffd2",
+          "id": 44,
+          "thunk": "0x7bc4d9f0",
+          "jmp": "ff25bc68c87b"
+        }
+      },
+      "VA": {
+        "strict": {
+          "samples": 380,
+          "min": "0x792ea40000"
+        },
+        "fast": {
+          "samples": 363,
+          "min": "0x77cfa50000"
+        },
+        "wow_live": {
+          "samples": 13,
+          "min": "0x7239e60000"
+        },
+        "hello": {
+          "samples": 15,
+          "min": "0x70d03c0000"
+        },
+        "cold": {
+          "samples": 26,
+          "min": "0x70cac50000"
+        },
+        "seh": {
+          "samples": 15,
+          "min": "0x70d23c0000"
+        },
+        "mafia": {
+          "samples": 15,
+          "min": "0x71723e0000"
+        },
+        "tld": {
+          "samples": 25,
+          "min": "0x7173fe0000"
+        }
+      },
+      "stat_records": 18747,
+      "dxvk_cache_entries": 396,
+      "xinput_a_pairs": 3
+    },
+    "va_address_samples": 852,
+    "sessions": {
+      "hello": {
+        "pid": 13878,
+        "exe": "hello_x86.exe",
+        "tid": "0024",
+        "ec": 0,
+        "duration_ms": 883.3,
+        "maxrss": "58.0MB",
+        "events": [
+          "aotx_wow64: pid=13878 BTCpuProcessInit wow64_init=1 teb32=00000000",
+          "aotx_wow64: pid=13878 BTCpuThreadInit wow64_init=1 teb32=7ffc2000",
+          "aotx_wow64: pid=13878 BTCpuSimulate wow64_init=1 wow64_sim_enter=1 eip=7bf9e4e0 esp=0012fd10 teb32=7ffc2000 code=66905589e55683ec188b75088d86b000 rc=00000000 fault=00000000",
+          "aotx_wow64: pid=13878 service id=0018 wow64_sim_enter=1 wow64_syscall_exit=1 jit_blocks=29955 s1a_steps=797 ras=353/357 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13878 service id=0018 wow64_sim_enter=2 wow64_syscall_exit=2 jit_blocks=29957 s1a_steps=808 ras=353/357 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13878 service id=0018 wow64_sim_enter=3 wow64_syscall_exit=3 jit_blocks=30019 s1a_steps=1108 ras=353/358 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13878 service id=0033 wow64_sim_enter=4 wow64_syscall_exit=4 jit_blocks=32651 s1a_steps=2931 ras=505/539 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13878 NtContinue id=0043 wow64_sim_enter=118 wow64_syscall_exit=86 jit_blocks=551463 s1a_steps=35681 ras=22464/23041 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13878 entry=00401000",
+          "aotx_wow64: pid=13878 NtTerminateProcess id=002c wow64_sim_enter=119 wow64_syscall_exit=87 jit_blocks=551477 s1a_steps=35757 ras=22465/23045 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13878 NtTerminateProcess id=002c wow64_sim_enter=127 wow64_syscall_exit=88 jit_blocks=559169 s1a_steps=36203 ras=23039/23644 slot_flips=0 wx=0"
+        ],
+        "terminal_sample": {
+          "pid": "13878",
+          "id": "002c",
+          "wow64_sim_enter": "127",
+          "wow64_syscall_exit": "88",
+          "jit_blocks": "559169",
+          "s1a_steps": "36203",
+          "ras": "23039/23644",
+          "slot_flips": "0",
+          "wx": "0",
+          "ras_percent": 97.44
+        },
+        "modules": {
+          "native": [
+            "hello_x86.exe"
+          ],
+          "builtin": [
+            "ntdll.dll",
+            "kernelbase.dll",
+            "kernel32.dll"
+          ]
+        },
+        "missing": [],
+        "min_va": "0x70d03c0000",
+        "va_samples": 15
+      },
+      "seh": {
+        "pid": 13614,
+        "exe": "seh_x86.exe",
+        "tid": "0024",
+        "ec": 0,
+        "duration_ms": 933.5,
+        "maxrss": "58.0MB",
+        "events": [
+          "aotx_wow64: pid=13614 BTCpuProcessInit wow64_init=1 teb32=00000000",
+          "aotx_wow64: pid=13614 BTCpuThreadInit wow64_init=1 teb32=7ffc2000",
+          "aotx_wow64: pid=13614 BTCpuSimulate wow64_init=1 wow64_sim_enter=1 eip=7bf9e4e0 esp=0012fd10 teb32=7ffc2000 code=66905589e55683ec188b75088d86b000 rc=00000000 fault=00000000",
+          "aotx_wow64: pid=13614 service id=0018 wow64_sim_enter=1 wow64_syscall_exit=1 jit_blocks=29949 s1a_steps=797 ras=353/357 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13614 service id=0018 wow64_sim_enter=2 wow64_syscall_exit=2 jit_blocks=29951 s1a_steps=808 ras=353/357 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13614 service id=0018 wow64_sim_enter=3 wow64_syscall_exit=3 jit_blocks=30013 s1a_steps=1108 ras=353/358 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13614 service id=0033 wow64_sim_enter=4 wow64_syscall_exit=4 jit_blocks=32640 s1a_steps=2931 ras=505/539 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13614 NtContinue id=0043 wow64_sim_enter=118 wow64_syscall_exit=86 jit_blocks=551210 s1a_steps=35985 ras=22449/23038 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13614 entry=004010d0",
+          "aotx_wow64: pid=13614 jit_fault=004010f5 esp=0012ff4c flags=00000246",
+          "aotx_wow64: pid=13614 stop wow64_init=1 wow64_sim_enter=119 eip=004010f5 esp=0012ff4c teb32=7ffc2000 code=8b024975f031d2ebec648f0500000000 rc=c0000005 fault=00000000",
+          "aotx_wow64: pid=13614 exception id=12345678 wow64_sim_enter=119 wow64_syscall_exit=86 jit_blocks=551219 s1a_steps=36044 ras=22449/23039 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13614 NtContinue id=0043 wow64_sim_enter=120 wow64_syscall_exit=87 jit_blocks=551277 s1a_steps=36319 ras=22454/23048 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13614 NtTerminateProcess id=002c wow64_sim_enter=121 wow64_syscall_exit=88 jit_blocks=551290 s1a_steps=36349 ras=22455/23051 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13614 NtTerminateProcess id=002c wow64_sim_enter=129 wow64_syscall_exit=89 jit_blocks=558977 s1a_steps=36790 ras=23029/23650 slot_flips=0 wx=0"
+        ],
+        "terminal_sample": {
+          "pid": "13614",
+          "id": "002c",
+          "wow64_sim_enter": "129",
+          "wow64_syscall_exit": "89",
+          "jit_blocks": "558977",
+          "s1a_steps": "36790",
+          "ras": "23029/23650",
+          "slot_flips": "0",
+          "wx": "0",
+          "ras_percent": 97.37
+        },
+        "modules": {
+          "native": [
+            "seh_x86.exe"
+          ],
+          "builtin": [
+            "ntdll.dll",
+            "kernelbase.dll",
+            "kernel32.dll"
+          ]
+        },
+        "missing": [],
+        "min_va": "0x70d23c0000",
+        "va_samples": 15
+      },
+      "mafia": {
+        "pid": 14111,
+        "exe": "mafia2.exe",
+        "tid": "0024",
+        "ec": 53,
+        "duration_ms": 2810.8,
+        "maxrss": "63.2MB",
+        "events": [
+          "aotx_wow64: pid=14111 BTCpuProcessInit wow64_init=1 teb32=00000000",
+          "aotx_wow64: pid=14111 BTCpuThreadInit wow64_init=1 teb32=7ffc2000",
+          "aotx_wow64: pid=14111 BTCpuSimulate wow64_init=1 wow64_sim_enter=1 eip=7bf9e4e0 esp=0012fd10 teb32=7ffc2000 code=66905589e55683ec188b75088d86b000 rc=00000000 fault=00000000",
+          "aotx_wow64: pid=14111 service id=0018 wow64_sim_enter=1 wow64_syscall_exit=1 jit_blocks=30127 s1a_steps=797 ras=360/364 slot_flips=0 wx=0",
+          "aotx_wow64: pid=14111 service id=0018 wow64_sim_enter=2 wow64_syscall_exit=2 jit_blocks=30129 s1a_steps=808 ras=360/364 slot_flips=0 wx=0",
+          "aotx_wow64: pid=14111 service id=0018 wow64_sim_enter=3 wow64_syscall_exit=3 jit_blocks=30191 s1a_steps=1108 ras=360/365 slot_flips=0 wx=0",
+          "aotx_wow64: pid=14111 service id=0033 wow64_sim_enter=4 wow64_syscall_exit=4 jit_blocks=32424 s1a_steps=2948 ras=512/546 slot_flips=0 wx=0",
+          "aotx_wow64: pid=14111 NtTerminateProcess id=002c wow64_sim_enter=1307 wow64_syscall_exit=822 jit_blocks=2400559 s1a_steps=126600 ras=135950/138679 slot_flips=0 wx=0"
+        ],
+        "terminal_sample": {
+          "pid": "14111",
+          "id": "002c",
+          "wow64_sim_enter": "1307",
+          "wow64_syscall_exit": "822",
+          "jit_blocks": "2400559",
+          "s1a_steps": "126600",
+          "ras": "135950/138679",
+          "slot_flips": "0",
+          "wx": "0",
+          "ras_percent": 98.03
+        },
+        "modules": {
+          "native": [
+            "mafia2.exe",
+            "binkw32.dll",
+            "common.dll",
+            "APEX_release.dll",
+            "PhysXLoader.dll"
+          ],
+          "builtin": [
+            "ntdll.dll",
+            "kernelbase.dll",
+            "kernel32.dll",
+            "ucrtbase.dll",
+            "cryptbase.dll",
+            "rpcrt4.dll",
+            "sechost.dll",
+            "msvcrt.dll",
+            "advapi32.dll",
+            "win32u.dll",
+            "gdi32.dll",
+            "user32.dll",
+            "combase.dll",
+            "coml2.dll",
+            "ole32.dll",
+            "msacm32.dll",
+            "WINMM.dll",
+            "setupapi.dll",
+            "cfgmgr32.dll",
+            "comctl32.dll",
+            "hid.dll",
+            "DINPUT8.dll",
+            "USERENV.dll",
+            "VERSION.dll",
+            "shcore.dll",
+            "shlwapi.dll",
+            "SHELL32.dll",
+            "OLEAUT32.dll",
+            "dnsapi.dll",
+            "nsi.dll",
+            "ws2_32.dll",
+            "iphlpapi.dll"
+          ]
+        },
+        "missing": [
+          "XINPUT1_3.dll",
+          "d3d9.dll",
+          "d3dx9_42.dll",
+          "WTSAPI32.dll"
+        ],
+        "min_va": "0x71723e0000",
+        "va_samples": 15
+      },
+      "cold": {
+        "pid": 13198,
+        "exe": "hello_x86.exe",
+        "tid": "0024",
+        "ec": 0,
+        "duration_ms": 10490.0,
+        "maxrss": "81.3MB",
+        "events": [
+          "aotx_wow64: pid=13198 BTCpuProcessInit wow64_init=1 teb32=00000000",
+          "aotx_wow64: pid=13198 BTCpuThreadInit wow64_init=1 teb32=7ffc2000",
+          "aotx_wow64: pid=13198 BTCpuSimulate wow64_init=1 wow64_sim_enter=1 eip=7bf9e4e0 esp=0012fd10 teb32=7ffc2000 code=66905589e55683ec188b75088d86b000 rc=00000000 fault=00000000",
+          "aotx_wow64: pid=13198 service id=0018 wow64_sim_enter=1 wow64_syscall_exit=1 jit_blocks=29955 s1a_steps=797 ras=353/357 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13198 service id=0018 wow64_sim_enter=2 wow64_syscall_exit=2 jit_blocks=29957 s1a_steps=808 ras=353/357 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13198 service id=0018 wow64_sim_enter=3 wow64_syscall_exit=3 jit_blocks=30019 s1a_steps=1108 ras=353/358 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13198 service id=0033 wow64_sim_enter=4 wow64_syscall_exit=4 jit_blocks=32651 s1a_steps=2931 ras=505/539 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13198 NtContinue id=0043 wow64_sim_enter=118 wow64_syscall_exit=86 jit_blocks=551463 s1a_steps=35681 ras=22464/23041 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13198 entry=00401000",
+          "aotx_wow64: pid=13198 NtTerminateProcess id=002c wow64_sim_enter=119 wow64_syscall_exit=87 jit_blocks=551477 s1a_steps=35757 ras=22465/23045 slot_flips=0 wx=0",
+          "aotx_wow64: pid=13198 NtTerminateProcess id=002c wow64_sim_enter=127 wow64_syscall_exit=88 jit_blocks=559169 s1a_steps=36203 ras=23039/23644 slot_flips=0 wx=0"
+        ],
+        "terminal_sample": {
+          "pid": "13198",
+          "id": "002c",
+          "wow64_sim_enter": "127",
+          "wow64_syscall_exit": "88",
+          "jit_blocks": "559169",
+          "s1a_steps": "36203",
+          "ras": "23039/23644",
+          "slot_flips": "0",
+          "wx": "0",
+          "ras_percent": 97.44
+        },
+        "modules": {
+          "native": [
+            "hello_x86.exe"
+          ],
+          "builtin": [
+            "ntdll.dll",
+            "kernelbase.dll",
+            "kernel32.dll"
+          ]
+        },
+        "missing": [],
+        "min_va": "0x70cac50000",
+        "va_samples": 26
+      }
+    },
+    "stats_scope": "Final NtTerminateProcess sample: JIT blocks and S1A steps on current thread; wow64 counters process-wide. RAS ratio = JPF_RAS / JPF_RET. JIT attempts with S1 fallback, not an all-instruction JIT claim.",
+    "package": {
+      "ELF": {
+        "libaotx_launcher_jni.so": 4,
+        "libaotx_surface_bridge.so": 4,
+        "libaotx_hodll64.so": 4,
+        "libaotx64ec.so": 4,
+        "aotx64ec.so": 4,
+        "libandroid-shmem.so": 4,
+        "libfreetype.so": 3,
+        "libwine_bin.so": 4,
+        "libwine_preloader.so": 4,
+        "libwine_wineserver.so": 4,
+        "libwine_unix_avicap32.so": 4,
+        "libwine_unix_bcrypt.so": 3,
+        "libwine_unix_crypt32.so": 4,
+        "libwine_unix_ctapi32.so": 4,
+        "libwine_unix_dnsapi.so": 4,
+        "libwine_unix_dwrite.so": 4,
+        "libwine_unix_kerberos.so": 3,
+        "libwine_unix_localspl.so": 4,
+        "libwine_unix_mountmgr.so": 4,
+        "libwine_unix_msv1_0.so": 4,
+        "libwine_unix_netapi32.so": 3,
+        "libwine_unix_nsiproxy.so": 4,
+        "libwine_unix_ntdll.so": 4,
+        "libwine_unix_odbc32.so": 4,
+        "libwine_unix_opencl.so": 4,
+        "libwine_unix_opengl32.so": 4,
+        "libwine_unix_qcap.so": 4,
+        "libwine_unix_secur32.so": 3,
+        "libwine_unix_win32u.so": 4,
+        "libwine_unix_windows.media.speech.so": 4,
+        "libwine_unix_winebth.so": 4,
+        "libwine_unix_winebus.so": 4,
+        "libwine_unix_winedmo.so": 4,
+        "libwine_unix_wineps.so": 4,
+        "libwine_unix_winevulkan.so": 4,
+        "libwine_unix_winspool.so": 4,
+        "libwine_unix_ws2_32.so": 4,
+        "libwine_unix_winepulse.so": 4,
+        "libwine_unix_xinput1_3.so": 4,
+        "libwine_unix_xinput1_4.so": 4,
+        "libwine_unix_xinput9_1_0.so": 4
+      },
+      "own": [
+        "libaotx_launcher_jni.so",
+        "libaotx_surface_bridge.so",
+        "libaotx_hodll64.so",
+        "libaotx64ec.so",
+        "aotx64ec.so",
+        "libwine_unix_winepulse.so",
+        "libwine_unix_xinput1_3.so",
+        "libwine_unix_xinput1_4.so",
+        "libwine_unix_xinput9_1_0.so",
+        "aotx_wow64cpu.dll",
+        "aotx64ec.dll",
+        "winepulse.drv",
+        "xinput1_3.dll",
+        "xinput1_4.dll",
+        "xinput9_1_0.dll"
+      ],
+      "exports": [
+        "BTCpuFlushInstructionCache2",
+        "BTCpuFlushInstructionCacheHeavy",
+        "BTCpuGetBopCode",
+        "BTCpuGetContext",
+        "BTCpuIsProcessorFeaturePresent",
+        "BTCpuProcessInit",
+        "BTCpuProcessTerm",
+        "BTCpuResetToConsistentState",
+        "BTCpuSetContext",
+        "BTCpuSimulate",
+        "BTCpuThreadInit",
+        "BTCpuTurboThunkControl",
+        "__wine_get_unix_opcode"
+      ],
+      "dllhash": "236937bc894cf64b4cc1fd9a585061fffd702645e94268230c792725858f8800"
+    },
+    "apk_bytes": 60907837,
+    "apk_verification": "adb install --no-incremental -r; base.apk read back with cmp and SHA-256. v3; zipalign -c -P 16 4; 159 LOAD p_align=0x4000; no WX LOAD or __emutls_get_address; own x18/w18=0",
+    "tld": {
+      "samples": 73,
+      "wine_scans": 70,
+      "max_WX": 0,
+      "max_slot_flips": 0,
+      "slot_samples": 600,
+      "AHB_samples": 212,
+      "last_AHB_idx": "6060",
+      "staged": 0,
+      "last_AAudio": {
+        "state": "4",
+        "rate": "48000",
+        "buffer": "768",
+        "burst": "192",
+        "low": "1",
+        "frames_written": "5096256",
+        "pcm": "5096256",
+        "rms": "0.0121701",
+        "peak": "0.160662",
+        "xruns": "0",
+        "underruns": "0",
+        "volume": "80"
+      },
+      "AAudio_samples": 35,
+      "peak_sampled_rss_mb": 1945.5,
+      "stopped": true
+    },
+    "tests": {
+      "matrix_programs": 23,
+      "jit_blocks_in_matrix": 84,
+      "same_address_x64_i386": "PASS",
+      "SMC": "PASS",
+      "truncated_instruction": "PASS",
+      "host": "ASan+UBSan+LSan and TSan",
+      "arm64": "CPU, runner Strict and Game Fast",
+      "JVM": [
+        "W72cJvmTest",
+        "W9JvmTest",
+        "W10JvmTest"
+      ]
+    },
+    "game_stat": "All three sorted snapshots (%n|%s|%X|%Y|%Z|%i|%a) byte-identical; 0/18747. TLD launched after closing Mafia exit 53 notice.",
+    "cold_prefix": "TID 0100 rundll32 warned about uxtheme.dll and atl100.dll. TID 0024 hello initialized and exited 0.",
+    "retested": [
+      "x64 67 REP initially failed precise_faults; restored zero extension and reran runner sanitizers and both ARM64 modes.",
+      "Intermediate longjmp cursor incompatible with host TSan in a dlopened DSO; replaced with checked return, reran both sanitizers.",
+      "Independent PE check first assumed push 0, corrected against actual movl $0,(%esp) then call via IAT at 0x402040; passed."
+    ]
+  },
+  "limitations": [
+    "Mafia stopped at import resolution (status c0000135, ec=53), not at ntdll load. No evidence that it reached its entry, D3D9 rendering, x87 arithmetic or PhysX execution.",
+    "x87 control/status, not full x87/MMX. No exhaustive ISA, Windows callback/APC nesting or independent SIGILL/SIGBUS injection coverage. The hardware fault verified on-device is the null-read JIT AV.",
+    "No claim of zero performance delta. VA and W^X are sampled; 16 KiB tested as ELF/APK alignment, not on a 16 KiB kernel.",
+    "No full repository acceptance: see SKIP gates."
+  ],
+  "hypotheses": [
+    "Resolving the four PE32 imports may reveal additional dependencies or unsupported instructions. Not tested."
+  ]
+}

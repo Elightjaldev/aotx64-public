@@ -1,0 +1,2081 @@
+{
+  "schema_version": 1,
+  "task_id": "TSO16-TURBO",
+  "phase": "W8/W9/W10",
+  "status": "PARTIAL",
+  "result_file": "tasks/reports/TSO16-TURBO.result.json",
+  "full_acceptance": false,
+  "base": {
+    "branch": "main",
+    "head": "bf577e58c7300885caa375a0eecb3a528702dc2a",
+    "uncommitted": "preserved starting tree incl. W9, W10.2, W10.3. No task created. No commit."
+  },
+  "artifacts": "target/tso16",
+  "changed_files": {
+    "crates/runtime-core/native/w6_2_jit.c": {
+      "+": 71,
+      "-": 33,
+      "sha256": "e38e9cdabb0274dbd5ee72cbe22d1a89fc7f88dba7c4f216bec1408f383577bf",
+      "original": "f54d0daea758c829117dead17e96184f6a6922b0ee5eb4b9af384e44cac5c541"
+    },
+    "crates/runtime-core/native/w6_2_jit.h": {
+      "+": 4,
+      "-": 1,
+      "sha256": "c8b05952fb3e7e00e4d52b84b3112da195150d0649fb6db9bffaaae3f34dacc9",
+      "original": "cf8a339e833d490b987e20c66045d0d8face07b41acb288243f61dc6f81d81d9"
+    },
+    "crates/runtime-core/native/w6_2_runner.c": {
+      "+": 64,
+      "-": 3,
+      "sha256": "5db6b034b513690780f5284b8a5b7f3a064f18cb63111f34e662d0ac8eadf624",
+      "original": "60f258fe0bbffe48fe82e5bd2349177ff3d2d33d2cee1fbd0665278f40b023b2"
+    },
+    "crates/runtime-core/native/w6_2_unixlib.c": {
+      "+": 14,
+      "-": 8,
+      "sha256": "b7ed6d154ca38ed26cacb586e85b340a47b28bb4aecee39acb236db9b5d73b1f",
+      "original": "7f6229e6abccb4a331db6613fe8372b289b5530b3d45a266ee6f46a2373b9b0b"
+    },
+    "crates/runtime-core/native/w8_1_win32u.patch": {
+      "+": 43,
+      "-": 11,
+      "sha256": "e33d634bf85b0bac8af1bea26e568f1c20022266e0b92de8e5ac3ce429fd3480",
+      "original": "380a98aa7f7ce5d0af18681a78efa99d2608babb9ece3d5a6bf8a5121a0c3e2f"
+    },
+    "tests/mre/tso16-turbo.sh": {
+      "+": 25,
+      "-": 0,
+      "sha256": "fef1075ada808498455f096f99f97b2dbd76af305840433db1351dd56461c3bf",
+      "original": null
+    }
+  },
+  "isolated_patch": "target/tso16/tso16.patch",
+  "verification": {
+    "asan_ubsan_lsan_host": "PASS",
+    "tsan_host": "PASS",
+    "JVM": [
+      "warning: [options] system modules path not set in conjunction with -source 11",
+      "1 warning",
+      "PASS W9 settings, buttons, axes, 17 pointer IDs, four aspect ratios",
+      "W10 PE Machine: x86/x64 and malformed headers OK",
+      "PASS W72cJvmTest (75 checks, 0 failures)"
+    ],
+    "w8-2c": "PASS",
+    "w9-play": "PASS",
+    "w10-wow64_host_live": "PASS",
+    "tso15-max --host": "PASS",
+    "profile_lzf": "PASS 39 roundtrips + 5 malformed, real profile 2929 -> 3533",
+    "hello_x86.exe": 0,
+    "seh_x86.exe": 0,
+    "strict": {
+      "w8_2b_scalar_tso_ok": true,
+      "smc_revoke_rounds": 96,
+      "jit_hwcap_lrcpc": 1,
+      "jit_hwcap_ilrcpc": 1,
+      "jit_dfe_elided": 7,
+      "maps_scan_ok": true,
+      "aotx_wx_count": 0,
+      "total_wx_count": 0
+    },
+    "fast": {
+      "w8_2b_scalar_tso_ok": true,
+      "smc_revoke_rounds": 96,
+      "jit_hwcap_lrcpc": 1,
+      "jit_hwcap_ilrcpc": 1,
+      "jit_dfe_elided": 7,
+      "maps_scan_ok": true,
+      "aotx_wx_count": 0,
+      "total_wx_count": 0
+    }
+  },
+  "commands": [
+    {
+      "id": "byte_align",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/zipalign -c -P 16 4 target/tso16/byte.apk",
+      "code": 0
+    },
+    {
+      "id": "byte_apk",
+      "command": "env AOTX_W10_D3D9=dxvk AOTX_W10_I386_ROOT=$HOME/aotx64_staging/w10_i386 bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "code": 0
+    },
+    {
+      "id": "byte_arm",
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+      "code": 0
+    },
+    {
+      "id": "byte_fast",
+      "command": "bash target/w9/w103/live fast",
+      "code": 0
+    },
+    {
+      "id": "byte_install",
+      "command": "adb install --no-incremental -r target/tso16/byte.apk",
+      "code": 0
+    },
+    {
+      "id": "byte_pe",
+      "command": "python tests/mre/w10-i386.py target/tso16/byte.apk",
+      "code": 0
+    },
+    {
+      "id": "byte_pkg",
+      "command": "python target/w9/w103/package.py byte",
+      "code": 0
+    },
+    {
+      "id": "byte_sig",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose target/tso16/byte.apk",
+      "code": 0
+    },
+    {
+      "id": "byte_strict",
+      "command": "bash target/w9/w103/live strict",
+      "code": 0
+    },
+    {
+      "id": "diag_align",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/zipalign -c -P 16 4 target/tso16/diag.apk",
+      "code": 0
+    },
+    {
+      "id": "diag_apk",
+      "command": "env AOTX_W10_D3D9=dxvk AOTX_W10_I386_ROOT=$HOME/aotx64_staging/w10_i386 bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "code": 0
+    },
+    {
+      "id": "diag_install",
+      "command": "adb install --no-incremental -r target/tso16/diag.apk",
+      "code": 0
+    },
+    {
+      "id": "diag_pe",
+      "command": "python tests/mre/w10-i386.py target/tso16/diag.apk",
+      "code": 0
+    },
+    {
+      "id": "diag_pkg",
+      "command": "python target/w9/w103/package.py diag",
+      "code": 0
+    },
+    {
+      "id": "diag_sig",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose target/tso16/diag.apk",
+      "code": 0
+    },
+    {
+      "id": "dx_align",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/zipalign -c -P 16 4 target/tso16/dx.apk",
+      "code": 0
+    },
+    {
+      "id": "dx_apk",
+      "command": "env AOTX_W10_D3D9=dxvk AOTX_W10_I386_ROOT=$HOME/aotx64_staging/w10_i386 bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "code": 0
+    },
+    {
+      "id": "dx_install",
+      "command": "adb install --no-incremental -r target/tso16/dx.apk",
+      "code": 0
+    },
+    {
+      "id": "dx_pe",
+      "command": "python tests/mre/w10-i386.py target/tso16/dx.apk",
+      "code": 0
+    },
+    {
+      "id": "dx_pkg",
+      "command": "python target/w9/w103/package.py dx",
+      "code": 0
+    },
+    {
+      "id": "dx_sig",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose target/tso16/dx.apk",
+      "code": 0
+    },
+    {
+      "id": "feat_align",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/zipalign -c -P 16 4 target/tso16/feat.apk",
+      "code": 0
+    },
+    {
+      "id": "feat_apk",
+      "command": "env AOTX_W10_D3D9=dxvk AOTX_W10_I386_ROOT=$HOME/aotx64_staging/w10_i386 bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "code": 0
+    },
+    {
+      "id": "feat_install",
+      "command": "adb install --no-incremental -r target/tso16/feat.apk",
+      "code": 0
+    },
+    {
+      "id": "feat_pe",
+      "command": "python tests/mre/w10-i386.py target/tso16/feat.apk",
+      "code": 0
+    },
+    {
+      "id": "feat_pkg",
+      "command": "python target/w9/w103/package.py feat",
+      "code": 0
+    },
+    {
+      "id": "feat_sig",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose target/tso16/feat.apk",
+      "code": 0
+    },
+    {
+      "id": "final_align",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/zipalign -c -P 16 4 target/tso16/final.apk",
+      "code": 0
+    },
+    {
+      "id": "final_apk",
+      "command": "env AOTX_W10_D3D9=dxvk AOTX_W10_I386_ROOT=$HOME/aotx64_staging/w10_i386 bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "code": 0
+    },
+    {
+      "id": "final_arm",
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+      "code": 0
+    },
+    {
+      "id": "final_fast",
+      "command": "bash target/w9/w103/live fast",
+      "code": 0
+    },
+    {
+      "id": "final_install",
+      "command": "adb install --no-incremental -r target/tso16/final.apk",
+      "code": 0
+    },
+    {
+      "id": "final_pe",
+      "command": "python tests/mre/w10-i386.py target/tso16/final.apk",
+      "code": 0
+    },
+    {
+      "id": "final_pkg",
+      "command": "python target/w9/w103/package.py final",
+      "code": 0
+    },
+    {
+      "id": "final_sig",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose target/tso16/final.apk",
+      "code": 0
+    },
+    {
+      "id": "final_strict",
+      "command": "bash target/w9/w103/live strict",
+      "code": 0
+    },
+    {
+      "id": "fix_align",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/zipalign -c -P 16 4 target/tso16/fix.apk",
+      "code": 0
+    },
+    {
+      "id": "fix_apk",
+      "command": "env AOTX_W10_D3D9=dxvk AOTX_W10_I386_ROOT=$HOME/aotx64_staging/w10_i386 bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "code": 0
+    },
+    {
+      "id": "fix_install",
+      "command": "adb install --no-incremental -r target/tso16/fix.apk",
+      "code": 0
+    },
+    {
+      "id": "fix_pe",
+      "command": "python tests/mre/w10-i386.py target/tso16/fix.apk",
+      "code": 0
+    },
+    {
+      "id": "fix_pkg",
+      "command": "python target/w9/w103/package.py fix",
+      "code": 0
+    },
+    {
+      "id": "fix_sig",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose target/tso16/fix.apk",
+      "code": 0
+    },
+    {
+      "id": "fix_wine",
+      "command": "bash crates/runtime-core/native/w8_1_win32u.sh",
+      "code": 0
+    },
+    {
+      "id": "flags_align",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/zipalign -c -P 16 4 target/tso16/flags.apk",
+      "code": 0
+    },
+    {
+      "id": "flags_apk",
+      "command": "env AOTX_W10_D3D9=dxvk AOTX_W10_I386_ROOT=$HOME/aotx64_staging/w10_i386 bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "code": 0
+    },
+    {
+      "id": "flags_arm",
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+      "code": 0
+    },
+    {
+      "id": "flags_fast",
+      "command": "bash target/w9/w103/live fast",
+      "code": 0
+    },
+    {
+      "id": "flags_install",
+      "command": "adb install --no-incremental -r target/tso16/flags.apk",
+      "code": 0
+    },
+    {
+      "id": "flags_pe",
+      "command": "python tests/mre/w10-i386.py target/tso16/flags.apk",
+      "code": 0
+    },
+    {
+      "id": "flags_pkg",
+      "command": "python target/w9/w103/package.py flags",
+      "code": 0
+    },
+    {
+      "id": "flags_sig",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose target/tso16/flags.apk",
+      "code": 0
+    },
+    {
+      "id": "flags_strict",
+      "command": "bash target/w9/w103/live strict",
+      "code": 0
+    },
+    {
+      "id": "green480",
+      "command": "bash tests/mre/tso16-turbo.sh --tld480 target/tso16/T480.log",
+      "code": 0
+    },
+    {
+      "id": "green_lush",
+      "command": "bash tests/mre/tso16-turbo.sh target/tso16/Lfinal.log",
+      "code": 0
+    },
+    {
+      "id": "host_asan",
+      "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-asan",
+      "code": 0
+    },
+    {
+      "id": "host_tsan",
+      "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-tsan",
+      "code": 0
+    },
+    {
+      "id": "ic2_align",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/zipalign -c -P 16 4 target/tso16/ic2.apk",
+      "code": 0
+    },
+    {
+      "id": "ic2_apk",
+      "command": "env AOTX_W10_D3D9=dxvk AOTX_W10_I386_ROOT=$HOME/aotx64_staging/w10_i386 bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "code": 0
+    },
+    {
+      "id": "ic2_arm",
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+      "code": 0
+    },
+    {
+      "id": "ic2_fast",
+      "command": "bash target/w9/w103/live fast",
+      "code": 0
+    },
+    {
+      "id": "ic2_install",
+      "command": "adb install --no-incremental -r target/tso16/ic2.apk",
+      "code": 0
+    },
+    {
+      "id": "ic2_pe",
+      "command": "python tests/mre/w10-i386.py target/tso16/ic2.apk",
+      "code": 0
+    },
+    {
+      "id": "ic2_pkg",
+      "command": "python target/w9/w103/package.py ic2",
+      "code": 0
+    },
+    {
+      "id": "ic2_sig",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose target/tso16/ic2.apk",
+      "code": 0
+    },
+    {
+      "id": "ic2_strict",
+      "command": "bash target/w9/w103/live strict",
+      "code": 0
+    },
+    {
+      "id": "ic_arm",
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+      "code": 1,
+      "reason": "First IC variant failed to link (misaligned GOT relocation); fix visibility, rebuild ic2, final clean."
+    },
+    {
+      "id": "jvm",
+      "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --jvm-tests",
+      "code": 0
+    },
+    {
+      "id": "mode_wine",
+      "command": "bash crates/runtime-core/native/w8_1_win32u.sh",
+      "code": 0
+    },
+    {
+      "id": "profile_tld",
+      "command": "python target/tso16/profile_tld.py",
+      "code": 0
+    },
+    {
+      "id": "red480",
+      "command": "bash tests/mre/tso16-turbo.sh --tld480 target/tso16/reject-T480.log",
+      "code": 1,
+      "reason": "Expected red: fullscreen picked 960x540, forcing SHM on W9 480p. Fixed Android virtual mode list; see green480."
+    },
+    {
+      "id": "refs_align",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/zipalign -c -P 16 4 target/tso16/refs.apk",
+      "code": 0
+    },
+    {
+      "id": "refs_apk",
+      "command": "env AOTX_W10_D3D9=dxvk AOTX_W10_I386_ROOT=$HOME/aotx64_staging/w10_i386 bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "code": 0
+    },
+    {
+      "id": "refs_arm",
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+      "code": 0
+    },
+    {
+      "id": "refs_fast",
+      "command": "bash target/w9/w103/live fast",
+      "code": 0
+    },
+    {
+      "id": "refs_install",
+      "command": "adb install --no-incremental -r target/tso16/refs.apk",
+      "code": 0
+    },
+    {
+      "id": "refs_pe",
+      "command": "python tests/mre/w10-i386.py target/tso16/refs.apk",
+      "code": 0
+    },
+    {
+      "id": "refs_pkg",
+      "command": "python target/w9/w103/package.py refs",
+      "code": 0
+    },
+    {
+      "id": "refs_sig",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose target/tso16/refs.apk",
+      "code": 0
+    },
+    {
+      "id": "refs_strict",
+      "command": "bash target/w9/w103/live strict",
+      "code": 0
+    },
+    {
+      "id": "refs_wine",
+      "command": "bash crates/runtime-core/native/w8_1_win32u.sh",
+      "code": 0
+    },
+    {
+      "id": "runner_asan",
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan",
+      "code": 0
+    },
+    {
+      "id": "runner_tsan",
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan",
+      "code": 0
+    },
+    {
+      "id": "smoke_hello",
+      "command": "bash target/tso16/probe hello hello_x86",
+      "code": 0
+    },
+    {
+      "id": "smoke_seh",
+      "command": "bash target/tso16/probe seh seh_x86",
+      "code": 0
+    },
+    {
+      "id": "tso15",
+      "command": "bash tests/mre/tso15-max.sh --host",
+      "code": 0
+    },
+    {
+      "id": "vk_align",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/zipalign -c -P 16 4 target/tso16/vk.apk",
+      "code": 0
+    },
+    {
+      "id": "vk_apk",
+      "command": "env AOTX_W10_D3D9=dxvk AOTX_W10_I386_ROOT=$HOME/aotx64_staging/w10_i386 bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "code": 0
+    },
+    {
+      "id": "vk_install",
+      "command": "adb install --no-incremental -r target/tso16/vk.apk",
+      "code": 0
+    },
+    {
+      "id": "vk_pe",
+      "command": "python tests/mre/w10-i386.py target/tso16/vk.apk",
+      "code": 0
+    },
+    {
+      "id": "vk_pkg",
+      "command": "python target/w9/w103/package.py vk",
+      "code": 0
+    },
+    {
+      "id": "vk_sig",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose target/tso16/vk.apk",
+      "code": 0
+    },
+    {
+      "id": "w82c",
+      "command": "env AOTX_VA_TRACE=1 bash tests/mre/w8-2c.sh",
+      "code": 0
+    },
+    {
+      "id": "w9",
+      "command": "bash tests/mre/w9-play.sh",
+      "code": 0
+    },
+    {
+      "id": "warn_align",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/zipalign -c -P 16 4 target/tso16/warn.apk",
+      "code": 0
+    },
+    {
+      "id": "warn_apk",
+      "command": "env AOTX_W10_D3D9=dxvk AOTX_W10_I386_ROOT=$HOME/aotx64_staging/w10_i386 bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "code": 0
+    },
+    {
+      "id": "warn_install",
+      "command": "adb install --no-incremental -r target/tso16/warn.apk",
+      "code": 0
+    },
+    {
+      "id": "warn_pe",
+      "command": "python tests/mre/w10-i386.py target/tso16/warn.apk",
+      "code": 0
+    },
+    {
+      "id": "warn_pkg",
+      "command": "python target/w9/w103/package.py warn",
+      "code": 0
+    },
+    {
+      "id": "warn_sig",
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose target/tso16/warn.apk",
+      "code": 0
+    },
+    {
+      "id": "wow",
+      "command": "bash tests/mre/w10-wow64.sh",
+      "code": 0
+    },
+    {
+      "id": "wow_live",
+      "command": "bash tests/mre/w10-wow64.sh --live",
+      "code": 0
+    },
+    {
+      "id": "mre_pre",
+      "command": "bash tests/mre/tso16-turbo.sh target/tso16/Lfeat.log",
+      "code": 1,
+      "reason": "Expected red: vkCreateDevice -8 when swapchainMaintenance1 is requested but not supported."
+    },
+    {
+      "id": "mre_post",
+      "command": "bash tests/mre/tso16-turbo.sh target/tso16/Lfinal.log",
+      "code": 0,
+      "reason": "2 D3D11 FL11_1 creations, AHB transport, no rejected errors."
+    },
+    {
+      "id": "capture_T540",
+      "command": "bash target/tso16/nextcold T480 540 T540",
+      "code": 0,
+      "note": "set -eu chain, final home screenshot present; raw logs in target/tso16/T540.*"
+    },
+    {
+      "id": "capture_T480",
+      "command": "bash target/tso16/cold T480",
+      "code": 0,
+      "note": "set -eu chain, final home screenshot present; raw logs in target/tso16/T480.*"
+    },
+    {
+      "id": "capture_Lfinal",
+      "command": "bash target/tso16/cold Lfinal",
+      "code": 0,
+      "note": "set -eu chain, final home screenshot present; raw logs in target/tso16/Lfinal.*"
+    },
+    {
+      "id": "second_apk",
+      "command": "bash target/tso16/release",
+      "code": 0
+    },
+    {
+      "id": "timings",
+      "command": "bash target/tso16/cap <name> <seconds> [session]",
+      "code": 0,
+      "note": "via listed scripts and individual short-run logs in target/tso16/"
+    },
+    {
+      "id": "game_stat",
+      "command": "bash target/tso16/stat before; bash target/tso16/stat after; cmp target/tso16/games.before target/tso16/games.after",
+      "code": 0
+    },
+    {
+      "id": "patch_check",
+      "command": "git apply --check --reverse target/tso16/tso16.patch",
+      "code": 0
+    },
+    {
+      "id": "windows",
+      "command": "python target/tso16/checkwindow.py T540 T480 Lfinal",
+      "code": 0
+    },
+    {
+      "id": "visual",
+      "command": "python target/tso16/rmse.py Lfinal-menu Lfinal-start Lfinal-end",
+      "code": 0
+    }
+  ],
+  "gates": {
+    "G0": {
+      "status": "SKIP",
+      "reason": "No separate project gate run for this direct user stage: no tasks/active/TSO16-TURBO.json, no new task permitted. Targeted results are independent."
+    },
+    "G1": {
+      "status": "SKIP",
+      "reason": "No separate project gate run for this direct user stage: no tasks/active/TSO16-TURBO.json, no new task permitted. Targeted results are independent."
+    },
+    "G2": {
+      "status": "SKIP",
+      "reason": "No separate project gate run for this direct user stage: no tasks/active/TSO16-TURBO.json, no new task permitted. Targeted results are independent."
+    },
+    "G3": {
+      "status": "SKIP",
+      "reason": "No separate project gate run for this direct user stage: no tasks/active/TSO16-TURBO.json, no new task permitted. Targeted results are independent."
+    },
+    "G4": {
+      "status": "SKIP",
+      "reason": "No separate project gate run for this direct user stage: no tasks/active/TSO16-TURBO.json, no new task permitted. Targeted results are independent."
+    },
+    "G5": {
+      "status": "SKIP",
+      "reason": "No separate project gate run for this direct user stage: no tasks/active/TSO16-TURBO.json, no new task permitted. Targeted results are independent."
+    },
+    "G6": {
+      "status": "SKIP",
+      "reason": "No separate project gate run for this direct user stage: no tasks/active/TSO16-TURBO.json, no new task permitted. Targeted results are independent."
+    },
+    "G7": {
+      "status": "SKIP",
+      "reason": "No separate project gate run for this direct user stage: no tasks/active/TSO16-TURBO.json, no new task permitted. Targeted results are independent."
+    },
+    "G8": {
+      "status": "SKIP",
+      "reason": "No separate project gate run for this direct user stage: no tasks/active/TSO16-TURBO.json, no new task permitted. Targeted results are independent."
+    },
+    "G9": {
+      "status": "SKIP",
+      "reason": "Explicit no G9 / no audits"
+    }
+  },
+  "verified": {
+    "device": {
+      "model": "RMX5051",
+      "android": 15,
+      "soc": [
+        "policy0 0 1 2 3 1804800",
+        "policy4 4 5 6 2400000",
+        "policy7 7 2496000",
+        "      4 CPU part\t: 0xd80",
+        "      4 CPU part\t: 0xd81"
+      ],
+      "driver": "Qualcomm 0.800.36; no Turnip change",
+      "HWCAP": "0xefbfffff",
+      "HWCAP2": "0x1ae181",
+      "supported": [
+        "LSE",
+        "LRCPC",
+        "ILRCPC",
+        "USCAT",
+        "FlagM",
+        "FlagM2",
+        "ASIMDDP",
+        "ASIMDFHM"
+      ],
+      "absent": [
+        "LRCPC3"
+      ],
+      "screen_hz": [
+        60,
+        90,
+        120
+      ],
+      "active_hz": 60,
+      "clock": "policy7 samples, not max ceiling or residency",
+      "sys_settings_after": "peak_refresh_rate=60.000004, min_refresh_rate=null"
+    },
+    "step0": {
+      "ind": [
+        [
+          "d3d11.dll+29a4b0",
+          "dxvk::D3D11CommonContext<dxvk::D3D11ImmediateContext>::IASetVertexBuffers",
+          186491
+        ],
+        [
+          "d3d11.dll+29b840",
+          "dxvk::D3D11CommonContext<dxvk::D3D11ImmediateContext>::VSSetConstantBuffers",
+          171130
+        ],
+        [
+          "d3d11.dll+29c080",
+          "dxvk::D3D11CommonContext<dxvk::D3D11ImmediateContext>::VSSetShaderResources",
+          133836
+        ],
+        [
+          "d3d11.dll+2a2460",
+          "dxvk::D3D11CommonContext<dxvk::D3D11ImmediateContext>::PSSetShaderResources",
+          104999
+        ],
+        [
+          "d3d11.dll+298bb0",
+          "dxvk::D3D11CommonContext<dxvk::D3D11ImmediateContext>::DrawIndexed",
+          100450
+        ],
+        [
+          "d3d11.dll+2a1c20",
+          "dxvk::D3D11CommonContext<dxvk::D3D11ImmediateContext>::PSSetConstantBuffers",
+          79978
+        ],
+        [
+          "d3d11.dll+297ae0",
+          "dxvk::D3D11CommonContext<dxvk::D3D11ImmediateContext>::UpdateSubresource",
+          65376
+        ],
+        [
+          "d3d11.dll+29a910",
+          "dxvk::D3D11CommonContext<dxvk::D3D11ImmediateContext>::IASetIndexBuffer",
+          62473
+        ],
+        [
+          "d3d11.dll+2db590",
+          "dxvk::D3D11ImmediateContext::GetData",
+          61619
+        ],
+        [
+          "d3d11.dll+26da70",
+          "dxvk::D3D11DeviceChild<ID3D11Buffer>::Release",
+          59081
+        ],
+        [
+          "d3d11.dll+299030",
+          "dxvk::D3D11CommonContext<dxvk::D3D11ImmediateContext>::DrawIndexedInstancedIndirect",
+          46386
+        ],
+        [
+          "d3d11.dll+2db9d0",
+          "dxvk::D3D11ImmediateContext::End",
+          38827
+        ],
+        [
+          "d3d11.dll+2db7d0",
+          "dxvk::D3D11ImmediateContext::Begin",
+          37812
+        ],
+        [
+          "d3d11.dll+26da10",
+          "dxvk::D3D11DeviceChild<ID3D11Buffer>::AddRef",
+          32790
+        ],
+        [
+          "d3d11.dll+2e63e0",
+          "dxvk::D3D11Device::CreateBuffer",
+          26314
+        ],
+        [
+          "d3d11.dll+2a4140",
+          "dxvk::D3D11CommonContext<dxvk::D3D11ImmediateContext>::CSSetUnorderedAccessViews",
+          20628
+        ],
+        [
+          "d3d11.dll+29a0c0",
+          "dxvk::D3D11CommonContext<dxvk::D3D11ImmediateContext>::IASetInputLayout",
+          18843
+        ],
+        [
+          "d3d11.dll+26d3f0",
+          "dxvk::D3D11Buffer::GetDesc",
+          18755
+        ],
+        [
+          "d3d11.dll+2a1780",
+          "dxvk::D3D11CommonContext<dxvk::D3D11ImmediateContext>::PSSetShader",
+          18195
+        ],
+        [
+          "d3d11.dll+3253b0",
+          "dxvk::D3D11DeviceChild<ID3D11RenderTargetView1>::Release",
+          17276
+        ]
+      ],
+      "direct": [
+        [
+          "ntdll.dll+d8308",
+          "RtlQueryPerformanceCounter->EC",
+          176063
+        ],
+        [
+          "ntdll.dll+cf13c",
+          "RtlLeaveCriticalSection->EC",
+          167608
+        ],
+        [
+          "ntdll.dll+cef1c",
+          "RtlEnterCriticalSection->EC",
+          161780
+        ],
+        [
+          "ntdll.dll+cf474",
+          "RtlAcquireSRWLockExclusive->EC",
+          90825
+        ],
+        [
+          "ntdll.dll+cf898",
+          "RtlReleaseSRWLockExclusive->EC",
+          90825
+        ],
+        [
+          "ucrtbase.dll+11e5c4",
+          "logf->EC",
+          80204
+        ],
+        [
+          "ucrtbase.dll+11a498",
+          "wcsstr->EC",
+          74933
+        ],
+        [
+          "ucrtbase.dll+126964",
+          "truncf->EC",
+          63413
+        ],
+        [
+          "ucrtbase.dll+1208e0",
+          "atan2->EC",
+          57762
+        ],
+        [
+          "kernelbase.dll+e72e0",
+          "TlsSetValue->EC",
+          41227
+        ],
+        [
+          "ntdll.dll+cf074",
+          "RtlTryEnterCriticalSection->EC",
+          32818
+        ],
+        [
+          "kernelbase.dll+e6fe0",
+          "SwitchToThread->EC",
+          31971
+        ],
+        [
+          "ucrtbase.dll+d3040",
+          "asin->EC",
+          27621
+        ],
+        [
+          "ucrtbase.dll+122a8c",
+          "expf->EC",
+          25920
+        ],
+        [
+          "ucrtbase.dll+12350c",
+          "fmodf->EC",
+          16394
+        ],
+        [
+          "ucrtbase.dll+119128",
+          "iswxdigit->EC",
+          12960
+        ],
+        [
+          "lushfoilsim-win64-shipping.exe+242b6c3",
+          "?",
+          12706
+        ],
+        [
+          "kernelbase.dll+e265c",
+          "WaitForSingleObject->EC",
+          10888
+        ],
+        [
+          "ucrtbase.dll+124434",
+          "powf->EC",
+          10351
+        ],
+        [
+          "kernelbase.dll+e3080",
+          "SetEvent->EC",
+          9958
+        ]
+      ],
+      "special": [
+        [
+          "XADD 8",
+          434519,
+          "0xd0804"
+        ],
+        [
+          "CMPXCHG 8",
+          389528,
+          "0xe0804"
+        ],
+        [
+          "XADD 32",
+          51321,
+          "0xd2004"
+        ],
+        [
+          "INC 32",
+          42879,
+          "0x82004"
+        ],
+        [
+          "CMPXCHG 64",
+          18515,
+          "0xe4004"
+        ],
+        [
+          "OR 8",
+          13742,
+          "0x10804"
+        ],
+        [
+          "bus",
+          9280,
+          "0x3"
+        ],
+        [
+          "CMPXCHG 32",
+          6761,
+          "0xe2004"
+        ],
+        [
+          "XCHG 8",
+          2723,
+          "0xc0804"
+        ],
+        [
+          "OR 64",
+          2312,
+          "0x14004"
+        ],
+        [
+          "ADD 32",
+          1161,
+          "0x2004"
+        ],
+        [
+          "XADD 64",
+          1007,
+          "0xd4004"
+        ],
+        [
+          "XCHG 64",
+          809,
+          "0xc4004"
+        ],
+        [
+          "ADD 64",
+          726,
+          "0x4004"
+        ],
+        [
+          "XCHG 32",
+          528,
+          "0xc2004"
+        ],
+        [
+          "DEC 32",
+          289,
+          "0x92004"
+        ],
+        [
+          "AND 8",
+          71,
+          "0x40804"
+        ],
+        [
+          "INC 64",
+          27,
+          "0x84004"
+        ],
+        [
+          "DEC 64",
+          9,
+          "0x94004"
+        ]
+      ],
+      "special_total": 976207,
+      "lock8_pct": 84.41314,
+      "window": "10 s, menu after Esc, instrumented Android build after Vulkan fix, Lprof.log, turbo_stop lost=0. Counts, NOT per frame. bus=raw_rc 3, not an instruction. Unresolved PE symbols left blank.",
+      "top_file": "target/tso16/Lprof.fixed",
+      "resolution": "960x540",
+      "cold_control": "Lplain",
+      "time_source": "CLOCK_MONOTONIC"
+    },
+    "comparison": {
+      "T540_vs_TSO15_pct": 44.93168,
+      "T540_vs_W9_short_pct": 17.64542,
+      "Lfinal_vs_TSO15_pct": 16.72584,
+      "Lfinal_vs_W9_short_pct": 12.88157,
+      "C_reduction_pct": 24.99547,
+      "note": "TLD >=20 FPS observed, not a sustained guarantee. Lushfoil 16 FPS, <35ms main, <20k C and >75% GPU goals missed."
+    },
+    "original_error": "Lushfoil failed to initialize D3D11 on starting tree (L0). Lfeat: vkCreateDevice -8, requested sType=1000275000 with first field=1, reported 0. Android win32u no longer advertises unsupported swapchainMaintenance1. No forced success.",
+    "tested_during_session": "A/B windows are sequential and unpaired; not statistically controlled. Pacing and temperature vary. Low/DXVK trials reverted. Desktop and physical controller not tested. No destructive update.",
+    "tld": {
+      "regression": "Pre-fix T480.log archived as reject-T480.log: 854x480->960x540 in exclusive, 480x270 SHM. 19.52 FPS invalid, excluded. Game saved 854x480 by itself, no Low applied. Added Android-only virtual mode in sysparams.c; repeated all windows on new APK after full package. Earlier 540p 19.03 belongs to v1 only.",
+      "config": "files/prefix_tld/drive_c/users/xuser/AppData/Local/Hinterland/TheLongDarkNoSync/Survival/settings_survival.191146",
+      "format": "LZF, JSON, m_QualityLevelSettingsSerialized nested JSON",
+      "settings": {
+        "m_QualityCustom": {
+          "m_ShadowsEnabled": true,
+          "m_ShadowQuality": "Ultra",
+          "m_ShadowResolution": "VeryHigh",
+          "m_PostFxQuality": "Ultra",
+          "m_AntiAliasingQuality": "TAA",
+          "m_FootprintsQuality": "Ultra",
+          "m_SSAO": "Ultra",
+          "m_Anisotropy": "X16",
+          "m_LodBiasQuality": "Ultra",
+          "m_TerrainLodQuality": "Ultra",
+          "m_AmbientEffectsEnabled": true,
+          "m_TextureStreamingEnabled": true,
+          "m_TextureStreamingBudget": 2048,
+          "m_RockDrawDistance": 1.0,
+          "m_SceneDrawDistance": 1.0,
+          "m_ShadowDrawDistance": 100.0,
+          "m_TreeDrawDistance": 1.0,
+          "m_GroundDetailsDrawDistance": 200.0,
+          "m_GroundDetailsDensity": 75.0
+        }
+      },
+      "restoration": "settings.afterT0 checked byte-for-byte; original serialized quality rechecked after trials, temporary dxvk.conf removed."
+    },
+    "dxvk": "2.6.2+, 3 compiler threads and 2048/2048 MiB launcher config retained, per-game private caches. No Engine.ini edit by TSO16. UE can recreate/remove Engine.ini at runtime. Existing MAILBOX choice unchanged.",
+    "jit": "LDAPR/LDAPUR, LSE2 gating, DFE, RAS and native SIB were already present. New: CASALB/LDADDALB with byte/REX & EFLAGS tests, exact RIP+epoch+EC candidate mask with collision and revocation tests, signature-checked buffer/RTV AddRef & Release pairs with first/last transition fallback, CSET/EON/BFI for EFLAGS without clobbering NZCV.",
+    "short_windows": [
+      {
+        "id": "T0",
+        "action": "control",
+        "s": 10,
+        "fps": 17.89235,
+        "p50": 50.0,
+        "p99": 66.685,
+        "gpu_ms": 32.8676,
+        "cpu_ms": 37.67532,
+        "policy7_mhz": 1099.2,
+        "entries": 13201.66,
+        "special": 2260.67,
+        "ind": 5492.0,
+        "direct": 2498.14
+      },
+      {
+        "id": "T0_90",
+        "action": "request 90 Hz: still 60",
+        "s": 11,
+        "fps": 17.92761,
+        "p50": 50.004,
+        "p99": 66.69,
+        "gpu_ms": 33.19188,
+        "cpu_ms": 37.92475,
+        "policy7_mhz": 1751.04,
+        "entries": 13123.41,
+        "special": 2362.52,
+        "ind": 5382.93,
+        "direct": 2400.06
+      },
+      {
+        "id": "T0_120",
+        "action": "request 120 Hz: still 60",
+        "s": 11,
+        "fps": 18.04836,
+        "p50": 50.001,
+        "p99": 66.687,
+        "gpu_ms": 32.90606,
+        "cpu_ms": 37.62668,
+        "policy7_mhz": 1693.44,
+        "entries": 13603.47,
+        "special": 2401.05,
+        "ind": 5598.46,
+        "direct": 2523.6
+      },
+      {
+        "id": "Tlow",
+        "action": "TLD Low trial reverted",
+        "s": 12,
+        "fps": 16.80174,
+        "p50": 66.673,
+        "p99": 66.713,
+        "gpu_ms": 33.08955,
+        "cpu_ms": 41.01956,
+        "policy7_mhz": 633.6,
+        "entries": 12893.33,
+        "special": 2174.38,
+        "ind": 5336.55,
+        "direct": 2395.71
+      },
+      {
+        "id": "Tdx",
+        "action": "DXVK latency=2/syncInterval=0 reverted",
+        "s": 12,
+        "fps": 17.21737,
+        "p50": 50.04,
+        "p99": 66.747,
+        "gpu_ms": 33.53614,
+        "cpu_ms": 40.08161,
+        "policy7_mhz": 860.16,
+        "entries": 13489.64,
+        "special": 1988.2,
+        "ind": 5769.56,
+        "direct": 2484.42
+      },
+      {
+        "id": "Lbase",
+        "action": "high clock control",
+        "s": 12,
+        "fps": 15.52584,
+        "p50": 66.655,
+        "p99": 99.989,
+        "gpu_ms": 37.82043,
+        "cpu_ms": 39.8175,
+        "policy7_mhz": 2496.0,
+        "entries": 33485.48,
+        "special": 7183.71,
+        "ind": 11978.76,
+        "direct": 10040.68
+      },
+      {
+        "id": "Lplain",
+        "action": "fixed control",
+        "s": 12,
+        "fps": 13.38866,
+        "p50": 66.69,
+        "p99": 116.691,
+        "gpu_ms": 44.67516,
+        "cpu_ms": 49.31785,
+        "policy7_mhz": 1873.92,
+        "entries": 33177.41,
+        "special": 7262.88,
+        "ind": 11826.05,
+        "direct": 9636.13
+      },
+      {
+        "id": "Lbyte",
+        "action": "8-bit LSE",
+        "s": 12,
+        "fps": 13.73875,
+        "p50": 66.698,
+        "p99": 116.714,
+        "gpu_ms": 42.55091,
+        "cpu_ms": 48.47604,
+        "policy7_mhz": 1900.8,
+        "entries": 26891.34,
+        "special": 1404.91,
+        "ind": 11832.14,
+        "direct": 9157.27
+      },
+      {
+        "id": "Lbyte2",
+        "action": "8-bit LSE",
+        "s": 12,
+        "fps": 13.53185,
+        "p50": 66.709,
+        "p99": 116.728,
+        "gpu_ms": 43.24356,
+        "cpu_ms": 48.91424,
+        "policy7_mhz": 1850.88,
+        "entries": 27412.7,
+        "special": 1503.57,
+        "ind": 12067.11,
+        "direct": 9259.04
+      },
+      {
+        "id": "Lic",
+        "action": "+ Leaf index",
+        "s": 12,
+        "fps": 14.32372,
+        "p50": 66.696,
+        "p99": 116.724,
+        "gpu_ms": 40.24535,
+        "cpu_ms": 43.7107,
+        "policy7_mhz": 1900.8,
+        "entries": 28156.42,
+        "special": 1376.8,
+        "ind": 12296.83,
+        "direct": 9836.57
+      },
+      {
+        "id": "Lic2",
+        "action": "+ Leaf index",
+        "s": 12,
+        "fps": 14.4706,
+        "p50": 66.685,
+        "p99": 116.719,
+        "gpu_ms": 39.79017,
+        "cpu_ms": 43.25321,
+        "policy7_mhz": 1900.8,
+        "entries": 28556.74,
+        "special": 1325.72,
+        "ind": 12473.0,
+        "direct": 10056.86
+      },
+      {
+        "id": "Lref",
+        "action": "+ COM",
+        "s": 12,
+        "fps": 14.36583,
+        "p50": 66.684,
+        "p99": 100.052,
+        "gpu_ms": 40.59419,
+        "cpu_ms": 44.50144,
+        "policy7_mhz": 1597.44,
+        "entries": 26239.65,
+        "special": 1315.06,
+        "ind": 11169.73,
+        "direct": 9320.55
+      },
+      {
+        "id": "Lrefs",
+        "action": "+ COM",
+        "s": 12,
+        "fps": 14.46796,
+        "p50": 66.698,
+        "p99": 116.722,
+        "gpu_ms": 38.71965,
+        "cpu_ms": 44.49833,
+        "policy7_mhz": 1486.08,
+        "entries": 26509.51,
+        "special": 1354.79,
+        "ind": 11163.4,
+        "direct": 9509.72
+      },
+      {
+        "id": "Lref2",
+        "action": "+ COM",
+        "s": 12,
+        "fps": 14.47157,
+        "p50": 66.693,
+        "p99": 100.063,
+        "gpu_ms": 38.3,
+        "cpu_ms": 44.52179,
+        "policy7_mhz": 1900.8,
+        "entries": 27560.92,
+        "special": 1339.67,
+        "ind": 11603.87,
+        "direct": 9998.56
+      },
+      {
+        "id": "Lflags",
+        "action": "+ EFLAGS",
+        "s": 12,
+        "fps": 15.26617,
+        "p50": 66.689,
+        "p99": 100.052,
+        "gpu_ms": 37.98197,
+        "cpu_ms": 41.32667,
+        "policy7_mhz": 1447.68,
+        "entries": 26565.76,
+        "special": 1384.57,
+        "ind": 11252.28,
+        "direct": 9604.27
+      },
+      {
+        "id": "Lflags2",
+        "action": "+ EFLAGS",
+        "s": 12,
+        "fps": 15.12083,
+        "p50": 66.684,
+        "p99": 116.695,
+        "gpu_ms": 38.4511,
+        "cpu_ms": 41.90909,
+        "policy7_mhz": 1873.92,
+        "entries": 26553.51,
+        "special": 1455.78,
+        "ind": 11170.42,
+        "direct": 9587.0
+      }
+    ],
+    "method": "SurfaceFlinger SurfaceView actualPresentTime, fixed 60s sample (n intervals), independent integer recheck. GPU: Perfetto GPU work period for UID 10500 divided by SF intervals. Main CPU: process leader ticks at 100 Hz/frame, not critical-path wall time. A520 (0..3), A720 (4..7) mean core busy percent system-wide incl other work. Clock samples MHz, not max. JIT deltas normalized to upscaler frames, unsynchronized ~3s dumps (actual denoms shown). entry_parts excludes residual; frames with slots refer to VSync distribution, slot_beg_end refers to JIT slot flips. No fps from HUD. Pass p50 in ms. AAudio: window min/max RMS, max xruns/underruns. Visual check covers saved samples only.",
+    "package": {
+      "apk": "target/tso16/final.apk",
+      "sha256": "d05165dcf14c3720cdc468f525d37f17c30cf8a54f5586996e3203855b0cbcc4",
+      "installed_sha256": "d05165dcf14c3720cdc468f525d37f17c30cf8a54f5586996e3203855b0cbcc4",
+      "ELF_ARM64": 41,
+      "LOAD_segments": 159,
+      "all_align": "0x4000",
+      "emutls_get_address": 0,
+      "own_modules_checked_x18_w18": [
+        "libaotx_launcher_jni.so",
+        "libaotx_surface_bridge.so",
+        "libaotx_hodll64.so",
+        "libaotx64ec.so",
+        "aotx64ec.so",
+        "libwine_unix_winepulse.so",
+        "libwine_unix_xinput1_3.so",
+        "libwine_unix_xinput1_4.so",
+        "libwine_unix_xinput9_1_0.so",
+        "aotx_wow64cpu.dll",
+        "aotx64ec.dll",
+        "winepulse.drv",
+        "xinput1_3.dll",
+        "xinput1_4.dll",
+        "xinput9_1_0.dll"
+      ],
+      "own_x18_w18_matches": 0,
+      "zipalign_16K": "PASS",
+      "v3": true,
+      "debuggable": false,
+      "install": "--update-existing (adb install -r); no data clear",
+      "VA_runtime_samples": {
+        "final_strict": {
+          "samples": 388,
+          "min": "0x7269270000"
+        },
+        "final_fast": {
+          "samples": 408,
+          "min": "0x6f9f4b0000"
+        },
+        "hello": {
+          "samples": 23,
+          "min": "0x6f80610000"
+        },
+        "seh": {
+          "samples": 12,
+          "min": "0x70d37c0000"
+        },
+        "T540": {
+          "samples": 22,
+          "min": "0x70d27e0000"
+        },
+        "T480": {
+          "samples": 22,
+          "min": "0x70d38b0000"
+        },
+        "Lfinal": {
+          "samples": 12,
+          "min": "0x70ccfe0000"
+        }
+      }
+    },
+    "apk_delta": "win32u ELF changed between v1 and final. Eight PE files differ by timestamp only. Other 441 payload entries identical (excluding signing metadata).",
+    "w9_presets": "Launcher final state 960x540 Bilinear, Game Fast, sound/HUD on, XInput auto; initial launcher resolution was 1280x720. System refresh settings restored.",
+    "final_60s": {
+      "T540": {
+        "start": "2027-01-01T18:44:01.925283",
+        "duration": 60,
+        "sf": {
+          "t": [
+            108.76531,
+            168.6899
+          ],
+          "n": 1203,
+          "fps": 20.05854,
+          "p50": 50.007,
+          "p99": 66.693,
+          "max": 83.34613
+        },
+        "avg": 49.85407,
+        "gpu_ms": 32.29584,
+        "adreno": 64.753,
+        "a720": 43.34,
+        "a520": 77.3775,
+        "policy7_khz": 1268622,
+        "s1": 605.43,
+        "jit_s": 99259331.27928,
+        "blocks": 4951078.72,
+        "entry": 12990.49,
+        "entry_parts": {
+          "special": 2160.56,
+          "budget": 1628.26,
+          "ret_c": 227.45,
+          "ind_c": 5449.91,
+          "direct_c": 2366.46,
+          "rmw": 2141.4,
+          "bus": 19.16,
+          "ec": 1780.28,
+          "slots": 0.0
+        },
+        "ras": 97.19878,
+        "ic": 40786.33,
+        "leaf": 12738.90117,
+        "leaf_parts": {
+          "tls": 11366.70017,
+          "finite": 0.0,
+          "copy": 0.0,
+          "move": 0.0,
+          "set": 0.0,
+          "cmp": 0.0,
+          "acq": 171.26047,
+          "rel": 171.24791,
+          "sin": 0.0,
+          "cos": 0.0,
+          "acos": 0.0,
+          "sqrt": 0.0,
+          "isnan": 0.0,
+          "tid": 1029.69263,
+          "addref": 0.0,
+          "release": 0.0
+        },
+        "main_ms": 34.7433,
+        "WX": {
+          "aotx_wx_count": 0,
+          "total_wx_count": 0,
+          "wine_total_wx_count": 0
+        },
+        "pass_p50": 0.896,
+        "audio": [
+          "STARTED state=4 rate=48000 buffer=768 burst=192 low=1 frames_written=6510144 pcm=6510144 rms=0.0279992 peak=0.257156 xruns=0 underruns=0 volume=80"
+        ],
+        "ahb": [
+          40,
+          40
+        ],
+        "errors": [],
+        "modes": [
+          [
+            "960x540",
+            "submit=0"
+          ]
+        ],
+        "features": 1,
+        "residual": 1157.85,
+        "input": {
+          "xinput_connected_mask": [
+            1,
+            1
+          ],
+          "win32_input_failed": [
+            0,
+            0
+          ],
+          "input_dropped": [
+            0,
+            0
+          ],
+          "adpf_reports_sent": [
+            5178,
+            8010
+          ]
+        },
+        "slot_beg_end": [
+          0,
+          0
+        ],
+        "audio_xruns_max": 0,
+        "audio_underruns_max": 0,
+        "audio_rms_range": [
+          0.01497,
+          0.028
+        ],
+        "uid": 10500,
+        "window_times": [
+          "18:43:57",
+          "18:45:12"
+        ],
+        "cool": [
+          "18:40:56",
+          "18:42:11"
+        ],
+        "thermal": [
+          0,
+          0
+        ],
+        "fl11_1": 1,
+        "hz_actual": [
+          60.0
+        ],
+        "cache_entries": [
+          396
+        ],
+        "slots": [
+          0
+        ],
+        "sf_check_fps": 20.05854,
+        "sf_N": 1202,
+        "bins_vsync": {
+          "1": 2,
+          "2": 115,
+          "3": 981,
+          "4": 100,
+          "5": 4
+        },
+        "sf_66pct": 8.31947,
+        "sf_50pct": 81.61398,
+        "policy7_min_max_mhz": [
+          633.6,
+          2496.0
+        ],
+        "jit_profile_seconds": 59.557,
+        "jit_frames": 1194,
+        "s1_map": {
+          "top": 605.43,
+          "miss": 586.1,
+          "deopt": 19.16,
+          "cold": 0.08,
+          "warm": 0.08,
+          "coll": 0.0,
+          "decode": 470.41,
+          "rej66": 0.0,
+          "rejF2": 78.66,
+          "rejF3": 36.88,
+          "budget": 0.0,
+          "flipMB": 0.0,
+          "slots": 0.0,
+          "probe": 0.0,
+          "repeat": 0.0,
+          "inv": 0.01,
+          "AC": 0.0,
+          "D2": 348.74,
+          "0F3A_63": 0.0,
+          "REP_AB": 36.88,
+          "F7/3": 121.66,
+          "F2_0F_E6": 78.66,
+          "AD": 0.0,
+          "AB": 0.0,
+          "66_0F_A3": 0.0,
+          "F2_0F_10": 9.06,
+          "F3_0F_B8": 0.0,
+          "89": 3.58,
+          "8B": 0.05,
+          "F2_0F_11": 2.07,
+          "83": 4.02,
+          "C7": 0.44,
+          "F7/2": 0.0,
+          "55": 0.03,
+          "5D": 0.03,
+          "E9": 0.02
+        },
+        "wine_aot_map": [
+          "pe_sha256 mismatch"
+        ],
+        "wine_aot_hits": 0,
+        "gpu_seconds": 38.8519,
+        "screen": {
+          "T540-loaded.png": "0e6d400c703f08e377e7ec7a8429be6c91ae1829594360a777f4e700aac233b3",
+          "T540-start.png": "81c81d765ff9fc989f1de442365316472946b315d9578c747a8f8fcc4bd7df33",
+          "T540-end.png": "1c01679755b05c85794bb9b1ab39ebe591e384cae69675be487604c638c123a0",
+          "T540-panel.png": "7e470921655346f81983a6e3a9bb06615efe9cbcd4a0b40bd63264200652761b"
+        },
+        "policy7_mhz": 1268.622,
+        "visual": "No visible corruption in start/end screenshots, sampled menu only.",
+        "trace": "target/tso16/T540.pftrace",
+        "AAudio_closed": true,
+        "stopped": true,
+        "no_device_lost": true,
+        "screenshots_prefix": "target/tso16/T540",
+        "SHA256_apk": "d05165dcf14c3720cdc468f525d37f17c30cf8a54f5586996e3203855b0cbcc4",
+        "fraction_of_intervals_pct": {
+          "1": 0.17,
+          "2": 9.57,
+          "3": 81.61,
+          "4": 8.32,
+          "5": 0.33
+        }
+      },
+      "T480": {
+        "start": "2027-01-01T18:39:38.377848",
+        "duration": 60,
+        "sf": {
+          "t": [
+            115.28848,
+            175.22506
+          ],
+          "n": 1220,
+          "fps": 20.33816,
+          "p50": 50.042,
+          "p99": 66.747,
+          "max": 83.4198
+        },
+        "avg": 49.16865,
+        "gpu_ms": 28.2291,
+        "adreno": 57.399,
+        "a720": 41.65,
+        "a520": 77.5075,
+        "policy7_khz": 1284267,
+        "s1": 606.35,
+        "jit_s": 101196261.39669,
+        "blocks": 4981821.58,
+        "entry": 13014.74,
+        "entry_parts": {
+          "special": 2147.99,
+          "budget": 1636.17,
+          "ret_c": 236.11,
+          "ind_c": 5495.42,
+          "direct_c": 2324.67,
+          "rmw": 2128.18,
+          "bus": 19.81,
+          "ec": 1738.11,
+          "slots": 0.0
+        },
+        "ras": 97.20239,
+        "ic": 40787.17,
+        "leaf": 12826.36507,
+        "leaf_parts": {
+          "tls": 11443.12086,
+          "finite": 0.0,
+          "copy": 0.0,
+          "move": 0.0,
+          "set": 0.0,
+          "cmp": 0.0,
+          "acq": 171.52732,
+          "rel": 171.5207,
+          "sin": 0.0,
+          "cos": 0.0,
+          "acos": 0.0,
+          "sqrt": 0.0,
+          "isnan": 0.0,
+          "tid": 1040.19619,
+          "addref": 0.0,
+          "release": 0.0
+        },
+        "main_ms": 34.00012,
+        "WX": {
+          "aotx_wx_count": 0,
+          "total_wx_count": 0,
+          "wine_total_wx_count": 0
+        },
+        "pass_p50": 0.88,
+        "audio": [
+          "STARTED state=4 rate=48000 buffer=768 burst=192 low=1 frames_written=6567552 pcm=6567552 rms=0.0281313 peak=0.263279 xruns=0 underruns=0 volume=80"
+        ],
+        "ahb": [
+          40,
+          40
+        ],
+        "errors": [],
+        "modes": [
+          [
+            "854x480",
+            "submit=0"
+          ]
+        ],
+        "features": 1,
+        "residual": 1174.38,
+        "input": {
+          "xinput_connected_mask": [
+            1,
+            1
+          ],
+          "win32_input_failed": [
+            0,
+            0
+          ],
+          "input_dropped": [
+            0,
+            0
+          ],
+          "adpf_reports_sent": [
+            5315,
+            8156
+          ]
+        },
+        "slot_beg_end": [
+          0,
+          0
+        ],
+        "audio_xruns_max": 0,
+        "audio_underruns_max": 0,
+        "audio_rms_range": [
+          0.01538,
+          0.02813
+        ],
+        "uid": 10500,
+        "window_times": [
+          "18:39:33",
+          "18:40:48"
+        ],
+        "cool": [
+          "18:36:26",
+          "18:37:41"
+        ],
+        "thermal": [
+          0,
+          0
+        ],
+        "fl11_1": 1,
+        "hz_actual": [
+          60.0
+        ],
+        "cache_entries": [
+          396
+        ],
+        "slots": [
+          0
+        ],
+        "sf_check_fps": 20.33816,
+        "sf_N": 1219,
+        "bins_vsync": {
+          "2": 152,
+          "3": 982,
+          "4": 82,
+          "5": 3
+        },
+        "sf_66pct": 6.72683,
+        "sf_50pct": 80.55783,
+        "policy7_min_max_mhz": [
+          633.6,
+          2496.0
+        ],
+        "jit_profile_seconds": 59.469,
+        "jit_frames": 1208,
+        "s1_map": {
+          "top": 606.35,
+          "miss": 586.62,
+          "deopt": 19.81,
+          "cold": 0.08,
+          "warm": 0.11,
+          "coll": 0.0,
+          "decode": 471.08,
+          "rej66": 0.0,
+          "rejF2": 78.57,
+          "rejF3": 36.77,
+          "budget": 0.0,
+          "flipMB": 0.0,
+          "slots": 0.0,
+          "probe": 0.0,
+          "repeat": 0.0,
+          "inv": 0.02,
+          "AC": 0.0,
+          "D2": 349.3,
+          "0F3A_63": 0.0,
+          "REP_AB": 36.77,
+          "F7/3": 121.78,
+          "F2_0F_E6": 78.57,
+          "AD": 0.0,
+          "AB": 0.0,
+          "66_0F_A3": 0.0,
+          "F2_0F_10": 9.06,
+          "89": 3.6,
+          "F3_0F_B8": 0.0,
+          "8B": 0.05,
+          "F2_0F_11": 2.71,
+          "83": 4.03,
+          "C7": 0.44,
+          "F7/2": 0.0,
+          "55": 0.04,
+          "5D": 0.04,
+          "E9": 0.02
+        },
+        "wine_aot_map": [
+          "pe_sha256 mismatch"
+        ],
+        "wine_aot_hits": 0,
+        "gpu_seconds": 34.4395,
+        "screen": {
+          "T480-loaded.png": "c89cd6caf559b55646f60a48482f1f3ae539af074dcf553168bc933fbf76df7d",
+          "T480-start.png": "5cbf97ddf71a2abe3681938365f5b53b8d523df794bae429c6c3fc1c6962b21e",
+          "T480-end.png": "511b19ac02811f9b75f0bd7739e0f5280ab77753da583475474f62130b4fba88",
+          "T480-panel.png": "dac7404c95f83eb20a7acfa3abdaaab25581a5c27be5d8380b2c22b07c94143b"
+        },
+        "policy7_mhz": 1284.267,
+        "visual": "No visible corruption in start/end screenshots, sampled menu only.",
+        "trace": "target/tso16/T480.pftrace",
+        "AAudio_closed": true,
+        "stopped": true,
+        "no_device_lost": true,
+        "screenshots_prefix": "target/tso16/T480",
+        "SHA256_apk": "d05165dcf14c3720cdc468f525d37f17c30cf8a54f5586996e3203855b0cbcc4",
+        "fraction_of_intervals_pct": {
+          "2": 12.47,
+          "3": 80.56,
+          "4": 6.73,
+          "5": 0.25
+        }
+      },
+      "Lfinal": {
+        "start": "2027-01-01T18:50:33.145849",
+        "duration": 60,
+        "sf": {
+          "t": [
+            239.05928,
+            298.93603
+          ],
+          "n": 904,
+          "fps": 15.08098,
+          "p50": 66.691,
+          "p99": 100.073,
+          "max": 450.22774
+        },
+        "avg": 66.3087,
+        "gpu_ms": 37.89591,
+        "adreno": 57.096,
+        "a720": 92.2,
+        "a520": 81.1975,
+        "policy7_khz": 1810489,
+        "s1": 307.14,
+        "jit_s": 143018887.74788,
+        "blocks": 9487239.51,
+        "entry": 27993.19,
+        "entry_parts": {
+          "special": 1404.9,
+          "budget": 3224.24,
+          "ret_c": 373.67,
+          "ind_c": 11833.71,
+          "direct_c": 10344.27,
+          "rmw": 1331.91,
+          "bus": 72.99,
+          "ec": 10111.09,
+          "slots": 0.0
+        },
+        "ras": 96.50261,
+        "ic": 94996.59,
+        "leaf": 71048.56152,
+        "leaf_parts": {
+          "tls": 13434.81544,
+          "finite": 1665.19799,
+          "copy": 16636.68904,
+          "move": 1335.02796,
+          "set": 2347.14541,
+          "cmp": 15984.55817,
+          "acq": 3064.23043,
+          "rel": 3060.00895,
+          "sin": 2548.18792,
+          "cos": 0.0,
+          "acos": 2092.09843,
+          "sqrt": 0.0,
+          "isnan": 773.98881,
+          "tid": 890.34228,
+          "addref": 3603.20917,
+          "release": 3613.06152
+        },
+        "main_ms": 41.78111,
+        "WX": {
+          "aotx_wx_count": 0,
+          "total_wx_count": 0,
+          "wine_total_wx_count": 0
+        },
+        "pass_p50": 0.823,
+        "audio": [
+          "STARTED state=4 rate=48000 buffer=768 burst=192 low=1 frames_written=10956672 pcm=10956672 rms=0.0332030 peak=0.799999 xruns=0 underruns=0 volume=80"
+        ],
+        "ahb": [
+          30,
+          30
+        ],
+        "errors": [],
+        "modes": [
+          [
+            "960x540",
+            "submit=0"
+          ]
+        ],
+        "features": 2,
+        "residual": 812.4,
+        "input": {
+          "xinput_connected_mask": [
+            1,
+            1
+          ],
+          "win32_input_failed": [
+            0,
+            0
+          ],
+          "input_dropped": [
+            0,
+            0
+          ],
+          "adpf_reports_sent": [
+            9669,
+            12195
+          ]
+        },
+        "slot_beg_end": [
+          0,
+          0
+        ],
+        "audio_xruns_max": 0,
+        "audio_underruns_max": 0,
+        "audio_rms_range": [
+          0.0332,
+          0.03719
+        ],
+        "uid": 10500,
+        "window_times": [
+          "18:50:29",
+          "18:51:42"
+        ],
+        "warm": [
+          "18:49:13",
+          "18:50:28"
+        ],
+        "cool": [
+          "18:45:17",
+          "18:46:32"
+        ],
+        "thermal": [
+          0,
+          0
+        ],
+        "fl11_1": 2,
+        "hz_actual": [
+          60.0
+        ],
+        "cache_entries": [
+          263
+        ],
+        "slots": [
+          0
+        ],
+        "sf_check_fps": 15.08098,
+        "sf_N": 903,
+        "bins_vsync": {
+          "2": 14,
+          "3": 262,
+          "4": 426,
+          "5": 157,
+          "6": 40,
+          "7": 3,
+          "27": 1
+        },
+        "sf_66pct": 47.17608,
+        "sf_50pct": 29.0144,
+        "policy7_min_max_mhz": [
+          1094.4,
+          1900.8
+        ],
+        "jit_profile_seconds": 59.304,
+        "jit_frames": 894,
+        "s1_map": {
+          "top": 307.14,
+          "miss": 234.15,
+          "deopt": 72.99,
+          "cold": 0.01,
+          "warm": 0.0,
+          "coll": 0.0,
+          "decode": 106.7,
+          "rej66": 17.69,
+          "rejF2": 0.0,
+          "rejF3": 109.75,
+          "dfe": 0.0,
+          "budget": 0.0,
+          "flipMB": 0.0,
+          "slots": 0.0,
+          "probe": 0.0,
+          "repeat": 0.0,
+          "inv": 0.02,
+          "REP_AB": 100.15,
+          "D0": 73.0,
+          "D2": 33.7,
+          "0F_B7": 31.0,
+          "8B": 22.03,
+          "89": 11.01,
+          "0F3A_17": 15.69,
+          "C7": 6.96,
+          "F3_0F_BC": 6.21,
+          "F3_0F_C2": 3.39,
+          "F2_0F_10": 2.0,
+          "0F38_1E": 2.0,
+          "F2_0F_11": 0.0,
+          "0F38_28": 0.0,
+          "0F_28": 0.0,
+          "55": 0.0,
+          "5D": 0.0,
+          "E9": 0.0,
+          "F6/4": 0.0,
+          "F3_0F_59": 0.0
+        },
+        "wine_aot_map": [
+          "pe_sha256 mismatch"
+        ],
+        "wine_aot_hits": 0,
+        "gpu_seconds": 34.2579,
+        "screen": {
+          "Lfinal-menu.png": "aa5e760b97095c3170138d9a33a0e09ac83ab50067633b08622b302b8cdcde3a",
+          "Lfinal-start.png": "1064a814be2fb5e2f16267ff41f044f0a0caa74b396de0c5c65ed2291dcca8f5",
+          "Lfinal-end.png": "1e15ef769f46f33bf7f26320b53f1676930a95461f931252c6db209b54916e30",
+          "Lfinal-panel.png": "3f79da3791aaf387f0157bdf05876e04742dadaf3f229438aa32df62b66f35b7"
+        },
+        "policy7_mhz": 1810.489,
+        "visual": "No visible corruption in start/end screenshots, sampled menu only.",
+        "outlier": "450.227656 ms; these successive present timestamps occurred together in three overlapping raw SF dumps. Not excluded; cause unknown.",
+        "trace": "target/tso16/Lfinal.pftrace",
+        "AAudio_closed": true,
+        "stopped": true,
+        "no_device_lost": true,
+        "screenshots_prefix": "target/tso16/Lfinal",
+        "SHA256_apk": "d05165dcf14c3720cdc468f525d37f17c30cf8a54f5586996e3203855b0cbcc4",
+        "fraction_of_intervals_pct": {
+          "2": 1.55,
+          "3": 29.01,
+          "4": 47.18,
+          "5": 17.39,
+          "6": 4.43,
+          "7": 0.33,
+          "27": 0.11
+        }
+      }
+    },
+    "reference": "TSO15 60s / W9 short from user; not same-day A/B. Lushfoil baseline cannot run before Vulkan fix. T0 already below 35ms GPU busy so historical changes cannot be credited to TSO16 alone.",
+    "rmse_vs_target_w9_lush_menu_png": {
+      "Lfinal-menu": {
+        "full": 3.06713,
+        "hud_masked": 0.0,
+        "game_no_hud": 0.0,
+        "center": 0.0
+      },
+      "Lfinal-start": {
+        "full": 2.49361,
+        "hud_masked": 0.0,
+        "game_no_hud": 0.0,
+        "center": 0.0
+      },
+      "Lfinal-end": {
+        "full": 3.13525,
+        "hud_masked": 0.0,
+        "game_no_hud": 0.0,
+        "center": 0.0
+      }
+    },
+    "stat": {
+      "files": 18747,
+      "format": "path,size,mtime,ctime,inode,mode; atime excluded",
+      "changed": 0,
+      "sha256_before_after": "f62c7ce08b35e9b571c2a55773fb587b99cbcddce3b3d90ec63a205e36d1a6f6"
+    }
+  },
+  "hypotheses": [
+    "Variable A720 scheduling can obscure small effects. No causal FPS claim from COM A/B (fewer EC exits but close FPS).",
+    "After byte LSE there is room in Wine synchronization, QPC and mixed caller exits. Preserving wakeups and accurate exceptions takes priority."
+  ],
+  "limitations": [
+    "This stage is not full project acceptance. No physical gamepad enumerated; Android XInput overlay, Esc and JVM controls only.",
+    "Launcher statistics report pe_sha256 mismatch, AOT hits=0. No forced map or hash bypass. W10.va logs and current package checks are not a proof over all possible executions.",
+    "No guaranteed 90/120 Hz, no IMMEDIATE/FIFO matrix, compiler/resource sweep, ignored barriers, CAS shader, new FlagM/RMIF paths, changes to TSO model, new REP/IDIV, native CALLRET, block layout or new disk caching. No default changes for unconfirmed ideas.",
+    "Input/screenshot and audio evidence applies to sampled menus, not gameplay. ASan, UBSan, LSan, TSan on host; machine-code tests on device, not simultaneous TSAN instrumentation of emitted AArch64.",
+    "A dedicated LRCPC3 path could not be exercised. TLD Low did not lower busy time; original settings restored. No task created or existing task repurposed."
+  ]
+}

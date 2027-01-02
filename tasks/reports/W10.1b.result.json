@@ -1,0 +1,593 @@
+{
+  "task_id": "W10.1b",
+  "status": "Live milestone PASS; full repository acceptance not claimed",
+  "branch": "main",
+  "device": "RMX5051 <device-serial>",
+  "artifacts_dir": "target/w9/w101b",
+  "facts": {
+    "source": {
+      "release": "https://github.com/GameNative/proton-wine/releases/tag/proton-11.0-3-20261226",
+      "release_built_from": "96a587e26b936758bc3ca5b39faf8003a1883be3",
+      "tag_ref": "https://api.github.com/repos/GameNative/proton-wine/git/refs/tags/proton-11.0-3-20261226",
+      "mode": "local patched W62 copy, no release download",
+      "commit": "c5be294eb42e7c97641c56e7f7f9b87a7c49d314",
+      "tag": "proton-11.0-3-20261226",
+      "staging": "$HOME/aotx64_staging/w10_i386",
+      "configure": "$ $HOME/aotx64_staging/w10_i386/src/configure --build=x86_64-pc-linux-gnu --host=aarch64-linux-android28 --prefix=$HOME/aotx64_staging/w10_i386/out/wine --exec-prefix=$HOME/aotx64_staging/w10_i386/out/wine --bindir=$HOME/aotx64_staging/w10_i386/out/wine/bin --libdir=$HOME/aotx64_staging/w10_i386/out/wine/lib --enable-archs=arm64ec,aarch64,i386 --with-mingw=clang --with-wine-tools=$HOME/aotx64_staging/w62/build/wine-tools --enable-win64 --disable-win16 --disable-amd_ags_x64 --disable-lsteamclient --disable-steam_helper --disable-tests --enable-wineandroid_drv=no --with-vulkan --with-freetype --with-pthread --without-x --without-wayland --without-alsa --without-pulse --without-oss --without-coreaudio --without-gstreamer --without-ffmpeg --without-sdl --without-fontconfig --without-gnutls --without-dbus --without-udev --without-usb --without-v4l2 --without-cups --without-sane --without-gphoto --without-krb5 --without-gssapi --without-netapi --without-pcap --without-pcsclite --without-opencl --without-capi --without-gettext --without-inotify --without-unwind",
+      "patch_sha256": "dd95daf8e021148d03c5f22497d6e6175084703d2f16c13a41b3e92a18d4db85",
+      "syscalls": {
+        "ntdll/ntsyscalls.h": "51764e5f942f51746b1ab6b80f60705517865e4ae99209adf230e685c1c3e3a2",
+        "win32u/win32syscalls.h": "ecd0194a1c680cee9044c221df8019d973d644896308b4f0867055c2746ee83a",
+        "ntdll/ntdll.spec": "e3aa93aac38736a30806c696e2b6e1aa41edf8076a8487cc69204025d9534b82",
+        "win32u/win32u.spec": "ad0b8fa23a25a19c34d8fc122f4d60498b2f9a1510cebe2c3b19356e1e550338"
+      },
+      "arm64": {
+        "wow64.dll": "241a2bacb9c16267973419e29ce8951422654efa9a1904cdac446ec01e862fdb",
+        "wow64win.dll": "207e25a2b6c37528de24433ba792daf9774aaabe24d67290028efeafbf3e3351"
+      },
+      "W62_files_unchanged": 1049,
+      "host_tools": "W62 wine-tools, LLVM-MinGW 20261215, NDK 26.3.11579264; only i386 PE targets",
+      "build_rc": 0,
+      "build_command": "bash ~/aotx64_staging/w10_i386/closure.sh",
+      "equivalent_clean_build": "python3 crates/runtime-core/native/w10_i386.py --build (new AOTX_W10_I386_DIR only)",
+      "rebuild": {
+        "graph": 61,
+        "same_code": 61,
+        "same_code_normalized_path": 61,
+        "same_normalized_file": 61
+      },
+      "comparison": "Unmodified executable sections. For normalized whole-file comparison only, ignore source path, COFF/debug timestamps and CodeView ID; full raw hashes in manifest for shipped payload."
+    },
+    "pe32": {
+      "manifest": "target/w9/w101b/i386_manifest.json",
+      "manifest_sha256": "e9c8de08a1d32831aa7d215caf540a88302d8091321c1b8c400ac7dd9773a148",
+      "packed_dir": "assets/wine_runtime.zip!wine/x86/lib/wine/i386-windows/",
+      "count": 61,
+      "roots": 16,
+      "uncompressed_bytes": 26202112,
+      "compressed_data_bytes": 11068437,
+      "machine": "0x014c",
+      "magic": "0x010b",
+      "symbol_resolution": "61 {'IMPORT': 8998, 'DELAY_IMPORT': 446, 'FORWARD': 918, 'WIN16': 141} 0 []",
+      "scope": "regular + delay imports and PE32 export forwarders. krnl386.exe16 is Win16 only, disabled."
+    },
+    "apk": {
+      "file": "target/w9/w101b/w101b.apk",
+      "old_sha256": "9f9ffb0033b61028087a4dd7ae4081b00070df1c1eb06f21543b07195f81efc0",
+      "old_bytes": 49782957,
+      "bytes": 60874998,
+      "delta": 11092041,
+      "build_and_installed_sha256": "993cff7e9dc16156952cc92e0d7d75dd013ee4c72ce71b81a8cd18a33df8e549",
+      "installed_by": "adb install --no-incremental -r",
+      "firstInstallTime": "2026-12-30 20:37:49",
+      "zipalign_P16_4": true,
+      "v3": true,
+      "arm64_elf": 41,
+      "LOAD_0x4000": 159,
+      "emutls_get_address": 0,
+      "own_code_x18_w18": 0,
+      "own_modules": [
+        "libaotx_launcher_jni.so",
+        "libaotx_surface_bridge.so",
+        "libaotx_hodll64.so",
+        "libaotx64ec.so",
+        "aotx64ec.so",
+        "libwine_unix_winepulse.so",
+        "libwine_unix_xinput1_3.so",
+        "libwine_unix_xinput1_4.so",
+        "libwine_unix_xinput9_1_0.so",
+        "aotx_wow64cpu.dll",
+        "aotx64ec.dll",
+        "winepulse.drv",
+        "xinput1_3.dll",
+        "xinput1_4.dll",
+        "xinput9_1_0.dll"
+      ],
+      "cpu_dll_sha256": "917f1fe9f6f55f5ffefc8226b41bbe684c6dd83082216f711fa2a0c73361cfe2",
+      "W9_xinput_winepulse_code": "byte-identical"
+    },
+    "launch": "adb -s <device-serial> shell am start -S -W -n dev.aotx64.launcher/.MainActivity --es aotx.preset hello_x86",
+    "registry": "HKLM\\Software\\Microsoft\\Wow64\\x86 default aotx_wow64cpu.dll; prefix_x86 seed + native module load, not a separate registry dump",
+    "hello_sha256": "a3c49dde78010139873a148ab56eb4e15138c9c00692a905fbbd0169003215bd",
+    "launches": {
+      "hello1": {
+        "pid": 18438,
+        "target": "hello_x86.exe",
+        "ntdll_base": "0x7bf50000",
+        "LdrInitializeThunk_rva": "0x4e4e0",
+        "fields": {
+          "pid": "18438",
+          "wow64_init": "1",
+          "wow64_sim_enter": "1",
+          "eip": "7bf9e4e0",
+          "esp": "0012fd10",
+          "teb32": "7ffc2000",
+          "code": "66905589e55683ec188b75088d86b000",
+          "wx": "0",
+          "rc": "c0000002",
+          "reason": "no-i386-decoder"
+        },
+        "wine_exit": 2,
+        "c0000135": false,
+        "log": [
+          "Started Wine pid=18438 mode=0 target=hello_x86.exe cache_hit=0",
+          "wine_stderr: 0024:trace:module:load_wow64_ntdll loaded L\"\\\\??\\\\C:\\\\windows\\\\syswow64\\\\ntdll.dll\" at 0x7bf50000",
+          "wine_stderr: 0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\wow64.dll\" at 0000005FFEAA0000: builtin",
+          "wine_stderr: 0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\aotx_wow64cpu.dll\" at 0000005FFEA80000: native",
+          "wine_stderr: 0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\wow64win.dll\" at 0000005FFEA00000: builtin",
+          "wine_stderr: aotx_wow64: pid=18438 BTCpuProcessInit wow64_init=1 teb32=00000000",
+          "wine_stderr: aotx_wow64: pid=18438 BTCpuThreadInit wow64_init=1 teb32=7ffc2000",
+          "wine_stderr: aotx_wow64: pid=18438 BTCpuSimulate wow64_init=1 wow64_sim_enter=1 eip=7bf9e4e0 esp=0012fd10 teb32=7ffc2000 code=66905589e55683ec188b75088d86b000 wx=0 rc=c0000002 reason=no-i386-decoder",
+          "Wine exited pid=18438 ec=2 maxrss=81.5MB observed_ms=6075.9",
+          "session_stopped"
+        ]
+      },
+      "hello": {
+        "pid": 19165,
+        "target": "hello_x86.exe",
+        "ntdll_base": "0x7bf50000",
+        "LdrInitializeThunk_rva": "0x4e4e0",
+        "fields": {
+          "pid": "19165",
+          "wow64_init": "1",
+          "wow64_sim_enter": "1",
+          "eip": "7bf9e4e0",
+          "esp": "0012fd10",
+          "teb32": "7ffc2000",
+          "code": "66905589e55683ec188b75088d86b000",
+          "wx": "0",
+          "rc": "c0000002",
+          "reason": "no-i386-decoder"
+        },
+        "wine_exit": 2,
+        "c0000135": false,
+        "log": [
+          "Started Wine pid=19165 mode=0 target=hello_x86.exe cache_hit=0",
+          "wine_stderr: 0024:trace:module:load_wow64_ntdll loaded L\"\\\\??\\\\C:\\\\windows\\\\syswow64\\\\ntdll.dll\" at 0x7bf50000",
+          "wine_stderr: 0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\wow64.dll\" at 0000005FFE540000: builtin",
+          "wine_stderr: 0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\aotx_wow64cpu.dll\" at 0000005FFE520000: native",
+          "wine_stderr: 0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\wow64win.dll\" at 0000005FFE4A0000: builtin",
+          "wine_stderr: aotx_wow64: pid=19165 BTCpuProcessInit wow64_init=1 teb32=00000000",
+          "wine_stderr: aotx_wow64: pid=19165 BTCpuThreadInit wow64_init=1 teb32=7ffc2000",
+          "wine_stderr: aotx_wow64: pid=19165 BTCpuSimulate wow64_init=1 wow64_sim_enter=1 eip=7bf9e4e0 esp=0012fd10 teb32=7ffc2000 code=66905589e55683ec188b75088d86b000 wx=0 rc=c0000002 reason=no-i386-decoder",
+          "Wine exited pid=19165 ec=2 maxrss=58.3MB observed_ms=864.2",
+          "session_stopped"
+        ]
+      },
+      "mafia": {
+        "pid": 19451,
+        "target": "mafia2.exe",
+        "ntdll_base": "0x7bf50000",
+        "LdrInitializeThunk_rva": "0x4e4e0",
+        "fields": {
+          "pid": "19451",
+          "wow64_init": "1",
+          "wow64_sim_enter": "1",
+          "eip": "7bf9e4e0",
+          "esp": "0012fd10",
+          "teb32": "7ffc2000",
+          "code": "66905589e55683ec188b75088d86b000",
+          "wx": "0",
+          "rc": "c0000002",
+          "reason": "no-i386-decoder"
+        },
+        "wine_exit": 2,
+        "c0000135": false,
+        "log": [
+          "Started Wine pid=19451 mode=0 target=mafia2.exe cache_hit=0",
+          "wine_stderr: 0024:trace:module:load_wow64_ntdll loaded L\"\\\\??\\\\C:\\\\windows\\\\syswow64\\\\ntdll.dll\" at 0x7bf50000",
+          "wine_stderr: 0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\wow64.dll\" at 0000005FFE540000: builtin",
+          "wine_stderr: 0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\aotx_wow64cpu.dll\" at 0000005FFE520000: native",
+          "wine_stderr: 0024:trace:loaddll:build_module Loaded L\"C:\\\\windows\\\\system32\\\\wow64win.dll\" at 0000005FFE4A0000: builtin",
+          "wine_stderr: aotx_wow64: pid=19451 BTCpuProcessInit wow64_init=1 teb32=00000000",
+          "wine_stderr: aotx_wow64: pid=19451 BTCpuThreadInit wow64_init=1 teb32=7ffc2000",
+          "wine_stderr: aotx_wow64: pid=19451 BTCpuSimulate wow64_init=1 wow64_sim_enter=1 eip=7bf9e4e0 esp=0012fd10 teb32=7ffc2000 code=66905589e55683ec188b75088d86b000 wx=0 rc=c0000002 reason=no-i386-decoder",
+          "Wine exited pid=19451 ec=2 maxrss=64.2MB observed_ms=1522.8",
+          "session_stopped"
+        ]
+      }
+    },
+    "mapping_samples": {
+      "strict": {
+        "address_samples": 393,
+        "min_untagged": "0x72d0ae0000"
+      },
+      "fast": {
+        "address_samples": 383,
+        "min_untagged": "0x7ec2eb0000"
+      },
+      "wow_live": {
+        "address_samples": 2,
+        "min_untagged": "0x7db6fd0000"
+      },
+      "hello1": {
+        "address_samples": 4,
+        "min_untagged": "0x70d7fc0000"
+      },
+      "hello": {
+        "address_samples": 4,
+        "min_untagged": "0x70d1bc0000"
+      },
+      "mafia": {
+        "address_samples": 4,
+        "min_untagged": "0x71713e0000"
+      },
+      "tld": {
+        "address_samples": 25,
+        "min_untagged": "0x7173fe0000"
+      }
+    },
+    "TLD": {
+      "samples": 74,
+      "wine_scans": 71,
+      "max_WX": 0,
+      "max_slot_flips": 0,
+      "slot_samples": 598,
+      "AHB_samples": 197,
+      "last_AHB_idx": "5610",
+      "staged": 0,
+      "last_AAudio": {
+        "state": "4",
+        "rate": "48000",
+        "buffer": "768",
+        "burst": "192",
+        "low": "1",
+        "frames_written": "5134848",
+        "pcm": "5134848",
+        "rms": "0.0136263",
+        "peak": "0.206919",
+        "xruns": "0",
+        "underruns": "0",
+        "volume": "80"
+      },
+      "AAudio_samples": 35,
+      "peak_sampled_rss_mb": 2039.93,
+      "stopped": true,
+      "screen": "iron-road.png",
+      "launch": "Game Fast 960x540",
+      "stop": "launcher stop via HUD; ec=143, AAudio CLOSED, session_stopped",
+      "DXVK_cache_entries": 396,
+      "XInput_A_presses": 3,
+      "stat": {
+        "total": 18747,
+        "changed": 0,
+        "format": "%n|%s|%X|%Y|%Z|%i|%a",
+        "before_smoke_after_sha256": "fca08d425f051ec1f07618bc8b322185c1de76b7ecf5290a18ee82561ebe2c25"
+      }
+    }
+  },
+  "commands": {
+    "after": {
+      "command": "bash target/w9/w101b/stat after",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "after_mafia": {
+      "command": "bash target/w9/w101b/stat smoke",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "apk": {
+      "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "attempt1": {
+      "command": "bash target/w9/w101b/probe attempt1a",
+      "exit": 1,
+      "status": "FAIL",
+      "reason": "Warm MainActivity already on top: no new onCreate / no Wine PID. Use explicit cold start -S -W."
+    },
+    "before": {
+      "command": "bash target/w9/w101b/stat before",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "compare": {
+      "command": "python target/w9/w101b/compare.py",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "fast": {
+      "command": "bash target/w9/w101b/live fast",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "final_apk_test": {
+      "command": "python3 tests/mre/w10-i386.py target/w9/w101b/installed.apk target/w9/w101b/hello1.log target/w9/w101b/hello.log target/w9/w101b/mafia.log",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "final_stage": {
+      "command": "bash -c cd\\ \\\"\\$S/out/wine/lib/wine\\\"\\ \\&\\&\\ sha256sum\\ --quiet\\ -c\\ \\\"\\$V/w62.sha256\\\"",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "g1": {
+      "command": "bash scripts/gates/g1_build_lint.sh",
+      "exit": 101,
+      "status": "FAIL",
+      "reason": "inspect_matches_workspace_parser: stale cached manifest path; g1_clean passed with dedicated CARGO_TARGET_DIR."
+    },
+    "g1_clean": {
+      "command": "env CARGO_TARGET_DIR=target/w9/w101b/cargo-clean bash scripts/gates/g1_build_lint.sh",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "g3": {
+      "command": "bash scripts/gates/g3_determinism.sh",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "g4": {
+      "command": "bash scripts/gates/g4_safety_tests.sh",
+      "exit": 101,
+      "status": "FAIL",
+      "reason": "Same cached CLI fixture path as G1. g4_clean passed after isolated rebuild."
+    },
+    "g4_clean": {
+      "command": "env CARGO_TARGET_DIR=target/w9/w101b/cargo-clean bash scripts/gates/g4_safety_tests.sh",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "g5": {
+      "command": "bash scripts/gates/g5_pe_smoke.sh",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "g6": {
+      "command": "bash scripts/gates/g6_oracle_selftest.sh",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "g8": {
+      "command": "bash scripts/gates/g8_budget_baseline.sh",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "host_asan": {
+      "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-asan",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "host_tsan": {
+      "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-tsan",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "i386": {
+      "command": "python tests/mre/w10-i386.py target/w9/w101b/w101b.apk",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "jvm": {
+      "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --jvm-tests",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "leave": {
+      "command": "bash target/w9/w101b/leave",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "live_check": {
+      "command": "python tests/mre/w10-i386.py target/w9/w101b/installed.apk target/w9/w101b/hello1.log target/w9/w101b/hello.log target/w9/w101b/mafia.log",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "manifest": {
+      "command": "python3 crates/runtime-core/native/w10_i386.py",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "manifest_final": {
+      "command": "python3 crates/runtime-core/native/w10_i386.py",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "normalized": {
+      "command": "python target/w9/w101b/compare.py",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "package": {
+      "command": "python target/w9/w101b/package.py w101b",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "pad1": {
+      "command": "bash target/w9/w101b/pad",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "pad2": {
+      "command": "bash target/w9/w101b/pad",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "pre_mre": {
+      "command": "python tests/mre/w10-i386.py target/w9/w101b/../w101/w101.apk",
+      "exit": 1,
+      "status": "EXPECTED_FAIL",
+      "reason": "Expected RED on unmodified W10.1 APK (no PE32 payload)."
+    },
+    "probe_hello": {
+      "command": "bash target/w9/w101b/probe hello",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "probe_mafia": {
+      "command": "bash target/w9/w101b/probe mafia 544 843",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "repro_equal": {
+      "command": "env AOTX_W10_I386_DIR=$HOME/aotx64_staging/w62/../w10_test python3 crates/runtime-core/native/w10_i386.py --build --manifest target/w9/w101b/equal.json",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "reproduce": {
+      "command": "env AOTX_W10_I386_DIR=$HOME/aotx64_staging/w10_i386-repro python3 crates/runtime-core/native/w10_i386.py --build --manifest target/w9/w101b/reproduced.json",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "runner_asan": {
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "runner_build": {
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "runner_tsan": {
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "session": {
+      "command": "bash target/w9/w101b/tld",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "signature": {
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose target/w9/w101b/w101b.apk",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "staging_check": {
+      "command": "bash -c cd\\ \\\"\\$S/out/wine/lib/wine\\\"\\ \\&\\&\\ sha256sum\\ --quiet\\ -c\\ \\\"\\$V/w62.sha256\\\"",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "strict": {
+      "command": "bash target/w9/w101b/live strict",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "symbol_check": {
+      "command": "python target/w9/w101b/symbols.py",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "tld_checks": {
+      "command": "python target/w9/w101b/verify_game.py",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "tso15": {
+      "command": "bash tests/mre/tso15-max.sh --host",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "update": {
+      "command": "bash target/w9/w101b/install --update-existing",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "w82c": {
+      "command": "env AOTX_VA_TRACE=1 bash tests/mre/w8-2c.sh",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "w9": {
+      "command": "bash tests/mre/w9-play.sh",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "wow_host": {
+      "command": "bash tests/mre/w10-wow64.sh",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "wow_live": {
+      "command": "bash tests/mre/w10-wow64.sh --live",
+      "exit": 0,
+      "status": "PASS"
+    },
+    "zipalign": {
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/zipalign -c -P 16 4 target/w9/w101b/w101b.apk",
+      "exit": 0,
+      "status": "PASS"
+    }
+  },
+  "gates": {
+    "G1": {
+      "status": "PASS",
+      "see": "g1_clean"
+    },
+    "G3": {
+      "status": "PASS",
+      "see": "g3"
+    },
+    "G4": {
+      "status": "PASS",
+      "see": "g4_clean"
+    },
+    "G5": {
+      "status": "PASS",
+      "see": "g5"
+    },
+    "G6": {
+      "status": "PASS",
+      "see": "g6"
+    },
+    "G8": {
+      "status": "PASS",
+      "see": "g8"
+    },
+    "G0": {
+      "status": "SKIP",
+      "reason": "No active task W10.1b. Creation explicitly forbidden."
+    },
+    "G2": {
+      "status": "SKIP",
+      "reason": "Audits forbidden."
+    },
+    "G7": {
+      "status": "SKIP",
+      "reason": "Calls G2 audit; ran Strict/Game Fast on RMX5051 separately."
+    },
+    "G9": {
+      "status": "SKIP",
+      "reason": "Explicitly forbidden."
+    }
+  },
+  "limitations": [
+    "No guest instruction executed. 0xc0000002 is deliberate before the decoder; Wine exit 2, not ExitProcess(0). Launcher labels nonzero Mafia II exit as abnormal.",
+    "Mafia exited in 1.523 s before the 10–15 s cap. No second game launch.",
+    "Cold-start preset only; a warm intent did not start Wine.",
+    "Initial wineboot also logged nsi bind errno 13; no 0xc0000135.",
+    "No claim about dynamic game-specific dependencies, private prefix byte equality, or identical RSS.",
+    "First auxiliary whole-PE debug metadata comparison timed out (12s); directory-only retry succeeded."
+  ],
+  "hypotheses": [],
+  "changed_files_vs_W10_1": [
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java",
+    "crates/runtime-core/native/build_w7_2c_apk.sh",
+    "crates/runtime-core/native/w10_i386.py",
+    "crates/runtime-core/native/w10_pe.sh",
+    "crates/runtime-core/native/w10_wow64.h",
+    "crates/runtime-core/native/w10_wow64cpu_dll.c",
+    "crates/runtime-core/native/w6_2_unixlib.c",
+    "crates/runtime-core/native/w7_2a_launcher_jni.c",
+    "tests/mre/w10-i386.py",
+    "tests/mre/w10-wow64.sh",
+    "tests/mre/w10_cpu.c",
+    "tasks/reports/W10.1b.result.json"
+  ],
+  "source_sha256": {
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java": "d77824e2b253840316d1a610bd4bad1b49de83e6629132adba2c3af8916e5326",
+    "crates/runtime-core/native/build_w7_2c_apk.sh": "516ff796d23917e50e4356a100230faff81f6d65644b30537cd31017752e7526",
+    "crates/runtime-core/native/w10_i386.py": "b5973504a121c657b82f8cfa918f08e606cb42dc2c49cb023181e79a32f0c032",
+    "crates/runtime-core/native/w10_pe.sh": "6ec323da2cbd5b2a796f29251e9b9bbccf9598e4e35e9c15e071d8d3e94e0538",
+    "crates/runtime-core/native/w10_wow64.h": "ab5bcd019bfd865516adeb7a16d45551ca24fce238d2026298e1977ec8c051bb",
+    "crates/runtime-core/native/w10_wow64cpu_dll.c": "afeb5e49faeab2afc5f2162448cbc1b3cbda53ca17e7c16c6bb9b69fdf6ba76c",
+    "crates/runtime-core/native/w6_2_unixlib.c": "55339ae1d0582beaba6230cff83533d7699d967f78a04f6585d090025c9ea62f",
+    "crates/runtime-core/native/w7_2a_launcher_jni.c": "0662fab183900d18efd7b5843055d28da88f747035f3195bf9ab6efb160e8c61",
+    "tests/mre/w10-i386.py": "89d08c7a05fe932ddd342fffcaa6fa4691ca0b397ac4223fba38ab2179683c24",
+    "tests/mre/w10-wow64.sh": "02a9af7f9583c307629a34e24bbc0b2296477f7d47bf1fbf879d80b6f4acf2ce",
+    "tests/mre/w10_cpu.c": "9ad3d87e43e5770f346ff2074b6deda32c36f81c11cb394b370f29ffe51c5a41"
+  }
+}

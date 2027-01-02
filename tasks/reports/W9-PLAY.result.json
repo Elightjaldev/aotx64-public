@@ -1,0 +1,520 @@
+{
+  "task_id": "W9-PLAY",
+  "status": "PARTIAL",
+  "full_acceptance": false,
+  "base": "main / uncommitted TSO15-MAX + gpu_v2",
+  "device": "RMX5051 <device-serial>",
+  "apk": "target/w9/play.apk",
+  "sha256": "75c0c3653dae26bf4878c78683b6d1de85b925134e39dd04214c66fe98f1d639",
+  "gates": {
+    "G0": {
+      "status": "FAIL",
+      "run": "g0b",
+      "reason": "Whole working tree against HEAD exceeds 6000. Existing third_party and TSO15 task/report outside W9 scope; see g0b.log. No baseline edits reverted."
+    },
+    "G1": {
+      "status": "PASS",
+      "run": "g1f"
+    },
+    "G3": {
+      "status": "PASS",
+      "run": "g3"
+    },
+    "G4": {
+      "status": "PASS",
+      "run": "g4f"
+    },
+    "G5": {
+      "status": "PASS",
+      "run": "g5"
+    },
+    "G6": {
+      "status": "PASS",
+      "run": "g6"
+    },
+    "G8": {
+      "status": "PASS",
+      "run": "g8"
+    },
+    "G2": {
+      "status": "SKIP",
+      "reason": "audit forbidden"
+    },
+    "G7": {
+      "status": "SKIP",
+      "reason": "mandatory G2 scan dependency unavailable"
+    },
+    "G9": {
+      "status": "SKIP",
+      "reason": "explicitly forbidden"
+    }
+  },
+  "commands": {
+    "align": [
+      "python3 target/w9/align.py",
+      0
+    ],
+    "apk": [
+      "bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      0
+    ],
+    "apk_regs": [
+      "python3 target/w9/apk_regs.py",
+      0
+    ],
+    "buttons": [
+      "bash target/w9/more",
+      0
+    ],
+    "channels": [
+      "bash tests/mre/w9-play.sh",
+      0
+    ],
+    "compare-windows": [
+      "python target/w9/verify-windows tld lush",
+      0
+    ],
+    "fast": [
+      "bash target/tso15/fast",
+      0
+    ],
+    "final-stat": [
+      "bash target/w9/stat final",
+      0
+    ],
+    "g0": [
+      "python scripts/gates/g0_scope_guard.py tasks/active/W9-PLAY.json",
+      1
+    ],
+    "g0b": [
+      "python scripts/gates/g0_scope_guard.py tasks/active/W9-PLAY.json",
+      1
+    ],
+    "g1": [
+      "bash scripts/gates/g1_build_lint.sh",
+      101
+    ],
+    "g1f": [
+      "CARGO_TARGET_DIR=target/w9/cargo CARGO_NET_OFFLINE=true bash scripts/gates/g1_build_lint.sh",
+      0
+    ],
+    "g1r": [
+      "bash scripts/gates/g1_build_lint.sh",
+      101
+    ],
+    "g3": [
+      "bash scripts/gates/g3_determinism.sh",
+      0
+    ],
+    "g4": [
+      "bash scripts/gates/g4_safety_tests.sh",
+      101
+    ],
+    "g4f": [
+      "CARGO_TARGET_DIR=target/w9/cargo CARGO_NET_OFFLINE=true bash scripts/gates/g4_safety_tests.sh",
+      0
+    ],
+    "g4r": [
+      "bash scripts/gates/g4_safety_tests.sh",
+      101
+    ],
+    "g5": [
+      "bash scripts/gates/g5_pe_smoke.sh",
+      0
+    ],
+    "g6": [
+      "bash scripts/gates/g6_oracle_selftest.sh",
+      0
+    ],
+    "g8": [
+      "bash scripts/gates/g8_budget_baseline.sh",
+      0
+    ],
+    "home-test": [
+      "bash tests/mre/w9-home.sh",
+      0
+    ],
+    "hostasan": [
+      "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-asan",
+      0
+    ],
+    "hosttsan": [
+      "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-tsan",
+      0
+    ],
+    "install": [
+      "bash target/w9/install --update-existing",
+      0
+    ],
+    "jvm": [
+      "bash crates/runtime-core/native/build_w8_2b_apk.sh --jvm-tests",
+      0
+    ],
+    "jvm2": [
+      "bash crates/runtime-core/native/build_w8_2b_apk.sh --jvm-tests",
+      0
+    ],
+    "ld1check": [
+      "bash tests/mre/w9-ingame.sh target/w9/ld1.log",
+      0
+    ],
+    "lush-check": [
+      "bash tests/mre/w9-ingame.sh target/w9/lushF.log",
+      0
+    ],
+    "lush-exit": [
+      "bash target/w9/leave lushF",
+      0
+    ],
+    "lush-sample": [
+      "bash target/w9/sample lush lushF",
+      0
+    ],
+    "menu-match": [
+      "bash target/w9/menu-match",
+      0
+    ],
+    "menu-sample": [
+      "bash target/w9/sample menu lushF",
+      0
+    ],
+    "navtest": [
+      "bash target/w9/nav",
+      0
+    ],
+    "ownpe": [
+      "bash target/w9/ownpe",
+      1
+    ],
+    "ownpe2": [
+      "bash target/w9/ownpe",
+      0
+    ],
+    "paneltest": [
+      "bash target/w9/panel-test",
+      0
+    ],
+    "red-audio": [
+      "bash tests/mre/w9-ingame.sh target/w9/t1.log",
+      1
+    ],
+    "red-home": [
+      "bash tests/mre/w9-home.sh",
+      1
+    ],
+    "red-midi": [
+      "bash tests/mre/w9-ingame.sh target/w9/td4.log",
+      1
+    ],
+    "red-visibility": [
+      "bash tests/mre/w9-visibility.sh target/w9/td5.log",
+      1
+    ],
+    "runner-asan": [
+      "bash target/w9/host address\\,undefined",
+      0
+    ],
+    "runner-tsan": [
+      "bash target/w9/host thread",
+      0
+    ],
+    "schema-local": [
+      "python target/tso15/schema.py tasks/active/W9-PLAY.json",
+      0
+    ],
+    "schema": [
+      "python3 -c import\\ json\\,jsonschema\\;\\ jsonschema.validate\\(json.load\\(open\\(\\\"tasks/active/W9-PLAY.json\\\"\\)\\)\\,json.load\\(open\\(\\\"spec/json_task.schema.json\\\"\\)\\)\\)",
+      1
+    ],
+    "settings": [
+      "bash target/w9/settings",
+      0
+    ],
+    "shown": [
+      "bash tests/mre/w9-visibility.sh target/w9/tldF.log",
+      0
+    ],
+    "signer": [
+      "$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose target/w82b/aotx64-launcher-debug.apk",
+      0
+    ],
+    "stat-before-exit": [
+      "bash target/w9/stat inplay",
+      0
+    ],
+    "stat-check": [
+      "cmp -s target/w9/games.inplay target/w9/games.final",
+      0
+    ],
+    "stat-compare": [
+      "cmp -s target/w9/games.initial target/w9/games.final",
+      1
+    ],
+    "stat-summary": [
+      "python target/w9/stat-delta initial final",
+      0
+    ],
+    "strict": [
+      "bash target/tso15/live",
+      0
+    ],
+    "td5check": [
+      "bash tests/mre/w9-ingame.sh target/w9/td5.log",
+      0
+    ],
+    "tld-check": [
+      "bash tests/mre/w9-ingame.sh target/w9/tldF.log",
+      0
+    ],
+    "tld-exit": [
+      "bash target/w9/leave tldF",
+      0
+    ],
+    "tso15": [
+      "bash tests/mre/tso15-max.sh --host",
+      0
+    ],
+    "w82c": [
+      "bash tests/mre/w8-2c.sh",
+      1
+    ],
+    "w82c2": [
+      "bash tests/mre/w8-2c.sh",
+      0
+    ],
+    "zipalign": [
+      "$HOME/Android/Sdk/build-tools/35.0.0/zipalign -c -P 16 4 target/w82b/aotx64-launcher-debug.apk",
+      0
+    ]
+  },
+  "command_log": "target/w9/{run}.log, [command, exit_code]. Retained initial negative tests and reruns.",
+  "sources": {
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/GameSurfaceActivity.java": "55515ba20cd4292294a50cc5ac330456e63aed8024e493b937efe50806201ae8",
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/GameTile.java": "8e30404573b2a28057218f134c7083e2ca71fb9f38542c8cdbb0d3d4b04d6b0c",
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/LauncherBridge.java": "d0da3337770c8af066dac7517e3ce6586119618e83bf150039b9ce2f971dcf28",
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java": "bd701b2924b176b05f075673cc4a76ef106926fb2db2965b50dac160204d7303",
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/PadState.java": "b307f91162e0ae9f678b80944fc0dbf746fd8cea5c6cce7c94496168deea66f3",
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/PlayInput.java": "b3a7f3fd9b92eb7d29e03f65f0847283fa75af23761195c3118ab3458abccca8",
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/PlaySettings.java": "1aee4f95cb706825c34295dc394a8e8c702122c20b69306c483abadcfd0223ef",
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/VirtualGamepadView.java": "8962817cd8cb00db7a209acc091efaba11f850f06f53baaba619ff47099d72ba",
+    "android/w7_2a_launcher/test/W72cJvmTest.java": "a847862120563942fe15f5aee032b9b5753df0b36838007e8e53157c055c3f89",
+    "android/w7_2a_launcher/test/W9JvmTest.java": "8ebb00ab7b0768abb480c5d0735dd1d2976248baaddbfd4c34f248bb9a00397c",
+    "crates/runtime-core/native/build_w7_2c_apk.sh": "f266e06b267707e1d01fa25f88a9f321469a6045b05ddde8386a60519be9bed9",
+    "crates/runtime-core/native/w7_2a_launcher_jni.c": "4e01746fd1ad0f5905c5b051d093e5b33fa30112ae03341e6543ad7dbb67652a",
+    "crates/runtime-core/native/w7_2a_surface_bridge.c": "3747e3f4961e2846701ea29d17dc3313fe67678dda20f1e1503ad7359ebe44cf",
+    "crates/runtime-core/native/w7_2b_audio.c": "865055cb118a5fb31f8e6e98354f97a8e7f908d8435f19d71789b23dc8f20ba3",
+    "crates/runtime-core/native/w7_2b_audio.h": "3fde2e862caf2a84afc9e605687dc8ffd2b60e05428212a39249e735086dd01a",
+    "crates/runtime-core/native/w9_audio_aaudio.c": "7fa4f87edfbc1d19558797ab116edd30e03e0e169248fca469bcdf3e7c61f574",
+    "crates/runtime-core/native/w9_audio_aaudio.h": "6386a2532c375229cf9c44b2052c34a93391205ae5fee1f3c7f5fd31b11c7ca1",
+    "crates/runtime-core/native/w9_input_shm.h": "5fe40a49eeb3cff825ec1ae5510b2c0cb4ec9bb97529f6dcd6a9e95d3cff8861",
+    "crates/runtime-core/native/w9_mmdev.c": "20981310a4098d808d874102331ee464bf02e9f0effb98f069bf2d10d58aa72b",
+    "crates/runtime-core/native/w9_pad_unix.c": "e0c089ac9b116837e820384fc2bc189cae4690a71605f680c7204e833e028f9b",
+    "crates/runtime-core/native/w9_wine.py": "378e2f77a40723c9d09dbd6d0734b645419f41da6eeaa24fa4dea257ce34afef",
+    "crates/runtime-core/native/w9_xinput.c": "53b7977887619d6c99e97610781ee630a66c409afaa1f031e1c36778396961db",
+    "tasks/active/W9-PLAY.json": "0bbcc2679ad70bf1f14a192648b6118a9b479c078916408d10f793ef7233906a",
+    "tests/mre/w8-2c.sh": "f69239cc228ba58749704be18cfd6666eed5ce1ab1ae9b2e8cd39c7d3c5a0494",
+    "tests/mre/w9-home.sh": "f5a6b17458e566023be5b04f689d7820e0311b8a892ffc45d023a011e8f445ee",
+    "tests/mre/w9-ingame.sh": "0bdae83c9b15a2bcbdbdf3e8523377613cf98551ca1f1f69187583946af3e365",
+    "tests/mre/w9-play.sh": "b66e8d93b4c42fdeee5afe3118f2622614c73b0649f755caa396488859a8bab5",
+    "tests/mre/w9-visibility.sh": "a90345bf21ac8531cde1fcf006f12d78974da427b8dca6aa4d4170cacef981cf",
+    "tests/mre/w9_channels.c": "20799d95370d358a1786a48f61d815e5785392a8cd239435aa90964283a610ae"
+  },
+  "earlier_failures": {
+    "red-home": "MainActivity launch before DecorView creation fixed, home-test passed",
+    "red-audio": "PE export name .dll instead of .drv; fixed Wine builtin discovery",
+    "red-midi": "unsupported MIDI query previously asserted in MMDevAPI; return no devices via result, NT_SUCCESS",
+    "red-visibility": "hiding disconnects XInput; now neutral, shown passed",
+    "g1,g4,g1r,g4r": "old cargo test binary referencing previous worktree fixture; reran clean offline g1f,g4f",
+    "schema": "jsonschema unavailable, local schema checker schema-local passed instead",
+    "w82c": "missing w9_render in MRE link; w82c2 passed",
+    "ownpe": "PEs are inside assets/wine_runtime.zip, not root; corrected ownpe2 verified bytes"
+  },
+  "step0": {
+    "wine": "stock mmdevapi.dll, no winepulse/alsa/oss/android.drv. Default audio driver probing. Added render-only winepulse.drv plus Unix driver, no libpulse or server. Existing AAudio backend, PCM SHM and win32u input queue reused.",
+    "pads": "xinput1_3,1_4,9_1_0,dinput8 and winebus present. Existing Android mailbox lacked Wine XInput consumer. Bundle three ARM64X proxies; no full Wine rebuild.",
+    "registry": "Drivers\\Audio private key not directly readable (run-as refused); pulse first observed by loader, no registry overwrite."
+  },
+  "measurements": {
+    "tld": {
+      "frames": 642,
+      "s": 37.659902381,
+      "fps": 17.04730919121816,
+      "avg": 58.66028408255451,
+      "p50": 66.794479,
+      "p99": 66.885781,
+      "max": 83.56838499999999,
+      "start": "21:47:25.426",
+      "end": "21:48:03.125",
+      "upscaler_pass_p50_ms": 0.86,
+      "aotx_wx_count": 0,
+      "total_wx_count": 0,
+      "wine_total_wx_count": 0,
+      "samples": 19,
+      "ahb": 21,
+      "staging": 0,
+      "audio": [
+        "W9 AAudio STARTED state=4 rate=48000 buffer=768 burst=192 low=1 frames_written=5077824 pcm=5077824 rms=0.0144947 peak=0.195458 xruns=0 underruns=0 volume=80",
+        "W9 AAudio STARTED state=4 rate=48000 buffer=768 burst=192 low=1 frames_written=6705216 pcm=6705216 rms=0.0230853 peak=0.258101 xruns=0 underruns=0 volume=80"
+      ]
+    },
+    "lush": {
+      "frames": 502,
+      "s": 37.5864791,
+      "fps": 13.355866578096165,
+      "avg": 74.87346434262948,
+      "p50": 66.879245,
+      "p99": 117.040521,
+      "max": 150.038021,
+      "start": "21:53:36.117",
+      "end": "21:54:13.726",
+      "upscaler_pass_p50_ms": 0.8145,
+      "aotx_wx_count": 0,
+      "total_wx_count": 0,
+      "wine_total_wx_count": 0,
+      "samples": 18,
+      "ahb": 17,
+      "staging": 0,
+      "audio": [
+        "W9 AAudio STARTED state=4 rate=48000 buffer=768 burst=192 low=1 frames_written=7316736 pcm=7316736 rms=0.0401284 peak=0.799999 xruns=0 underruns=0 volume=80",
+        "W9 AAudio STARTED state=4 rate=48000 buffer=768 burst=192 low=1 frames_written=9080832 pcm=9080832 rms=0.0364684 peak=0.799999 xruns=0 underruns=0 volume=80"
+      ]
+    }
+  },
+  "method": "960x540, Game Fast, Bilinear, touch overlay, HUD, volume 80, no input during windows. SurfaceView BLAST SurfaceFlinger --latency actual-present column, unique timestamps since first poll, overlapping polls. pass_p50 median from telemetry; AHB counts are log samples. PCM RMS and peak cumulative post-gain at callback. Mixed run discarded.",
+  "baseline": {
+    "tld": [
+      13.84,
+      0.916
+    ],
+    "lush": [
+      12.92,
+      0.833
+    ],
+    "units": [
+      "FPS",
+      "pass_p50_ms"
+    ]
+  },
+  "facts": {
+    "installed_sha_match": true,
+    "elf_count": 41,
+    "elf_load": "0x4000",
+    "emutls": 0,
+    "own_x18_w18": 0,
+    "third_party_exceptions": [
+      "Wine preloader",
+      "Wine ntdll"
+    ],
+    "zipalign": "-c -P 16 4",
+    "v3": true,
+    "stat_count": 18747,
+    "stat_fields": "path size mtime(s) ctime(s) inode mode",
+    "games_sha_before": "c68adc49beeeef0969f446997cac01f37c3e21e4349d55ce7fbc7f2a8a8eb02e",
+    "games_sha_after": "f62c7ce08b35e9b571c2a55773fb587b99cbcddce3b3d90ec63a205e36d1a6f6",
+    "launcher_settings_rmse": "0 (0)",
+    "tld": "A on intros, D-pad down/up and LY switched Survival / Wintermute, B 2000->0000; keyboard fallback; mute / pad hide without disconnect verified; panel controls restored; normal exit",
+    "lush": "touch Esc opened menu; two D3D11 FL 11_1 devices",
+    "physical": "No controller attached, mapping verified on JVM only",
+    "stat_all": {
+      "status": "FAIL",
+      "reason": "Only ctime differs for Mafia II Classic. Changed timestamps are earlier than first baseline collection (21:27:04 MSK) and W9 installation. No attribution. inplay vs final cmp=0; initial vs final cmp=1.",
+      "total": 18747,
+      "paths": 0,
+      "changed": 4416,
+      "folders": {
+        "Mafia II Classic": 4416
+      },
+      "by_field": {
+        "size": 0,
+        "mtime": 0,
+        "ctime": 4416,
+        "inode": 0,
+        "mode": 0
+      },
+      "ctime_range": [
+        "2026-12-31T21:11:38",
+        "2026-12-31T21:11:46"
+      ]
+    },
+    "dxvk": "W82 log uses dxvk_cache_tld, dxvk_cache_lushfoil; updated via adb install -r, private files not compared; run-as refused for non-debuggable package.",
+    "menu_330x632_sha256": "4bfddb69adedbf40513244ed206e706f6f998d70084acf7e19777d367859dae0",
+    "audio": "Float stereo 48 kHz, SPSC capacity 8192 frames, AAudio shared low latency 768 frames/burst 192. Both games: CLOSED then session_stopped.",
+    "configuration": "Game settings may differ after navigation by phone operator; no controlled A/B. First Lushfoil interactive and subsequent pre-Esc transition excluded; use menu.sf for final Lushfoil.",
+    "input": "TLD GetState + GetCapabilities, UE5 GetState. TLD arrows, analog LY, A/B/X/Y, LB/RB, Back/Start masks, changed packets on triggers and right stick. No live analog value log except left stick. Keyboard and Esc navigated.",
+    "scope_delta": "1434 lines, 29 paths excluding report vs working tree snapshot. See target/w9/source.delta."
+  },
+  "hypotheses": [
+    "Single short windows do not establish causal performance gains or sustained thermal behavior."
+  ],
+  "limitations": [
+    "No physical gamepad or live audio route disconnection test. No external recording / subjective listening. No rumble, mic or MIDI.",
+    "Normal update via adb install -r, no cache clear. Runtime W^X from telemetry, not a continuous external maps trace.",
+    "Not a full playthrough. Possible incomplete terrain in earlier TLD Survival scene not isolated. No conclusion for long sessions."
+  ],
+  "screenshots": [
+    "target/w9/lib.png",
+    "target/w9/iron.png",
+    "target/w9/winter.png",
+    "target/w9/survival.png",
+    "target/w9/analog.png",
+    "target/w9/panel.png",
+    "target/w9/switches.png",
+    "target/w9/no-pad.png",
+    "target/w9/keynav.png",
+    "target/w9/lush-menu.png",
+    "target/w9/lushF-panel.png",
+    "target/w9/lush-rerun.png",
+    "target/w9/lush-end.png",
+    "target/w9/persisted.png",
+    "target/w9/restored.png"
+  ],
+  "collection": {
+    "tld": "bash target/w9/sample tld tldF (tld.sf, tld.json, matched independently)",
+    "lush": "bash target/w9/sample menu lushF (menu.sf, menu.json, copy lush.json). Discarded lush-interactive, lush-mixed-scene, mixed.",
+    "cli": [
+      "adb shell am start -W -n dev.aotx64.launcher/.MainActivity --es aotx.preset tld",
+      "adb shell am start -W -n dev.aotx64.launcher/.MainActivity --es aotx.preset lushfoil"
+    ],
+    "cli_result": "Status ok, Activity GameSurfaceActivity, COLD for both. See tldF.out and lushF.out."
+  },
+  "tested": {
+    "schema": "schema-local",
+    "host": [
+      "channels",
+      "hostasan",
+      "hosttsan",
+      "runner-asan",
+      "runner-tsan",
+      "w82c2",
+      "tso15"
+    ],
+    "jvm": "jvm2",
+    "live": [
+      "strict",
+      "fast"
+    ],
+    "package": [
+      "apk",
+      "align",
+      "apk_regs",
+      "ownpe2",
+      "zipalign",
+      "signer",
+      "install"
+    ],
+    "phone": [
+      "home-test",
+      "settings",
+      "navtest",
+      "buttons",
+      "paneltest",
+      "shown",
+      "tld-check",
+      "lush-check",
+      "menu-match",
+      "tld-exit",
+      "lush-exit",
+      "compare-windows"
+    ]
+  }
+}

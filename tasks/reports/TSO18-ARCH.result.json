@@ -1,0 +1,173 @@
+{
+  "task_id": "TSO18-ARCH",
+  "mode": "pc_only_verification",
+  "status": "PASS_WITH_SKIPS",
+  "full_acceptance": false,
+  "full_acceptance_reason": "Strict PC-only scope: device/live gates (--update-existing, 15-20s TLD and Lushfoil cold/warm 960x540 on RMX5051 <device-serial>), G0-G9, sanitizers, JVM tests, and qemu-aarch64 execution were SKIPped.",
+  "changed_files": {
+    "tso18_source_files": [
+      "crates/runtime-core/native/w6_2_jit.h",
+      "crates/runtime-core/native/w6_2_jit.c",
+      "crates/runtime-core/native/w6_2_unixlib.c",
+      "crates/runtime-core/native/w6_2_runner.c",
+      "crates/runtime-core/native/w7_1_platform.h",
+      "crates/runtime-core/native/w7_1_platform.c"
+    ],
+    "diff_vs_head_tso18_files": "6 files changed, 5021 insertions(+), 362 deletions(-) (5383 lines <= max_diff_lines 6000)",
+    "pre_tso18_baseline_tso18_files": "4 files changed, 1903 insertions(+), 263 deletions(-)",
+    "net_tso18_delta_approx": "~3118 insertions, ~99 deletions",
+    "forbidden_paths_modified": false,
+    "forbidden_paths_checked": [
+      "spec/",
+      "scripts/gates/",
+      "crates/abi-defs/",
+      "tasks/done/"
+    ],
+    "pre_existing_other_dirty_paths_note": "Working tree already had pre-existing uncommitted W9/W10/W11/TSO15/TSO17 edits (including android/, build_*.sh, tests/mre/, third_party/). None were edited by TSO18-ARCH."
+  },
+  "verified_facts": {
+    "host_build": {
+      "command": "clang -std=gnu11 -Wall -Wextra -Werror -O2 -fvisibility=hidden -fPIC -ffunction-sections -fdata-sections -pthread (libaotx_hodll64.so, aotx64ec.so, w6_2_runner)",
+      "rc": 0,
+      "logs": [
+        "target/tso18/host_build.log",
+        "target/tso18/host_runner_rebuild.log",
+        "target/tso18/host_jit_rebuild.log"
+      ]
+    },
+    "host_tso18_smoke": {
+      "command": "target/tso18/host/w6_2_runner --tso18-smoke target/tso18/host/aotx64ec.so target/tso18/host/libaotx_hodll64.so target/w52c/dx11_window_probe.exe target/w52c/dx11_window_probe.aot",
+      "rc": 0,
+      "log": "target/tso18/tso18_smoke.log",
+      "results": {
+        "s1a_s1b_equiv_ok": true,
+        "multiblock_ok": true,
+        "xmm_residency_ok": true,
+        "callret2_ok": true,
+        "flagm_and_fallback_ok": true,
+        "peepholes_ok": true,
+        "bench_blocks_before": 3501,
+        "bench_blocks_after": 2,
+        "bench_block_reduction_factor": 1750.5,
+        "bench_ns_before": 235800,
+        "bench_ns_after": 207770,
+        "tso18_superblocks": 4,
+        "tso18_back_edges_linked": 2,
+        "tso18_xmm_kept": 3,
+        "tso18_callret2_hits": 21,
+        "tso18_callret2_mismatches": 111,
+        "tso18_flagm_emits": 3,
+        "tso18_peephole_hits": 9,
+        "dcache_roundtrip_ok": true,
+        "dcache_rx_strict": true,
+        "dcache_wx_count": 0,
+        "dcache_lru_evicted": 1
+      },
+      "bugs_caught_and_fixed_during_verification": [
+        "w6_2_runner.c:5828 flipped trailing page-alignment padding (raw[fsz-4u]) instead of bytes inside SHA-256-hashed payload (fixed by @runner-dev to flip code_off and entries_off).",
+        "w6_2_jit.c had 3 multiblock issues causing bench_blocks_after=3001 > 2001, back_edges_linked=0, xmm_kept=0: backward target offset 0 rejected (>0 instead of >=0), missing 2-arm if/else diamond support (local_ifelse_check), and JMP .join fusion with preceding ADD/SUB; also gated allow_join on multiblock for true single-block baseline (fixed by @jit-dev -> 3501 -> 2 blocks, back_edges_linked=2, xmm_kept=3)."
+      ]
+    },
+    "arm64_builds": {
+      "w6_2_runner_dev_apk": {
+        "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+        "rc": 0,
+        "log": "target/tso18/build_w62_dev_apk.log"
+      },
+      "w8_2b_dev_apk": {
+        "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+        "rc": 0,
+        "log": "target/tso18/build_w82b_dev_apk.log",
+        "source_apk": "target/w82b/aotx64-launcher-debug.apk",
+        "deliverable_apk": "target/tso18/TSO18-ARCH.apk",
+        "apk_size_bytes": 87061030,
+        "apk_sha256": "fe9b3e3bd3d5f244b303b4e47c2ebdc9855950e1f27aef9684ec42b66104cde9",
+        "signature_scheme_v3": true,
+        "libs_packaged": 41,
+        "aarch64_pe_unresolved_imports": 0,
+        "i386_pe_unresolved_imports": 0,
+        "version_name": "0.8.2b"
+      }
+    },
+    "arm64_elf_invariants": {
+      "log": "target/tso18/elf_invariants.log",
+      "rc": 0,
+      "artifacts": {
+        "target/native-arm64/aotx64ec.so": {
+          "loads": 4,
+          "align": "0x4000",
+          "wx": 0,
+          "gnu_stack": "RW",
+          "emutls": 0,
+          "x18_hits": 0,
+          "size": 370552,
+          "sha256": "417c6045849da4affc9dc950f69e0e61293e475fe55c2e9ba9b58ca0cc8155e0"
+        },
+        "target/native-arm64/w6_2_runner": {
+          "loads": 4,
+          "align": "0x4000",
+          "wx": 0,
+          "gnu_stack": "RW",
+          "emutls": 0,
+          "x18_hits": 0,
+          "size": 283344,
+          "sha256": "024d8446cfe4edf1c713a01cecf54bec66a538eee900fa0c2d4759adb78e2947"
+        },
+        "target/native-arm64/w6_2_jit.o": {
+          "emutls": 0,
+          "x18_hits": 0,
+          "size": 232832,
+          "sha256": "72612229eace73633d74fda898da8643fd089bc62af669b8a687879b7c31775e"
+        },
+        "target/native-arm64/w6_2_unixlib.o": {
+          "emutls": 0,
+          "x18_hits": 0,
+          "size": 249368,
+          "sha256": "3fc3b14ac79da29f17028f7b4194484c74716f353d498b0c2ebc08604c7a8b26"
+        },
+        "target/native-arm64/w7_1_platform.o": {
+          "emutls": 0,
+          "x18_hits": 0,
+          "size": 50816,
+          "sha256": "92ad8fba27971c60f40bd8efabbe1f53c888ce508a57c6d2a93931a1e2e2ccb4"
+        }
+      }
+    }
+  },
+  "skipped_checks": [
+    {
+      "name": "qemu-aarch64",
+      "status": "SKIP",
+      "reason": "qemu-aarch64 is not installed on host (which qemu-aarch64 returned not found); installation forbidden in strict PC-only offline mode."
+    },
+    {
+      "name": "G0-G9",
+      "status": "SKIP",
+      "reason": "Explicitly skipped by TSO18-ARCH handoff / PC-only verification scope."
+    },
+    {
+      "name": "Host ASan/UBSan/LSan and TSan",
+      "status": "SKIP",
+      "reason": "Explicitly skipped by TSO18-ARCH handoff / PC-only verification scope."
+    },
+    {
+      "name": "JVM tests",
+      "status": "SKIP",
+      "reason": "Java files unchanged by TSO18-ARCH; explicitly skipped."
+    },
+    {
+      "name": "w8-2c, tso15-max, w9-play, w10-wow64",
+      "status": "SKIP",
+      "reason": "Explicitly skipped by PC-only verification scope."
+    },
+    {
+      "name": "RMX5051 <device-serial> (--update-existing, APK install, 15-20s TLD and Lushfoil cold/warm 960x540)",
+      "status": "SKIP",
+      "reason": "Strict PC-only rule forbids adb / device / live game launches."
+    }
+  ],
+  "limitations": [
+    "PC host --tso18-smoke executes the x86_64 host oracle path in w6_2_jit.c (not native AArch64 emitted instructions); AArch64 codegen was cross-compiled cleanly with NDK 26.3.11579264 (-Wall -Wextra -Werror -ffixed-x18) and audited for ELF invariants, while runtime execution of emitted ARM64 instructions (incl. hardware FEAT_FlagM/FlagM2, CALLRET=2 BL/RET, W^X/icache on 16K pages) requires RMX5051 or qemu-aarch64.",
+    "w6_2_jit.c FlagM emission is gated on runtime AT_HWCAP/AT_HWCAP2 via aotx_hwcap_query() (host reports hw=0/0; fallback path verified via S1A<->S1B equivalence)."
+  ]
+}

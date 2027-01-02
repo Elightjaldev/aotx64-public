@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "task_id": "TSO15-MAX",
+  "phase": "W8",
+  "mode": "implement",
+  "title": "TSO15-MAX on RMX5051",
+  "objective": "Profile EC, optimize JIT, frame transport and game configuration, measure 960x540 Bilinear on RMX5051.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "tasks/active/TSO15-MAX.json",
+      "tasks/reports/TSO15-MAX.result.json",
+      "crates/runtime-core/native/**",
+      "android/w7_2a_launcher/**",
+      "tests/mre/**",
+      "target/tso15/**"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "scripts/gates/**",
+      "tasks/reports/W8-2b*",
+      "crates/abi-defs/**",
+      "tasks/done/**"
+    ],
+    "max_diff_lines": 6000,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "TSO14 + gpu_v2 tree",
+    "RMX5051 <device-serial>"
+  ],
+  "deliverables": [
+    "Runtime, launcher, tests and device measurements",
+    "tasks/reports/TSO15-MAX.result.json"
+  ],
+  "acceptance_gates": [
+    "Schema; MRE; host ASan UBSan LSan TSan; JVM; ARM64 live Strict and Game Fast",
+    "dev-apk; ELF alignment, WX, TLS and register checks; zipalign; v3; update-existing; game stat comparison",
+    "60s TLD and Lushfoil windows, thermal and CPU sampling; controls and screenshots"
+  ],
+  "handoff": "No commits, network, audits or G9. Report skips.",
+  "rollback_policy": "Disable failing optimizations independently, preserve cache, games and existing changes."
+}

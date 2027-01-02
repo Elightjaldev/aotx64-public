@@ -1,0 +1,784 @@
+{
+  "task_id": "W10.3",
+  "status": "PARTIAL",
+  "accepted": false,
+  "artifacts": "target/w9/w103/",
+  "facts": {
+    "device": "RMX5051 <device-serial>",
+    "wine": "c5be294eb42e7c97641c56e7f7f9b87a7c49d314",
+    "pe32": {
+      "samples": {
+        "hello": {
+          "samples": 3,
+          "wine": 0,
+          "VA_records": 12,
+          "min_VA": "0x70d07c0000",
+          "max_fps": 0.0
+        },
+        "seh": {
+          "samples": 8,
+          "wine": 0,
+          "VA_records": 23,
+          "min_VA": "0x7048a20000",
+          "max_fps": 0.0
+        },
+        "x87": {
+          "samples": 8,
+          "wine": 0,
+          "VA_records": 24,
+          "min_VA": "0x6f988c0000",
+          "max_fps": 0.0
+        },
+        "mafia": {
+          "samples": 26,
+          "wine": 0,
+          "VA_records": 20,
+          "min_VA": "0x716bc50000",
+          "max_fps": 0.0
+        },
+        "tld": {
+          "samples": 74,
+          "wine": 70,
+          "VA_records": 22,
+          "min_VA": "0x70c96f0000",
+          "max_fps": 164.6
+        },
+        "strict": {
+          "samples": 0,
+          "wine": 0,
+          "VA_records": 372,
+          "min_VA": "0x7535600000",
+          "max_fps": null
+        },
+        "fast": {
+          "samples": 0,
+          "wine": 0,
+          "VA_records": 406,
+          "min_VA": "0x749d810000",
+          "max_fps": null
+        },
+        "wow_live": {
+          "samples": 0,
+          "wine": 0,
+          "VA_records": 13,
+          "min_VA": "0x75966b0000",
+          "max_fps": null
+        }
+      },
+      "added": [
+        "d3d9.dll",
+        "d3dcompiler_42.dll",
+        "d3dcompiler_43.dll",
+        "d3dx9_42.dll",
+        "d3dxof.dll",
+        "dsound.dll",
+        "glu32.dll",
+        "mmdevapi.dll",
+        "opengl32.dll",
+        "vulkan-1.dll",
+        "wined3d.dll",
+        "winepulse.drv",
+        "winevulkan.dll",
+        "wtsapi32.dll",
+        "xinput1_3.dll",
+        "xinput1_4.dll",
+        "xinput9_1_0.dll"
+      ],
+      "sha256": {
+        "advapi32.dll": "0126fd9db0f71c10033e0dc4ab28dd819674fe9aa975a80e5ee8088e1b535a24",
+        "advpack.dll": "723ee859c595c23726ca0d74b4b23ba91b84bc1993e49f19c219bd890071421a",
+        "bcrypt.dll": "a13970abdd4bf8a2733b6c2bd3c31425b26935ed7ee0bfd10c9cc84af1b58e95",
+        "cabinet.dll": "d856060de4109cfbd9fed2e59ea7fd0d8901bc568fa25491238758cb7cf55189",
+        "cfgmgr32.dll": "16b0cd7e47defa0f1f0e42daf0de8e5314ec70f55f74acaf11ccd42a8fb0925f",
+        "combase.dll": "c6d16bd5b55ec437c4bb7d86988bf4903c4b2c1c23ea03ca8233007c424971d7",
+        "comctl32.dll": "e75cad040cf5982871683a1c0f614b0988db1b69203d748b5a4ed91ae3ec72b6",
+        "comdlg32.dll": "b76a24f4c329cebd9545bbeac6088d1a1872f460b2abab90c57a14c890afd5c9",
+        "coml2.dll": "10900f7bbbae882cc0a7fcf767c83b00df9a02bb4cb4b26c39a8be87596acda1",
+        "compstui.dll": "43d30f107275c8d8b3980ac8e97fc0ea1b14923607e7a60936cd163ddec97e57",
+        "crypt32.dll": "b5110beb6cf0b3639c4d5e48eaf4ad7c6e58faabc4b49955ed91d7544a89e467",
+        "cryptbase.dll": "013785593353dbd70eedf4884da0c753c5d6b673e116122310101faccdcab3b6",
+        "cryptnet.dll": "90dc7b2c6c3575c9f4822ba665b3a0a39ab12948f9b6ff28d0811b37c0a01510",
+        "cryptsp.dll": "1f8c04563586785a2ab4766d113664d434d7ef6b7018c862ec37469ee6a63d27",
+        "cryptui.dll": "ecaff288cb0acd1a9bc995c39da448a65385b0e51c0f03993549d49292bf43c1",
+        "d3d9.dll": "6d57e4521f09d20b79e2e99ceda35d0cb03975cf82fb8cd31529f8fef8a680cf",
+        "d3dcompiler_42.dll": "271fa7c3f6bbfa12b44912eeb2dcbf3af73e8855c6d0accfbc34c338d829f2fe",
+        "d3dcompiler_43.dll": "f248b1d700b417c08506a59123233823c0fa9598e0e7a262fcddcaabee706a87",
+        "d3dx9_42.dll": "30a06b2fbe60e17795fdde26c2fad62cd11d070a9971040e79b84eaa185ee164",
+        "d3dxof.dll": "f5a478b53c3c6ed1e08eb817f00487dfb9f537e7301361de6ad2c9cab5914be6",
+        "dbghelp.dll": "eae120b3bd9b6960d2fc6a60dace44603e7f91e2700d8768f44c9b412bdd587a",
+        "dhcpcsvc.dll": "f247abe818e6ed65593605ee6c5f783993d68c5d274d8247f423ccc346504c50",
+        "dinput8.dll": "6c50e9748c79af5a5ac9c5f1995eccba92de15ab7cfdba1ba227403365544432",
+        "dnsapi.dll": "d0ec4914030b9d29fc95a1e1f5c85e7fa60b5481b88836024fec768f06d68e76",
+        "dsound.dll": "3e8986545c3924d33be5db24c7129f4bb4c2a97700bd9acf8a7bc8c9e9adba82",
+        "gdi32.dll": "2513523e57af7d7759ad8cde00889161ee2c72b4da2f87d4601fe16dcd042f03",
+        "gdiplus.dll": "b1b129960b29303987ea597021ab58f791203ae47c750ce8ef33603ca2a66b8e",
+        "glu32.dll": "f30af3ff096c3f19412bbe7a719df17bedc0d1eb7f53a96d042c18e71218b25f",
+        "hid.dll": "14af78009cc425934b62198ab3f77f00c671ad5fc6847c83273e80537f9589a8",
+        "ieframe.dll": "81b0e32b45d6bc5c5ffebdb1da37d4786f995b79ed95a6c4136d43499b860cb7",
+        "imagehlp.dll": "aefd3e61c9ed8592e88201f94a68bcb6a630c5e6c3ca1640ae50b0e5f6a714c8",
+        "imm32.dll": "9e817028cafaf99906337e2f83fac108e3cd6d74d0aac521fe1281128be148e5",
+        "iphlpapi.dll": "5528d40faaac9d811aed4f762ad35e58e84ec247700b88b8fa438b302b30a01d",
+        "kernel32.dll": "a41f138f9527ef8948371533ea1b481203b7122096058600c72d7ad9af4fc1fd",
+        "kernelbase.dll": "87bbc34dc3b1fd06168b5ae6568e8836a8a0dc013ef247b1f4d87077a60c9193",
+        "mlang.dll": "8f7306504906f8ed64d4836064047b1e83f67183579b5b7a3c7d6be9c06b1489",
+        "mmdevapi.dll": "39df636e9dab8e1928ba55722d8239f11badd56160b906d1fa9c38adca2afdc1",
+        "mpr.dll": "b4d9bd0691df60f56d92aa35fde30843c4f73b1c3f597cd7bfa64c54d5ae5839",
+        "msacm32.dll": "15b38087aaa89979c440100e4c69283a336dec8c91bde33ff41966b5d5fb85ca",
+        "msvcrt.dll": "1b1313113ca8739f2c88c9f921f80e2c749db386bdaafcef80e10cfba3792986",
+        "netapi32.dll": "68261c91fc76351fea50d2b4320b3886e181470d77b7f77dc3e77b1c286197e3",
+        "netutils.dll": "c26876b692a6dd7fe6b08684980cd9c353f39549a4af5089ad65748362900a3d",
+        "nsi.dll": "11a5e8287b1a4a0ae3bb120331628b7eab1283c4efc5c6c2bb8e45c8d0687b30",
+        "ntdll.dll": "90c2cb6a7b03af6c60d8b38d35d8d411f960521c7510ba1bc8bcd93844694402",
+        "ole32.dll": "a66579dcac1405232d0f240bdfa46567541cd9e357d7df269a27946952cc604d",
+        "oleaut32.dll": "8125cbdead61e1aed4c827002af2f1b0a745a309910e8489f95ee39b3b6b3dbe",
+        "opengl32.dll": "534f0fd5105a0f0770b1a0d0306ea90c30f00861c5ff308fcfe8b1f3fbf898a6",
+        "propsys.dll": "6b4d3950c71c3c3d9bb9cafb32893ebb220fb1ce33e92ab429a276a5a8100c62",
+        "rpcrt4.dll": "fd9d8d5f0ef4555af1903afd912d30a7656e10dfc768d52088611e3f9d4d3bdf",
+        "rundll32.exe": "07f6fb1bf226fb45dc7ebea213ad89528aab2f69ef3bc639a775462fc6e3fe25",
+        "sechost.dll": "e68daa97da0278aa52bacac7bd1ca89f535976aa2d7412636ddae6b89cd2c0cd",
+        "secur32.dll": "6cb30be6a687bcd9990bb0857ee7d554d73072838f7b90d8e85cf672271c6610",
+        "setupapi.dll": "790aa56ec830fe38c6d0dba2914b735230488982e70dd7562c55331172acda5d",
+        "shcore.dll": "2b5afc134a3c3e1ad1f3971693d623f42d8c93bc247035980551db2d90830f71",
+        "shdocvw.dll": "948ae255648e87b347da3e6bc0a5a1d33e90cc8a46967569d2b46bda6e6afdac",
+        "shell32.dll": "3b466b1fcfa6990976ce2acd29964d49963ad015dc909a9eac58860536f64477",
+        "shlwapi.dll": "303c1c22a41f23b72b6ccbb07cd1f2ec14b683101e3164dd405ed2134758b814",
+        "sspicli.dll": "5c43d69cb7f7341b27c2f2f0139343565bc2355a5569c6de4fcb202c9c6c1acb",
+        "ucrtbase.dll": "fc8c7e93e7903b07c3d9594280167b8610821f56a87618b0444dfdb378f977ab",
+        "urlmon.dll": "584521d3750607009c09f0f6d8eb38318788fe2ff1780be6df0f438e4ed0e729",
+        "user32.dll": "33231f30fd3231287101c5d11741d2a72dceec99c3e5f31cc8d99d735c7ab431",
+        "userenv.dll": "44ca81d5f0bdb8a897f859fde287a47b0bbd666b2b0d67b0bdc7579ddbfb36dc",
+        "version.dll": "d1d0cdb2fcb3811377cd6f07a339fcf063a111dae942e74469202869ea7452de",
+        "vulkan-1.dll": "a8c0d279beb5e743d9f4bcc334798d6a9304f197325368bcecba553bcca07f14",
+        "win32u.dll": "d4ffb82670201e3ad79a706ea9995ba7a42f70ed0a2c7f8104a529a1fefa84bf",
+        "windowscodecs.dll": "2a0392a6b7a8e3a1cb7c08ac94201d445dafe843b803373452e2c8e2fa8da770",
+        "wined3d.dll": "9c54d37bd357347ae9539bb813af6923e224dac4f9da1d5479aec296d8f1a37b",
+        "winepulse.drv": "61bf7f93873364f3b0202e529f3a055b9a4fe61328f21f78a1cf2f6585098ea1",
+        "winevulkan.dll": "5aea34892994806c55e5756905e60eaf191de30eaea5c107503d42e20f4915aa",
+        "wininet.dll": "5dee542f157d65d3bc139802d5082dd23253dea4482efbd819f4200c1768a53d",
+        "winmm.dll": "8061d2280c88201aafff5d4bf10141f31f0c34dd7494b7b1e1965a02f5949031",
+        "winspool.drv": "93cab9631a21ddc6206553809f1badaabda3321250cbb9d8fcd113e3bae7ce3f",
+        "wintrust.dll": "abab660be3180faa5a8c63db94191a37bd8c2117ef2d9a7438d2e43ca2a77633",
+        "ws2_32.dll": "0524a7c36e2301446fd8b8f2a433fb169f242f6a896eade98240780587615ed1",
+        "wtsapi32.dll": "bf024e69628d66deff2a3efe72ef58a23676796802d78f13136350138404d1bc",
+        "xinput1_3.dll": "423678701d86ab7eaa4b2a57ac56c60682dee8500fa88282231691efbf3a1426",
+        "xinput1_4.dll": "49383426530de38542841748cc92ca6a3bbf90dc32a99262b3a93023280f72bd",
+        "xinput9_1_0.dll": "228359f025ff0b3adcbc1e73712d3b266cf5bae79b3da27fb266e7d79559d35e"
+      },
+      "top20": [
+        "ff:271264",
+        "a1:57971",
+        "8b:29129",
+        "89:26220",
+        "e8:21303",
+        "83:13659",
+        "68:12947",
+        "c3:12740",
+        "a3:11448",
+        "8d:11348",
+        "b9:9600",
+        "c7:8753",
+        "0fbc:8587",
+        "74:6344",
+        "85:6052",
+        "75:4857",
+        "56:4595",
+        "6a:3912",
+        "57:3467",
+        "50:3343"
+      ],
+      "wine_last20": [
+        "00cc:trace:module:MODULE_InitDLL (0000005FFF7D0000 L\"rpcrt4.dll\",THREAD_DETACH,0000000000000000) - CALL",
+        "00cc:trace:module:MODULE_InitDLL (0000005FFF7D0000,THREAD_DETACH,0000000000000000) - RETURN 1",
+        "00cc:trace:module:MODULE_InitDLL (0000005FFF3A0000 L\"msvcrt.dll\",THREAD_DETACH,0000000000000000) - CALL",
+        "00cc:trace:module:MODULE_InitDLL (0000005FFF3A0000,THREAD_DETACH,0000000000000000) - RETURN 1",
+        "00cc:trace:module:MODULE_InitDLL (0000005FFF540000 L\"ucrtbase.dll\",THREAD_DETACH,0000000000000000) - CALL",
+        "00cc:trace:module:MODULE_InitDLL (0000005FFF540000,THREAD_DETACH,0000000000000000) - RETURN 1",
+        "00dc:trace:module:MODULE_InitDLL (0000005FFF7D0000 L\"rpcrt4.dll\",THREAD_DETACH,0000000000000000) - CALL",
+        "00dc:trace:module:MODULE_InitDLL (0000005FFF7D0000,THREAD_DETACH,0000000000000000) - RETURN 1",
+        "00dc:trace:module:MODULE_InitDLL (0000005FFF3A0000 L\"msvcrt.dll\",THREAD_DETACH,0000000000000000) - CALL",
+        "00dc:trace:module:MODULE_InitDLL (0000005FFF3A0000,THREAD_DETACH,0000000000000000) - RETURN 1",
+        "00dc:trace:module:MODULE_InitDLL (0000005FFF540000 L\"ucrtbase.dll\",THREAD_DETACH,0000000000000000) - CALL",
+        "00dc:trace:module:MODULE_InitDLL (0000005FFF540000,THREAD_DETACH,0000000000000000) - RETURN 1",
+        "00f4:trace:module:MODULE_InitDLL (0000005FFF7D0000 L\"rpcrt4.dll\",THREAD_DETACH,0000000000000000) - CALL",
+        "00f4:trace:module:MODULE_InitDLL (0000005FFF7D0000,THREAD_DETACH,0000000000000000) - RETURN 1",
+        "00f4:trace:module:MODULE_InitDLL (0000005FFF3A0000 L\"msvcrt.dll\",THREAD_DETACH,0000000000000000) - CALL",
+        "00f4:trace:module:MODULE_InitDLL (0000005FFF3A0000,THREAD_DETACH,0000000000000000) - RETURN 1",
+        "00f4:trace:module:MODULE_InitDLL (0000005FFF540000 L\"ucrtbase.dll\",THREAD_DETACH,0000000000000000) - CALL",
+        "00f4:trace:module:MODULE_InitDLL (0000005FFF540000,THREAD_DETACH,0000000000000000) - RETURN 1",
+        "aotx_wow64: tid=28407 service=0034 returns 018163a9>01815dd0",
+        "aotx_wow64: pid=28274 service id=0034 wow64_sim_enter=23191 wow64_syscall_exit=21504 jit_blocks=87155 s1a_steps=5615 ras=1005438/1117741 slot_flips=0 wx=0"
+      ]
+    },
+    "backend": "local third_party/gpu_test/dxvk-gplasync-v2.3.1-1/x32/d3d9.dll",
+    "system_imports": "78 images, 10095 regular + 458 delay, 0 unresolved",
+    "game_imports": "83 images, 10781 regular imports resolved; 35 of 493 delay imports missing",
+    "unresolved": [
+      "binkw32.dll:mss32.dll!_AIL_allocate_sample_handle@4",
+      "binkw32.dll:mss32.dll!_AIL_resume_sample@4",
+      "binkw32.dll:mss32.dll!_AIL_set_sample_buffer_count@8",
+      "binkw32.dll:mss32.dll!_AIL_set_sample_volume_pan@12",
+      "binkw32.dll:mss32.dll!_AIL_set_sample_channel_levels@20",
+      "binkw32.dll:mss32.dll!_AIL_sample_buffer_info@24",
+      "binkw32.dll:mss32.dll!_AIL_mem_alloc_lock@4",
+      "binkw32.dll:mss32.dll!_AIL_release_sample_handle@4",
+      "binkw32.dll:mss32.dll!_AIL_minimum_sample_buffer_size@12",
+      "binkw32.dll:mss32.dll!_AIL_load_sample_buffer@16",
+      "binkw32.dll:mss32.dll!_AIL_sample_user_data@8",
+      "binkw32.dll:mss32.dll!_AIL_register_EOB_callback@8",
+      "binkw32.dll:mss32.dll!_AIL_digital_latency@4",
+      "binkw32.dll:mss32.dll!_AIL_mem_free_lock@4",
+      "binkw32.dll:mss32.dll!_AIL_set_sample_user_data@12",
+      "binkw32.dll:mss32.dll!_AIL_set_sample_playback_rate@8",
+      "binkw32.dll:mss32.dll!_AIL_sample_buffer_available@4",
+      "binkw32.dll:mss32.dll!_AIL_stop_sample@4",
+      "binkw32.dll:mss32.dll!_AIL_init_sample@8",
+      "apex_release.dll:nvcuda.dll!cuDriverGetVersion",
+      "apex_release.dll:nvcuda.dll!cuMemAlloc",
+      "apex_release.dll:nvcuda.dll!cuMemHostAlloc",
+      "apex_release.dll:nvcuda.dll!cuMemAllocHost",
+      "apex_release.dll:nvcuda.dll!cuMemFree",
+      "apex_release.dll:nvcuda.dll!cuMemFreeHost",
+      "apex_release.dll:nvcuda.dll!cuEventRecord",
+      "apex_release.dll:nvcuda.dll!cuEventCreate",
+      "apex_release.dll:nvcuda.dll!cuEventDestroy",
+      "apex_release.dll:nvcuda.dll!cuDeviceGet",
+      "apex_release.dll:nvcuda.dll!cuCtxCreate",
+      "apex_release.dll:nvcuda.dll!cuCtxPopCurrent",
+      "apex_release.dll:nvcuda.dll!cuEventQuery",
+      "apex_release.dll:nvcuda.dll!cuCtxDestroy",
+      "apex_release.dll:nvcuda.dll!cuCtxPushCurrent",
+      "apex_release.dll:nvcuda.dll!cuInit"
+    ],
+    "dynamic_load_failures": [
+      " 0024:warn:module:load_dll Failed to load module L\"msacm.imaadpcm\"; status=c0000135",
+      " 0024:warn:module:load_dll Failed to load module L\"imaadp32.acm\"; status=c0000135",
+      " 0024:warn:module:load_dll Failed to load module L\"msacm.msadpcm\"; status=c0000135",
+      " 0024:warn:module:load_dll Failed to load module L\"msadp32.acm\"; status=c0000135",
+      " 0024:warn:module:load_dll Failed to load module L\"msacm.msg711\"; status=c0000135",
+      " 0024:warn:module:load_dll Failed to load module L\"msg711.acm\"; status=c0000135",
+      " 0024:warn:module:load_dll Failed to load module L\"msacm.l3acm\"; status=c0000135",
+      " 0024:warn:module:load_dll Failed to load module L\"l3codeca.acm\"; status=c0000135",
+      " 0024:warn:module:load_dll Failed to load module L\"msacm.msgsm610\"; status=c0000135",
+      " 0024:warn:module:load_dll Failed to load module L\"msgsm32.acm\"; status=c0000135",
+      " 0024:warn:module:load_dll Failed to load module L\"uxtheme.dll\"; status=c0000135",
+      " 0024:warn:module:load_dll Failed to load module L\"openvr_api_dxvk.dll\"; status=c0000135",
+      " 0024:warn:module:load_dll Failed to load module L\"wineopenxr.dll\"; status=c0000135",
+      " 0024:warn:module:load_dll Failed to load module L\"atiadlxx.dll\"; status=c0000135",
+      " 0024:warn:module:load_dll Failed to load module L\"atiadlxy.dll\"; status=c0000135",
+      " 0024:warn:module:load_dll Failed to load module L\"nvapi.dll\"; status=c0000135"
+    ],
+    "apk": {
+      "path": "target/w9/w103/w103.apk",
+      "sha256": "75f4f6f2d072090747b85487849e3372c691e0154e85392929763733f3063184",
+      "installed_sha256": "75f4f6f2d072090747b85487849e3372c691e0154e85392929763733f3063184",
+      "size": 64627078,
+      "delta_bytes": 3719241,
+      "base_sha256": "eb6d78b7e7a81843cd2ab71d3370b7f7d3e5cabba990b0808b9415a94f3388d0",
+      "elf": {
+        "ELF": {
+          "libaotx_launcher_jni.so": 4,
+          "libaotx_surface_bridge.so": 4,
+          "libaotx_hodll64.so": 4,
+          "libaotx64ec.so": 4,
+          "aotx64ec.so": 4,
+          "libandroid-shmem.so": 4,
+          "libfreetype.so": 3,
+          "libwine_bin.so": 4,
+          "libwine_preloader.so": 4,
+          "libwine_wineserver.so": 4,
+          "libwine_unix_avicap32.so": 4,
+          "libwine_unix_bcrypt.so": 3,
+          "libwine_unix_crypt32.so": 4,
+          "libwine_unix_ctapi32.so": 4,
+          "libwine_unix_dnsapi.so": 4,
+          "libwine_unix_dwrite.so": 4,
+          "libwine_unix_kerberos.so": 3,
+          "libwine_unix_localspl.so": 4,
+          "libwine_unix_mountmgr.so": 4,
+          "libwine_unix_msv1_0.so": 4,
+          "libwine_unix_netapi32.so": 3,
+          "libwine_unix_nsiproxy.so": 4,
+          "libwine_unix_ntdll.so": 4,
+          "libwine_unix_odbc32.so": 4,
+          "libwine_unix_opencl.so": 4,
+          "libwine_unix_opengl32.so": 4,
+          "libwine_unix_qcap.so": 4,
+          "libwine_unix_secur32.so": 3,
+          "libwine_unix_win32u.so": 4,
+          "libwine_unix_windows.media.speech.so": 4,
+          "libwine_unix_winebth.so": 4,
+          "libwine_unix_winebus.so": 4,
+          "libwine_unix_winedmo.so": 4,
+          "libwine_unix_wineps.so": 4,
+          "libwine_unix_winevulkan.so": 4,
+          "libwine_unix_winspool.so": 4,
+          "libwine_unix_ws2_32.so": 4,
+          "libwine_unix_winepulse.so": 4,
+          "libwine_unix_xinput1_3.so": 4,
+          "libwine_unix_xinput1_4.so": 4,
+          "libwine_unix_xinput9_1_0.so": 4
+        },
+        "own": [
+          "libaotx_launcher_jni.so",
+          "libaotx_surface_bridge.so",
+          "libaotx_hodll64.so",
+          "libaotx64ec.so",
+          "aotx64ec.so",
+          "libwine_unix_winepulse.so",
+          "libwine_unix_xinput1_3.so",
+          "libwine_unix_xinput1_4.so",
+          "libwine_unix_xinput9_1_0.so",
+          "aotx_wow64cpu.dll",
+          "aotx64ec.dll",
+          "winepulse.drv",
+          "xinput1_3.dll",
+          "xinput1_4.dll",
+          "xinput9_1_0.dll"
+        ],
+        "exports": [
+          "BTCpuFlushInstructionCache2",
+          "BTCpuFlushInstructionCacheHeavy",
+          "BTCpuGetBopCode",
+          "BTCpuGetContext",
+          "BTCpuIsProcessorFeaturePresent",
+          "BTCpuProcessInit",
+          "BTCpuProcessTerm",
+          "BTCpuResetToConsistentState",
+          "BTCpuSetContext",
+          "BTCpuSimulate",
+          "BTCpuThreadInit",
+          "BTCpuTurboThunkControl",
+          "__wine_get_unix_opcode"
+        ],
+        "dllhash": "09e36cc9801cbc177211c332beec9edd16431b4ff7273d3c40ee800e95876545"
+      },
+      "tests": "41 ELF identical to IRON ROAD run. All 78 PE32 and all 3 probes matched. LOAD=0x4000, zipalign 16, v3, no emutls; own modules checked for x18/w18."
+    },
+    "device_tests": {
+      "hello_x86.exe": 0,
+      "seh_x86.exe": 0,
+      "x87_probe.exe": 0,
+      "x87_note": "Isolated runs ec=0, SHM rc=0, DXVK Direct3DCreate9 nonnull. Two timeouts in repeated tests. hello and seh from previous update of same sources; ELF unchanged."
+    },
+    "mafia": {
+      "window": "16:53:35.712–16:54:29.565, manually stopped",
+      "loader": "PROCESS_ATTACH binkw32, APEX_release, PhysXLoader. No fatal loader_init.",
+      "entry": "00e75b0d; CRT return 00e75aa2 > 00401b80 in main-thread stack (WinMain)",
+      "graphics": "DXVK 2.3.1-1-gplasync, winevulkan, Adreno 810, driver 512.800.36; no present, 0 FPS",
+      "last_samples": [
+        "28274 NtUserGetKeyboardLayout service=1411 jit_blocks=11795605 s1a_steps=649809",
+        "28407 NtDelayExecution service=0034 returns 018163a9>01815dd0"
+      ],
+      "cpu_wx_and_flips_zero_samples": 41,
+      "input": "W9 initial pad connected=1; not evidence of in-game poll",
+      "audio": "no AAudio PCM"
+    },
+    "tld": {
+      "samples": 74,
+      "wine_scans": 70,
+      "max_WX": 0,
+      "max_slot_flips": 0,
+      "slot_samples": 605,
+      "AHB_samples": 170,
+      "last_AHB_idx": "4800",
+      "staged": 0,
+      "last_AAudio": {
+        "state": "4",
+        "rate": "48000",
+        "buffer": "768",
+        "burst": "192",
+        "low": "1",
+        "frames_written": "5239296",
+        "pcm": "5239296",
+        "rms": "0.0161969",
+        "peak": "0.195122",
+        "xruns": "0",
+        "underruns": "0",
+        "volume": "80"
+      },
+      "AAudio_samples": 36,
+      "peak_sampled_rss_mb": 1979.48,
+      "stopped": true
+    },
+    "screenshots": [
+      "target/w9/w103/road.png",
+      "target/w9/w103/mafia_final.png (overlay only)"
+    ],
+    "stat": "0/18747 changed; byte-identical snapshots before, after TLD and after final Mafia",
+    "matrix": "39 cases ARM64 + host, SMC/AV; enhanced real SEH checks FSAVE/FXSAVE ST0 and FISTP after NtContinue",
+    "coverage": {
+      "S1A": "double x87 D8-DF, m80, BCD, RC, comparisons, transcendentals, env and context, MMX/EMMS",
+      "S1B": "i386 only: guarded regular register/memory FP, integer conversions, arithmetic, FXCH, unary, FCOMI, status, MMX move/add/sub/logic and EMMS; see w10_fp_jit.h"
+    }
+  },
+  "hypotheses": [
+    "Main thread is past Vulkan device enumeration; last sampled services do not establish which code prevents first Present. No proof that missing optional DLLs caused the wait."
+  ],
+  "limitations": [
+    "No verified 32-bit audio playback. No in-game render. No proof of complete x87 hardware exception/precision equivalence.",
+    "Game delay imports unresolved. Repeated probe timeouts; no diagnosed crash or incompatible Vulkan thunk, WineD3D built but not live-tested.",
+    "Mafia wine_maps_scan_ok count 0. VA only traced allocations; no blanket claim. No independent proof of dxvk_cache contents.",
+    "G2 triggered contrary to instructions; G0/G7/G9 not run. No full acceptance."
+  ],
+  "commands": {
+    "after_mafia": {
+      "command": "bash <repo_root>/target/w9/w103/stat after_mafia",
+      "rc": 0,
+      "log": "after_mafia.log"
+    },
+    "apk": {
+      "command": "env AOTX_W10_D3D9=dxvk AOTX_W10_I386_ROOT=$HOME/aotx64_staging/w10_i386 bash crates/runtime-core/native/build_w8_2b_apk.sh --dev-apk",
+      "rc": 0,
+      "log": "apk.log"
+    },
+    "before": {
+      "command": "bash <repo_root>/target/w9/w103/stat before",
+      "rc": 0,
+      "log": "before.log"
+    },
+    "clients": {
+      "command": "env AOTX_BUILD_W82B=1 python crates/runtime-core/native/w9_wine.py $HOME/aotx64_staging/w62 target/w82b/w9",
+      "rc": 0,
+      "log": "clients.log"
+    },
+    "cmp_mafia": {
+      "command": "cmp <repo_root>/target/w9/w103/before.stat <repo_root>/target/w9/w103/after_mafia.stat",
+      "rc": 0,
+      "log": "cmp_mafia.log"
+    },
+    "cmp_tld": {
+      "command": "cmp <repo_root>/target/w9/w103/before.stat <repo_root>/target/w9/w103/after_tld.stat",
+      "rc": 0,
+      "log": "cmp_tld.log"
+    },
+    "cpu1": {
+      "command": "bash tests/mre/w10-wow64.sh",
+      "rc": 1,
+      "log": "cpu1.log",
+      "note": "compile entry_flags fixed"
+    },
+    "cpu2": {
+      "command": "bash tests/mre/w10-wow64.sh",
+      "rc": 0,
+      "log": "cpu2.log"
+    },
+    "cpu3": {
+      "command": "bash tests/mre/w10-wow64.sh",
+      "rc": 1,
+      "log": "cpu3.log",
+      "note": "unused em_mm32 fixed"
+    },
+    "cpu4": {
+      "command": "bash tests/mre/w10-wow64.sh",
+      "rc": 0,
+      "log": "cpu4.log"
+    },
+    "cpu_live2": {
+      "command": "bash tests/mre/w10-wow64.sh --live",
+      "rc": 0,
+      "log": "cpu_live2.log"
+    },
+    "cpu_live4": {
+      "command": "bash tests/mre/w10-wow64.sh --live",
+      "rc": 0,
+      "log": "cpu_live4.log"
+    },
+    "diffapk": {
+      "command": "python <repo_root>/target/w9/w103/diffapk.py",
+      "rc": 0,
+      "log": "diffapk.log"
+    },
+    "diffpe": {
+      "command": "python <repo_root>/target/w9/w103/diffpe.py",
+      "rc": 0,
+      "log": "diffpe.log"
+    },
+    "facts": {
+      "command": "python <repo_root>/target/w9/w103/facts.py",
+      "rc": 0,
+      "log": "facts.log"
+    },
+    "fast": {
+      "command": "bash <repo_root>/target/w9/w103/live fast",
+      "rc": 0,
+      "log": "fast.log"
+    },
+    "g1": {
+      "command": "env CARGO_TARGET_DIR=target/w9/w103/cargo-clean bash scripts/gates/g1_build_lint.sh",
+      "rc": 0,
+      "log": "g1.log"
+    },
+    "g3": {
+      "command": "env CARGO_TARGET_DIR=target/w9/w103/cargo-clean bash scripts/gates/g3_determinism.sh",
+      "rc": 0,
+      "log": "g3.log"
+    },
+    "g4": {
+      "command": "env CARGO_TARGET_DIR=target/w9/w103/cargo-clean bash scripts/gates/g4_safety_tests.sh",
+      "rc": 0,
+      "log": "g4.log"
+    },
+    "g5": {
+      "command": "env CARGO_TARGET_DIR=target/w9/w103/cargo-clean bash scripts/gates/g5_pe_smoke.sh",
+      "rc": 0,
+      "log": "g5.log"
+    },
+    "g6": {
+      "command": "env CARGO_TARGET_DIR=target/w9/w103/cargo-clean bash scripts/gates/g6_oracle_selftest.sh",
+      "rc": 0,
+      "log": "g6.log"
+    },
+    "g8": {
+      "command": "env CARGO_TARGET_DIR=target/w9/w103/cargo-clean bash scripts/gates/g8_budget_baseline.sh",
+      "rc": 0,
+      "log": "g8.log"
+    },
+    "host_asan": {
+      "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-asan",
+      "rc": 0,
+      "log": "host_asan.log"
+    },
+    "host_tsan": {
+      "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --host-tsan",
+      "rc": 0,
+      "log": "host_tsan.log"
+    },
+    "imports": {
+      "command": "python tests/mre/w10-imports.py <repo_root>/target/w9/w103/i386_manifest.json $HOME/aotx64_staging/w10_i386/out/wine/lib/wine/i386-windows --game <repo_root>/target/w9/w103/game",
+      "rc": 1,
+      "log": "imports.log",
+      "note": "preliminary game delay imports"
+    },
+    "imports_game": {
+      "command": "python tests/mre/w10-imports.py <repo_root>/target/w9/w103/i386_manifest.json $HOME/aotx64_staging/w10_i386/out/wine/lib/wine/i386-windows --game <repo_root>/target/w9/w103/game",
+      "rc": 1,
+      "log": "imports_game.log",
+      "note": "35 delay symbols unresolved"
+    },
+    "imports_set": {
+      "command": "python tests/mre/w10-imports.py <repo_root>/target/w9/w103/i386_manifest.json $HOME/aotx64_staging/w10_i386/out/wine/lib/wine/i386-windows",
+      "rc": 0,
+      "log": "imports_set.log"
+    },
+    "install": {
+      "command": "bash <repo_root>/target/w9/w103/install --update-existing",
+      "rc": 0,
+      "log": "install.log"
+    },
+    "jvm": {
+      "command": "bash crates/runtime-core/native/build_w8_2b_apk.sh --jvm-tests",
+      "rc": 0,
+      "log": "jvm.log"
+    },
+    "leave_tld": {
+      "command": "bash <repo_root>/target/w9/w103/leave",
+      "rc": 0,
+      "log": "leave_tld.log"
+    },
+    "manifest": {
+      "command": "python crates/runtime-core/native/w10_i386.py",
+      "rc": 0,
+      "log": "manifest.log",
+      "note": "early 79-image set, superseded by final apk: 78 without nvcuda.dll"
+    },
+    "package": {
+      "command": "python <repo_root>/target/w9/w103/package.py w103",
+      "rc": 0,
+      "log": "package.log"
+    },
+    "pe": {
+      "command": "bash crates/runtime-core/native/w10_pe.sh $HOME/aotx64_staging/w62 target/w9/w10",
+      "rc": 0,
+      "log": "pe.log"
+    },
+    "pre_mre": {
+      "command": "bash tests/mre/w10-wow64.sh",
+      "rc": 134,
+      "log": "pre_mre.log",
+      "note": "expected failure on W10.2 before FPU support"
+    },
+    "probe_hello": {
+      "command": "bash <repo_root>/target/w9/w103/probe hello hello_x86",
+      "rc": 0,
+      "log": "probe_hello.log"
+    },
+    "probe_mafia": {
+      "command": "bash <repo_root>/target/w9/w103/probe mafia 544 843",
+      "rc": 1,
+      "log": "probe_mafia.log",
+      "note": "no process exit before 54s deadline; manually stopped"
+    },
+    "probe_seh": {
+      "command": "bash <repo_root>/target/w9/w103/probe seh seh_x86",
+      "rc": 0,
+      "log": "probe_seh.log"
+    },
+    "probe_x87": {
+      "command": "bash <repo_root>/target/w9/w103/probe x87 x87_probe",
+      "rc": 0,
+      "log": "probe_x87.log"
+    },
+    "probe_x87_series": {
+      "command": "bash <repo_root>/target/w9/w103/probe x87 x87_probe",
+      "rc": 1,
+      "log": "probe_x87_series.log",
+      "note": "timeout at XINPUT1_3 attach, second timeout after DXVK Vulkan lookup; isolated relaunch ec=0"
+    },
+    "runner_asan": {
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-asan",
+      "rc": 0,
+      "log": "runner_asan.log"
+    },
+    "runner_build": {
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --dev-apk",
+      "rc": 0,
+      "log": "runner_build.log"
+    },
+    "runner_tsan": {
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh --host-tsan",
+      "rc": 0,
+      "log": "runner_tsan.log"
+    },
+    "signature": {
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose <repo_root>/target/w9/w103/w103.apk",
+      "rc": 0,
+      "log": "signature.log"
+    },
+    "stat_tld": {
+      "command": "bash <repo_root>/target/w9/w103/stat after_tld",
+      "rc": 0,
+      "log": "stat_tld.log"
+    },
+    "strict": {
+      "command": "bash <repo_root>/target/w9/w103/live strict",
+      "rc": 0,
+      "log": "strict.log"
+    },
+    "tld": {
+      "command": "bash <repo_root>/target/w9/w103/tld",
+      "rc": 0,
+      "log": "tld.log"
+    },
+    "tso15": {
+      "command": "bash tests/mre/tso15-max.sh --host",
+      "rc": 0,
+      "log": "tso15.log"
+    },
+    "unintended_g2": {
+      "command": "bash crates/runtime-core/native/build_w6_2_runner.sh",
+      "rc": 1,
+      "log": "unintended_g2.log",
+      "note": "Ошибочно вызван косвенно без --dev-apk вопреки запрету. w10_va.h:19: проверка запрета W+X. Не повторялся."
+    },
+    "verify_game": {
+      "command": "python <repo_root>/target/w9/w103/verify_game.py",
+      "rc": 0,
+      "log": "verify_game.log"
+    },
+    "verify_pe": {
+      "command": "python tests/mre/w10-i386.py <repo_root>/target/w9/w103/w103.apk",
+      "rc": 0,
+      "log": "verify_pe.log"
+    },
+    "w82c": {
+      "command": "env AOTX_VA_TRACE=1 bash tests/mre/w8-2c.sh",
+      "rc": 0,
+      "log": "w82c.log"
+    },
+    "w9": {
+      "command": "bash tests/mre/w9-play.sh",
+      "rc": 0,
+      "log": "w9.log"
+    },
+    "wow": {
+      "command": "bash tests/mre/w10-wow64.sh",
+      "rc": 0,
+      "log": "wow.log"
+    },
+    "wow_live": {
+      "command": "bash tests/mre/w10-wow64.sh --live",
+      "rc": 0,
+      "log": "wow_live.log"
+    },
+    "zipalign": {
+      "command": "$HOME/Android/Sdk/build-tools/35.0.0/zipalign -c -P 16 4 <repo_root>/target/w9/w103/w103.apk",
+      "rc": 0,
+      "log": "zipalign.log"
+    }
+  },
+  "gates": {
+    "G1": {
+      "status": "PASS",
+      "record": "g1"
+    },
+    "G3": {
+      "status": "PASS",
+      "record": "g3"
+    },
+    "G4": {
+      "status": "PASS",
+      "record": "g4"
+    },
+    "G5": {
+      "status": "PASS",
+      "record": "g5"
+    },
+    "G6": {
+      "status": "PASS",
+      "record": "g6"
+    },
+    "G8": {
+      "status": "PASS",
+      "record": "g8"
+    },
+    "G0": {
+      "status": "SKIP",
+      "reason": "Нет tasks/active/W10.3.json; создание запрещено."
+    },
+    "G2": {
+      "status": "FAIL",
+      "reason": "Ошибочно вызван косвенно без --dev-apk вопреки запрету. w10_va.h:19: проверка запрета W+X. Не повторялся.",
+      "record": "unintended_g2"
+    },
+    "G7": {
+      "status": "SKIP",
+      "reason": "Отдельный smoke не выполнялся. ADB-тесты проекта не засчитаны за него."
+    },
+    "G9": {
+      "status": "SKIP",
+      "reason": "Запрет пользователя."
+    }
+  },
+  "changed_files": [
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/GameSurfaceActivity.java",
+    "android/w7_2a_launcher/src/dev/aotx64/launcher/MainActivity.java",
+    "crates/runtime-core/native/build_w6_2_runner.sh",
+    "crates/runtime-core/native/build_w7_2c_apk.sh",
+    "crates/runtime-core/native/w10_fp.h",
+    "crates/runtime-core/native/w10_fp_jit.h",
+    "crates/runtime-core/native/w10_fp_step.h",
+    "crates/runtime-core/native/w10_i386.py",
+    "crates/runtime-core/native/w10_i386_run.h",
+    "crates/runtime-core/native/w10_i386_step.h",
+    "crates/runtime-core/native/w10_pe.sh",
+    "crates/runtime-core/native/w10_wow64cpu_dll.c",
+    "crates/runtime-core/native/w10_wow64.h",
+    "crates/runtime-core/native/w6_2_jit.c",
+    "crates/runtime-core/native/w6_2_jit.h",
+    "crates/runtime-core/native/w6_2_unixlib.c",
+    "crates/runtime-core/native/w7_2a_launcher_jni.c",
+    "crates/runtime-core/native/w7_2a_surface_bridge.c",
+    "crates/runtime-core/native/w9_mmdev.c",
+    "crates/runtime-core/native/w9_pad_unix.c",
+    "crates/runtime-core/native/w9_wine.py",
+    "tests/mre/w10_cpu.c",
+    "tests/mre/w10_i386_matrix.h",
+    "tests/mre/w10-i386.py",
+    "tests/mre/w10-imports.py",
+    "tests/mre/w10_seh_x86.c",
+    "tests/mre/w10-wow64.sh",
+    "tests/mre/w10_x87_dx9_probe.c",
+    "tests/mre/w8-2c.sh",
+    "tasks/reports/W10.3.result.json"
+  ]
+}

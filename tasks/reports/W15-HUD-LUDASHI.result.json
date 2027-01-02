@@ -1,0 +1,292 @@
+{
+  "task_id": "W15-HUD-LUDASHI",
+  "mode": "pc-only-independent-verification",
+  "branch": "main",
+  "frozen_paths_integrity": {
+    "command": "git diff -- spec/ scripts/gates/ crates/abi-defs/",
+    "bytes": 0,
+    "g2_weakened_or_bypassed": false,
+    "verified": true
+  },
+  "closed_items_table": [
+    {
+      "id": "HUD-LUDASHI",
+      "status": "CLOSED",
+      "modes": [
+        "OFF",
+        "MINI",
+        "LUDASHI",
+        "PRO"
+      ],
+      "files": [
+        "android/w7_2a_launcher/src/dev/aotx64/launcher/PerfHudView.java:38-39,108-109,166-196,758-840,844-889",
+        "android/w7_2a_launcher/src/dev/aotx64/launcher/HudTelemetryMath.java:5-80",
+        "android/w7_2a_launcher/src/dev/aotx64/launcher/PlaySettings.java:14,22,59,147,151",
+        "android/w7_2a_launcher/src/dev/aotx64/launcher/InGameDrawerView.java:23,30-31,90-91"
+      ],
+      "verified_facts": [
+        "4 modes (OFF/MINI/LUDASHI/PRO); legacy HUD_DETAILED(3) migrates to LUDASHI; OFF cancels all tickers (0 CPU load).",
+        "Exact palette & geometry tokens verified in HudTelemetryMath.java:11-34 and PerfHudView.java:166-196 (fill #B80B0E14, stroke 1dp #33FFFFFF, corner 7dp, pad 8x4dp, divider #40FFFFFF, tnum, shadow 1dp #CC000000, sparkline 60-frame ring 48x14dp/44x14dp 0..50ms dashed 33.3ms #38FFFFFF 1.25dp <=18/18-35/>35ms).",
+        "Zero-GC onDraw() verified directly at PerfHudView.java:758-840 (pre-allocated Paints/RectF/char[][]/float[]/DashPathEffect, drawText(char[]) only, zero new/String.format/autoboxing).",
+        "Dual update loops: FAST_TICK_MS=180L, SLOW_TICK_MS=1000L. Zero AndroidX/Material imports in src/ and classes.dex."
+      ]
+    },
+    {
+      "id": "HUD64",
+      "status": "CLOSED",
+      "modes": [
+        "LUDASHI",
+        "PRO",
+        "CSV"
+      ],
+      "files": [
+        "crates/runtime-core/native/w7_2a_launcher_jni.h:155,158",
+        "crates/runtime-core/native/w7_2a_launcher_jni.c:1206,2810-2910,3222-3230",
+        "android/w7_2a_launcher/src/dev/aotx64/launcher/LauncherBridge.java:80,183",
+        "android/w7_2a_launcher/src/dev/aotx64/launcher/HudTelemetryMath.java",
+        "android/w7_2a_launcher/src/dev/aotx64/launcher/PerfHudView.java:284,489-520",
+        "tests/mre/w15_hud64.c"
+      ],
+      "verified_facts": [
+        "JNI nativeGetMetricsSnapshot64([F[I[J)I exported from libaotx_launcher_jni.so (independently verified via llvm-nm -D at 0x1f698) alongside legacy nativeGetMetricsSnapshot([F[I)I (0x1f53c).",
+        "13 exact signed 64-bit counters (MET_L_LEN=13) saturated via u64_to_i64_sat() to INT64_MAX (0 INT32_MAX cap, 0 negative wrap); refresh_wine_telemetry_locked() buffer widened to 6144 B.",
+        "Verified on >2^31 values in both C MRE (ASan+UBSan+LSan & TSan: jit_hits=31162439291, aot=2500000000, stage1=10000000000, dcache=4200000000, ec_exits=3000000000, UINT64_MAX->INT64_MAX, torn_read_ok=true, csv_64_ok=true) and HudLudashiJvmTest (compact HUD + full 64-bit decimal CSV).",
+        "Honest sentinel: MET_F_GPU_FRAME_MS (-1.0f) because w7_2b_upscaler.c has no Vulkan timestamp queries yet."
+      ]
+    },
+    {
+      "id": "HUDXY",
+      "status": "CLOSED",
+      "modes": [
+        "MINI",
+        "LUDASHI",
+        "PRO"
+      ],
+      "files": [
+        "android/w7_2a_launcher/src/dev/aotx64/launcher/HudLayoutSolver.java:4-120",
+        "android/w7_2a_launcher/src/dev/aotx64/launcher/PadState.java:84",
+        "android/w7_2a_launcher/src/dev/aotx64/launcher/VirtualGamepadView.java:26-28",
+        "android/w7_2a_launcher/src/dev/aotx64/launcher/TouchOverlayView.java:93",
+        "android/w7_2a_launcher/src/dev/aotx64/launcher/GameSurfaceActivity.java:343,621",
+        "android/w7_2a_launcher/test/HudLudashiJvmTest.java"
+      ],
+      "verified_facts": [
+        "Pure-Java HudLayoutSolver.java and HudTelemetryMath.java have 0 android.* imports (independently grepped).",
+        "Default Top-Center between L2/R2 + DisplayCutout; 3 anchors (Top-L/Top-C/Top-R) + touch drag-snap + progressive field drop/wrap.",
+        "HUDXY JVM matrix: 108/108 cases (16:9 1920x1080, 18:9 2160x1080, 20:9 2400x1080, 21:9 2520x1080 x MINI/LUDASHI/PRO x 3 anchors x 3 cutout setups + 17 PadState.Touch rects + menu btn) + 4 TouchOverlay XBOX cases = strictly 0.0 dp overlap."
+      ]
+    }
+  ],
+  "verification_matrix": {
+    "hudxy_jvm_matrix": {
+      "screens": [
+        "16:9 (1920x1080)",
+        "18:9 (2160x1080)",
+        "20:9 (2400x1080)",
+        "21:9 (2520x1080)"
+      ],
+      "modes": [
+        "MINI",
+        "LUDASHI",
+        "PRO"
+      ],
+      "anchors": [
+        "Top-Left",
+        "Top-Center",
+        "Top-Right"
+      ],
+      "cutouts": [
+        "none",
+        "left",
+        "top"
+      ],
+      "cases_passed": "108/108 + 4 TouchOverlay XBOX",
+      "max_overlap_dp": 0.0,
+      "status": "PASS"
+    },
+    "hud64_gt_int32_max": {
+      "c_mre": "tests/mre/w15_hud64.c",
+      "before_repro": {
+        "repro": "target/w15_hud/jni/repro_before.c compiled against unmodified w7_2a_launcher_jni.c",
+        "rc": 1,
+        "stdout": "BEFORE legacy int32: aot_hits=2147483647 stage1_steps=2147483647 jit_hits=2147483647 jit_blocks=2147483647",
+        "stderr": "FAIL (expected baseline HUD64 bug): INT32_MAX saturation reproduced!"
+      },
+      "after_asan_and_tsan": "PASS (jit_hits=31162439291, aot=2500000000, stage1=10000000000, dcache=4200000000, ec_exits=3000000000, UINT64_MAX->INT64_MAX, torn_read_ok=true, csv_64_ok=true)",
+      "jvm": "PASS (HudLudashiJvmTest 405 checks, 0 failures)",
+      "status": "PASS"
+    },
+    "sanitizers": {
+      "asan_ubsan_lsan": {
+        "pass": 11,
+        "fail": 0,
+        "skip": 0,
+        "errors": 0,
+        "leaked_bytes": 0
+      },
+      "tsan": {
+        "pass": 11,
+        "fail": 0,
+        "skip": 0,
+        "errors": 0,
+        "lsan_note": "TSan does not run LSan"
+      },
+      "suites": [
+        "w7_2a",
+        "w7_2b",
+        "w7_2c",
+        "w15_hud64",
+        "w8_1",
+        "fix_core_bridge_ec08",
+        "fix_core_bridge_ec09",
+        "fix_core_bridge_os07",
+        "fix_core_bridge_sb",
+        "fix_pre_device_ahb_sb",
+        "fix_pre_device_ahb_ec09"
+      ],
+      "source": "target/w15_hud/sanitizers/results.json"
+    },
+    "rust_offline": {
+      "cargo_target_dir": "<repo_root>/target/w15_hud/cargo_target",
+      "offline": true,
+      "log": "<repo_root>/target/w15_hud/build/rust.log",
+      "cargo_fmt_check": {
+        "rc": 0,
+        "status": "PASS"
+      },
+      "cargo_test_workspace": {
+        "rc": 0,
+        "status": "PASS"
+      }
+    },
+    "jvm": {
+      "classes_dir": "<repo_root>/target/w15_hud/build/classes",
+      "log": "<repo_root>/target/w15_hud/build/jvm.log",
+      "javac_werror_xlint_all_minus_options": {
+        "rc": 0,
+        "status": "PASS"
+      },
+      "W72cJvmTest": {
+        "rc": 0,
+        "status": "PASS",
+        "detail": "76 checks, 0 failures"
+      },
+      "W16JvmTest": {
+        "rc": 0,
+        "status": "PASS",
+        "detail": "73 checks, 0 failures"
+      },
+      "HudLudashiJvmTest": {
+        "rc": 0,
+        "status": "PASS",
+        "detail": "405 checks, 0 failures; 108/108 HUDXY + 4 TouchOverlay XBOX = 0.0 dp overlap"
+      },
+      "androidx_material_in_src": 0,
+      "note": "Only grep hit in src+test was the assertion literal in HudLudashiJvmTest.java:258."
+    },
+    "g2": {
+      "own_libs_and_fresh_jni": {
+        "rc": 0,
+        "status": "PASS",
+        "log": "target/w15_hud/build/g2_own.log",
+        "libaotx_launcher_jni_insns": 31257
+      },
+      "all_41_extracted_so_honest": {
+        "rc": 1,
+        "status": "FAIL",
+        "log": "target/w15_hud/build/g2_all_honest.log",
+        "reason": "Pre-existing upstream Wine libwine_preloader.so: 7d400074 mov x18,#0x0 (+ libwine_unix_ntdll.so 16 TEB-switch asm insns; F-X18-01 unchanged)."
+      },
+      "w6_2_jit_x18_grep": {
+        "log": "<repo_root>/target/w15_hud/build/w6_2_jit_x18.log",
+        "hits": 3,
+        "note": "Comment-only lines 2, 75, 1206."
+      }
+    },
+    "elf_audit": {
+      "all_load_align_ge_0x4000": true,
+      "total_wx_segments": 0,
+      "all_gnu_stack_rw": true,
+      "total_emutls_refs": 0,
+      "own_libs_x18_zero": true,
+      "libs_with_x18": {
+        "libwine_preloader.so": 1,
+        "libwine_unix_ntdll.so": 16
+      }
+    },
+    "pe_closure": {
+      "status": "PASS",
+      "total_pe_count": 354,
+      "aarch64_pe_count": 212,
+      "aarch64_breakdown": "207 in wine/lib/wine/aarch64-windows/ + 5 in dxvk/ (independently verified)",
+      "i386_pe_count": 142,
+      "unresolved_imports": 0,
+      "dxvk_ok": {
+        "d3d8.dll": true,
+        "d3d9.dll": true,
+        "d3d10core.dll": true,
+        "d3d11.dll": true,
+        "dxgi.dll": true
+      },
+      "foreign_cpu_dlls": [],
+      "own_pes_x18": {
+        "wine/lib/wine/aarch64-windows/aotx64ec.dll": {
+          "size": 32256,
+          "machine": "0x8664",
+          "x18_hits": null
+        },
+        "wine/lib/wine/aarch64-windows/aotx_wow64cpu.dll": {
+          "size": 14848,
+          "machine": "0xaa64",
+          "x18_hits": 0
+        },
+        "wine/lib/wine/aarch64-windows/xinput1_3.dll": {
+          "size": 524288,
+          "machine": "0xaa64",
+          "x18_hits": 0
+        },
+        "wine/lib/wine/aarch64-windows/xinput1_4.dll": {
+          "size": 589824,
+          "machine": "0xaa64",
+          "x18_hits": 0
+        },
+        "wine/lib/wine/aarch64-windows/xinput9_1_0.dll": {
+          "size": 524288,
+          "machine": "0xaa64",
+          "x18_hits": 0
+        }
+      }
+    },
+    "zero_androidx_material": {
+      "src_imports": 0,
+      "classes_dex_hits": 0,
+      "pure_java_android_imports": 0,
+      "status": "PASS"
+    }
+  },
+  "final_apk": {
+    "path": "<repo_root>/target/w82b/aotx64-launcher-debug.apk",
+    "size_bytes": 87159334,
+    "size_mib": 83.1216,
+    "sha256": "5f344a544b63726e45a315985360f07337f845c0d6b70d876118f76731b416c0",
+    "version_name": "0.8.2b",
+    "lib_count": 41,
+    "dex_bytes": 280496,
+    "wine_zip_bytes": 78128099,
+    "zipalign_16k": "PASS (rc=0, independently re-run)",
+    "apksigner_verify": "PASS (rc=0, v3=true, independently re-run)",
+    "fresh_native_sha_match_verified": true,
+    "packaging_method": "build_w8_2b_apk.sh --dev-apk (reusing fresh libs) after --apk failed at pre-existing stale NEEDED allowlist build_w7_2c_apk.sh:176 (aotx64ec.so DT_NEEDED libm.so); :184-186 would also hit F-X18-01."
+  },
+  "remaining_limitations_and_risks": [
+    "On-device RMX5051 visual inspection, Realme UI BatteryManager scale/sign, sysfs SELinux EACCES behavior, and Android 15 Bionic SCS interaction with Wine signal_arm64.c:930 remain unverified in PC-only mode (RISK).",
+    "MET_F_GPU_FRAME_MS returns -1.0f honestly (no Vulkan timestamp queries in w7_2b_upscaler.c yet).",
+    "Non-dev build_w8_2b_apk.sh --apk remains blocked by stale libm.so allowlist (build_w7_2c_apk.sh:176) and upstream Wine x18 (F-X18-01); G2 was NOT weakened."
+  ],
+  "worker_reports": {
+    "jni": "target/w15_hud/jni/results.json",
+    "ui": "target/w15_hud/ui/results.json",
+    "sanitizers": "target/w15_hud/sanitizers/results.json",
+    "build": "target/w15_hud/build/results.json"
+  }
+}

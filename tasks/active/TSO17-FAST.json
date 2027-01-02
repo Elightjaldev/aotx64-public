@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "task_id": "TSO17-FAST",
+  "phase": "W8",
+  "mode": "implement",
+  "title": "TSO17-FAST RMX5051",
+  "objective": "Game Fast JIT, Wine ADPF, guarded EC, stack pairs and triple buffered Present. Keep Strict.",
+  "frozen_contracts": [
+    "spec/invariants.md",
+    "spec/abi_v1.md",
+    "spec/aotmap_v1.md",
+    "spec/json_task.schema.json"
+  ],
+  "scope": {
+    "allowed_paths": [
+      "tasks/active/TSO17-FAST.json",
+      "tasks/reports/TSO17-FAST.result.json",
+      "crates/runtime-core/native/**",
+      "android/w7_2a_launcher/**",
+      "target/tso17/**"
+    ],
+    "forbidden_paths": [
+      "spec/**",
+      "scripts/gates/**",
+      "tasks/reports/W8-2b*",
+      "crates/abi-defs/**",
+      "tasks/done/**"
+    ],
+    "max_diff_lines": 6000,
+    "allow_new_deps": false
+  },
+  "invariants_required": [
+    "INV-1",
+    "INV-2",
+    "INV-3",
+    "INV-4",
+    "INV-5",
+    "INV-6",
+    "INV-7",
+    "INV-8"
+  ],
+  "inputs": [
+    "main with W13-PRO local changes",
+    "RMX5051 <device-serial>"
+  ],
+  "deliverables": [
+    "target/tso17/TSO17-FAST.apk",
+    "tasks/reports/TSO17-FAST.result.json"
+  ],
+  "acceptance_gates": [
+    "--dev-apk",
+    "--update-existing",
+    "15-20s TLD and Lushfoil 960x540"
+  ],
+  "handoff": "User speed mode: skip G0-G9, sanitizers, long checks. No network, commits or game file changes.",
+  "rollback_policy": "Disable failing optimizations independently, preserve cache, games and existing changes."
+}
