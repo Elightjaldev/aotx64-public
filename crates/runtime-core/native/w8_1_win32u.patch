@@ -53,7 +53,18 @@
  static const WCHAR guid_key_prefixW[] =
 --- sysparams.c
 +++ sysparams.c
-@@ -2854,6 +2854,9 @@
+@@ -2153,6 +2153,10 @@
+         /* 4:3 */
+         { 640,  480},
+         /* 16:9 */
++#ifdef __ANDROID__
++        /* Match W9's 480p AHB extent when Unity enters exclusive mode. */
++        { 854,  480},
++#endif
+         { 960,  540},
+     };
+     static SIZE default_sizes[] =
+@@ -2854,6 +2858,9 @@
          { .dmSize = sizeof(DEVMODEW),
            .dmFields = DM_DISPLAYORIENTATION | DM_BITSPERPEL | DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFLAGS | DM_DISPLAYFREQUENCY,
            .dmBitsPerPel = 16, .dmPelsWidth = 1024, .dmPelsHeight = 768, .dmDisplayFrequency = 60, },
@@ -63,7 +74,7 @@
      };
      static const DWORD source_flags = DISPLAY_DEVICE_ATTACHED_TO_DESKTOP | DISPLAY_DEVICE_PRIMARY_DEVICE | DISPLAY_DEVICE_VGA_COMPATIBLE;
      struct pci_id pci_id = {0};
-@@ -2869,7 +2872,7 @@
+@@ -2869,7 +2876,7 @@
 
      if (!read_source_mode( source->key, ENUM_CURRENT_SETTINGS, &mode ))
      {
@@ -72,7 +83,7 @@
          mode.dmFields |= DM_POSITION;
      }
      monitor.rc_monitor.right = mode.dmPelsWidth;
-@@ -3052,7 +3055,14 @@
+@@ -3052,7 +3059,14 @@
          return status;
      }
 
@@ -90,7 +101,66 @@
 
 --- vulkan.c
 +++ vulkan.c
-@@ -2486,6 +2486,14 @@
+@@ -1058,6 +1058,20 @@
+ #undef USE_VK_EXT
+         WARN( "Extension %s is not supported.\n", debugstr_a(extension) );
+     }
++#ifdef __ANDROID__
++    /* Some Android stacks enumerate the extension but return VK_FALSE
++     * for the feature. Don't advertise it to DXVK or auto-enable it for
++     * a Wine swapchain when the underlying device cannot provide it. */
++    if (extensions.has_VK_EXT_swapchain_maintenance1 && instance->p_vkGetPhysicalDeviceFeatures2KHR)
++    {
++        VkPhysicalDeviceSwapchainMaintenance1FeaturesEXT maintenance =
++                {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_EXT};
++        VkPhysicalDeviceFeatures2 features = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &maintenance};
++        instance->p_vkGetPhysicalDeviceFeatures2KHR( host_physical_device, &features );
++        if (!maintenance.swapchainMaintenance1)
++            extensions.has_VK_EXT_swapchain_maintenance1 = 0;
++    }
++#endif
+     physical_device->extensions = extensions;
+
+     if (zero_bits && physical_device->extensions.has_VK_EXT_map_memory_placed && physical_device->extensions.has_VK_KHR_map_memory2)
+@@ -1390,6 +1404,11 @@
+     device->queue_count += create_info->queueCount;
+ }
+ 
++#ifdef __ANDROID__
++#define AOTX_WIN32U_VK_HELPER 1
++#include "w8_1_win32u.h"
++#endif
++
+ static VkResult win32u_vkCreateDevice( VkPhysicalDevice client_physical_device, const VkDeviceCreateInfo *client_create_info,
+                                        const VkAllocationCallbacks *allocator, VkDevice *client_device_ptr )
+ {
+@@ -1468,7 +1487,24 @@
+         PFN_vkCreateDeviceCallbackWINE callback = (void *)(UINT_PTR)callback_info->native_create_callback;
+         if ((res = callback( physical_device->host.physical_device, create_info, allocator, &host_device, p_vkGetInstanceProcAddr, (void *)(UINT_PTR)callback_info->context ))) goto failed;
+     }
+-    else if ((res = instance->p_vkCreateDevice( physical_device->host.physical_device, create_info, NULL /* allocator */, &host_device ))) goto failed;
++    else
++    {
++#ifdef __ANDROID__
++        aotx_vk_sanitize_device_create_info( create_info );
++        aotx_vk_zero_stack();
++#endif
++        res = instance->p_vkCreateDevice( physical_device->host.physical_device, create_info, NULL /* allocator */, &host_device );
++#ifdef __ANDROID__
++        if (res == VK_ERROR_FEATURE_NOT_PRESENT)
++        {
++            VkPhysicalDeviceProperties props = {0};
++            instance->p_vkGetPhysicalDeviceProperties( physical_device->host.physical_device, &props );
++            aotx_vk_zero_stack();
++            res = instance->p_vkCreateDevice( physical_device->host.physical_device, create_info, NULL /* allocator */, &host_device );
++        }
++#endif
++        if (res) goto failed;
++    }
+ 
+     vulkan_object_init_ptr( &device->obj, (UINT_PTR)host_device, &client_device->obj );
+     device->physical_device = physical_device;
+@@ -2486,6 +2500,14 @@
      get_physical_device_properties2( physical_device, properties2, physical_device->instance->p_vkGetPhysicalDeviceProperties2KHR );
  }
 
@@ -105,7 +175,7 @@
  static VkResult win32u_vkGetPhysicalDeviceSurfaceFormatsKHR( VkPhysicalDevice client_physical_device, VkSurfaceKHR client_surface,
                                                               uint32_t *format_count, VkSurfaceFormatKHR *formats )
  {
-@@ -2493,6 +2501,35 @@
+@@ -2493,6 +2515,35 @@
      struct surface *surface = surface_from_handle( client_surface );
      struct vulkan_instance *instance = physical_device->instance;
 
@@ -141,7 +211,7 @@
      return instance->p_vkGetPhysicalDeviceSurfaceFormatsKHR( physical_device->host.physical_device,
                                                                  surface->obj.host.surface, format_count, formats );
  }
-@@ -2506,7 +2543,11 @@
+@@ -2506,7 +2557,11 @@
      struct vulkan_instance *instance = physical_device->instance;
      VkResult res;
 
@@ -154,7 +224,7 @@
      {
          VkSurfaceFormatKHR *surface_formats;
          UINT i;
-@@ -3060,6 +3101,10 @@
+@@ -3060,6 +3115,10 @@
  static VkResult win32u_vkCreateSwapchainKHR( VkDevice client_device, const VkSwapchainCreateInfoKHR *create_info,
                                               const VkAllocationCallbacks *allocator, VkSwapchainKHR *ret )
  {
@@ -165,7 +235,7 @@
      VkSwapchainPresentScalingCreateInfoEXT scaling = {.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_PRESENT_SCALING_CREATE_INFO_EXT};
      struct swapchain *swapchain, *old_swapchain = swapchain_from_handle( create_info->oldSwapchain );
      struct surface *surface = surface_from_handle( create_info->surface );
-@@ -3130,6 +3175,8 @@
+@@ -3130,6 +3189,8 @@
 
      if ((res = device->p_vkCreateSwapchainKHR( device->host.device, &create_info_host, NULL, &host_swapchain )))
      {
@@ -174,7 +244,7 @@
          free( swapchain );
          return res;
      }
-@@ -3439,6 +3486,10 @@
+@@ -3439,6 +3500,10 @@
  static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentInfoKHR *client_present_info )
  {
      static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -185,7 +255,7 @@
 
      VkPresentInfoKHR *present_info = (VkPresentInfoKHR *)client_present_info; /* cast away const, it has been copied in the thunks */
      struct vulkan_queue *queue = vulkan_queue_from_handle( client_queue );
-@@ -3530,6 +3581,8 @@
+@@ -3530,6 +3595,8 @@
      pthread_mutex_lock( &lock );
      res = device->p_vkQueuePresentKHR( queue->host.queue, present_info );
      pthread_mutex_unlock( &lock );
@@ -194,7 +264,7 @@
 
      for (uint32_t i = 0; i < present_info->swapchainCount; i++)
      {
-@@ -4929,7 +4982,11 @@
+@@ -4929,7 +4996,11 @@
          }
          listener.context = as;
          listener.onImageAvailable = android_nulldrv_on_image;
@@ -207,6 +277,21 @@
          if (p_get_window( as->reader, &win ) != 0 || !win)
          {
              ERR( "AImageReader_getWindow failed\n" );
+@@ -5001,6 +5072,14 @@
+ static void vulkan_driver_init(void)
+ {
+     UINT status;
++
++    /* Android WoW64 uses nulldrv. Lazy USER startup can enumerate GPUs
++     * while creating the desktop and re-enter __wine_get_vulkan_driver. */
++    if (getenv( "AOTX_WOW64_VULKAN" ))
++    {
++        driver_funcs = &nulldrv_funcs;
++        return;
++    }
+
+     if ((status = user_driver->pVulkanInit( WINE_VULKAN_DRIVER_VERSION, vulkan_handle, &driver_funcs )) &&
+         status != STATUS_NOT_IMPLEMENTED)
 --- rawinput.c
 +++ rawinput.c
 @@ -282,6 +282,34 @@

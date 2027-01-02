@@ -9,11 +9,13 @@
 
 #include <dlfcn.h>
 #include <errno.h>
+#include <poll.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 
 #if defined(__ANDROID__) || defined(AOTX_TEST_VK)
 #define VK_NO_PROTOTYPES
@@ -35,7 +37,7 @@ _Static_assert(sizeof(w72b_push_const_t) == 32u, "push_constant must be exact 32
     X(DestroyInstance) X(EnumeratePhysicalDevices) X(GetPhysicalDeviceQueueFamilyProperties) \
     X(GetPhysicalDeviceMemoryProperties) X(CreateDevice) X(GetDeviceProcAddr) X(CreateAndroidSurfaceKHR) \
     X(DestroySurfaceKHR) X(GetPhysicalDeviceSurfaceSupportKHR) X(GetPhysicalDeviceSurfaceCapabilitiesKHR) \
-    X(GetPhysicalDeviceSurfaceFormatsKHR)
+    X(GetPhysicalDeviceSurfaceFormatsKHR) X(GetPhysicalDeviceSurfacePresentModesKHR)
 #define VK_DEV_PROCS(X) \
     X(DestroyDevice) X(DeviceWaitIdle) X(GetDeviceQueue) X(CreateSwapchainKHR) X(DestroySwapchainKHR) \
     X(GetSwapchainImagesKHR) X(AcquireNextImageKHR) X(QueuePresentKHR) X(CreateImageView) X(DestroyImageView) \
@@ -64,21 +66,32 @@ struct aotx_w72b_upscaler {
     uint32_t active_mode, render_preset, active_aspect, dst_width, dst_height, pipeline_count, pass_head, pass_count;
     float sharpness; bool vulkan_active, pipelines_ready;
     uint64_t frames_presented, swapchain_recreates, fence_timeout_count;
-    bool reset_required, swapchain_valid;
+    bool reset_required, swapchain_valid, game;
+    char present_info[80];
     double last_pass_ms, pass_ring[W72B_PASS_RING];
     char active_driver[16], last_error[192], vk_lib_path[512];
 #if defined(__ANDROID__) || defined(AOTX_TEST_VK)
     void *vk_lib, *native_window; vk_disp_t vk;
+    PFN_vkGetAndroidHardwareBufferPropertiesANDROID ahb_props;
+    PFN_vkGetSemaphoreFdKHR export_fd;
     VkInstance inst; VkPhysicalDevice phys; VkDevice dev; VkQueue queue; uint32_t q_family;
     VkSurfaceKHR surface; VkSwapchainKHR swapchain; VkFormat sc_format; VkExtent2D extent;
     uint32_t sc_count; VkImageView *sc_views; VkFramebuffer *fbs; VkSemaphore *render_done;
-    VkRenderPass render_pass; VkSampler sampler; VkDescriptorSetLayout desc_layout;
-    VkDescriptorPool desc_pool; VkDescriptorSet desc_set; VkPipelineLayout pipe_layout;
+    VkRenderPass render_pass, overwrite_pass; VkSampler sampler; VkDescriptorSetLayout desc_layout;
+    VkDescriptorPool desc_pool; VkPipelineLayout pipe_layout;
     VkPipeline pipelines[AOTX_UPSCALE_MODE_COUNT];
-    VkCommandPool cmd_pool; VkCommandBuffer cmd_buf; VkSemaphore img_avail; VkFence fence;
-    uint32_t src_w, src_h;
-    VkBuffer stg_buf; VkDeviceMemory stg_mem; uint8_t *stg_ptr;
-    VkImage src_img; VkDeviceMemory src_mem; VkImageView src_view;
+    VkCommandPool cmd_pool;
+    unsigned next_frame, depth;
+    struct upload_slot {
+        bool idle;
+        VkSemaphore release;
+        uint64_t ahb_id;
+        VkDescriptorSet desc_set;
+        VkCommandBuffer cmd_buf; VkSemaphore img_avail; VkFence fence;
+        uint32_t src_w, src_h;
+        VkBuffer stg_buf; VkDeviceMemory stg_mem; uint8_t *stg_ptr;
+        VkImage src_img; VkDeviceMemory src_mem; VkImageView src_view;
+    } frames[3];
 #endif
 };
 
@@ -92,6 +105,8 @@ static int cmp_dbl(const void *a, const void *b) {
     double x = *(const double *)a, y = *(const double *)b;
     return (x > y) - (x < y);
 }
+void aotx_w72b_game_present(aotx_w72b_upscaler_t *u, bool game) { u->game=game; }
+const char *aotx_w72b_present_info(aotx_w72b_upscaler_t *u) { return u->present_info; }
 void aotx_w72b_upscaler_preset_dims(aotx_render_preset_t preset, int32_t *w_out, int32_t *h_out) {
     static const int32_t k_dims[AOTX_RENDER_PRESET_COUNT][2] = { {0,0}, {960,540}, {1280,720}, {1600,900}, {1920,1080} };
     uint32_t idx = (uint32_t)preset < AOTX_RENDER_PRESET_COUNT ? (uint32_t)preset : 0u;
@@ -236,18 +251,20 @@ static int alloc_vk_mem(aotx_w72b_upscaler_t *u, VkMemoryRequirements req, VkMem
     return u->vk.AllocateMemory(u->dev, &ai, NULL, out) == VK_SUCCESS ? 0 : -EIO;
 }
 
-static void destroy_src_resources(aotx_w72b_upscaler_t *u) {
+static void destroy_src_resources(aotx_w72b_upscaler_t *u, struct upload_slot *f) {
     if (!u->dev) return;
-    VK_KILL(DestroyImageView, u->src_view); VK_KILL(DestroyImage, u->src_img); VK_KILL(FreeMemory, u->src_mem);
-    if (u->stg_ptr && u->stg_mem) { u->vk.UnmapMemory(u->dev, u->stg_mem); u->stg_ptr = NULL; }
-    VK_KILL(DestroyBuffer, u->stg_buf); VK_KILL(FreeMemory, u->stg_mem);
-    u->src_w = 0; u->src_h = 0;
+    VK_KILL(DestroyImageView, f->src_view); VK_KILL(DestroyImage, f->src_img); VK_KILL(FreeMemory, f->src_mem);
+    if (f->stg_ptr && f->stg_mem) { u->vk.UnmapMemory(u->dev, f->stg_mem); f->stg_ptr = NULL; }
+    VK_KILL(DestroyBuffer, f->stg_buf); VK_KILL(FreeMemory, f->stg_mem);
+    VK_KILL(DestroySemaphore, f->release);
+    f->ahb_id = 0;
+    f->src_w = 0; f->src_h = 0;
 }
 
 static void destroy_pipelines_and_rp(aotx_w72b_upscaler_t *u) {
     if (!u->dev) return;
     for (uint32_t i = 0; i < AOTX_UPSCALE_MODE_COUNT; ++i) VK_KILL(DestroyPipeline, u->pipelines[i]);
-    VK_KILL(DestroyRenderPass, u->render_pass);
+    VK_KILL(DestroyRenderPass, u->render_pass); VK_KILL(DestroyRenderPass, u->overwrite_pass);
     pthread_mutex_lock(&u->cfg_lock); u->pipelines_ready = false; u->pipeline_count = 0; pthread_mutex_unlock(&u->cfg_lock);
 }
 
@@ -287,7 +304,10 @@ static int create_pipelines(aotx_w72b_upscaler_t *u, VkFormat fmt) {
     VkRenderPassCreateInfo rpi = { VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO, NULL, 0, 1, &att, 1, &sub, 1, &dep };
     VkShaderModule vert = VK_NULL_HANDLE;
     VkShaderModuleCreateInfo vci = { VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO, NULL, 0, sizeof(k_w72b_spv_vert), k_w72b_spv_vert };
-    if (u->vk.CreateRenderPass(u->dev, &rpi, NULL, &u->render_pass) != VK_SUCCESS ||
+    /* Load ops do not affect render-pass compatibility. Clear letterboxes only. */
+    if (u->vk.CreateRenderPass(u->dev, &rpi, NULL, &u->render_pass) != VK_SUCCESS) return -EIO;
+    att.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    if (u->vk.CreateRenderPass(u->dev, &rpi, NULL, &u->overwrite_pass) != VK_SUCCESS ||
         u->vk.CreateShaderModule(u->dev, &vci, NULL, &vert) != VK_SUCCESS) { destroy_pipelines_and_rp(u); return -EIO; }
 
     static const struct { const uint32_t *code; size_t bytes; } k_frags[AOTX_UPSCALE_MODE_COUNT] = {
@@ -348,6 +368,7 @@ static int create_swapchain(aotx_w72b_upscaler_t *u, uint32_t req_w, uint32_t re
     }
     if (!ext.width || !ext.height) return -EAGAIN;
     uint32_t img_cnt = caps.minImageCount + 1u;
+    if (u->game && img_cnt < 3) img_cnt = 3;
     if (caps.maxImageCount && img_cnt > caps.maxImageCount) img_cnt = caps.maxImageCount;
     VkCompositeAlphaFlagsKHR ab = caps.supportedCompositeAlpha;
     VkCompositeAlphaFlagBitsKHR alpha = (ab & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)
@@ -355,12 +376,21 @@ static int create_swapchain(aotx_w72b_upscaler_t *u, uint32_t req_w, uint32_t re
     VkSurfaceTransformFlagBitsKHR xform = (caps.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR)
         ? VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR : caps.currentTransform;
 
+    VkPresentModeKHR modes[16], present = VK_PRESENT_MODE_FIFO_KHR;
+    uint32_t nm = 16;
+    VkResult mr = u->vk.GetPhysicalDeviceSurfacePresentModesKHR ?
+        u->vk.GetPhysicalDeviceSurfacePresentModesKHR(u->phys, u->surface, &nm, modes) : VK_ERROR_EXTENSION_NOT_PRESENT;
+    if (mr == VK_SUCCESS || mr == VK_INCOMPLETE)
+        for (uint32_t i = 0; i < nm; ++i) {
+            if (modes[i] == VK_PRESENT_MODE_MAILBOX_KHR) { present = modes[i]; break; }
+            if (u->game && modes[i] == VK_PRESENT_MODE_IMMEDIATE_KHR) present = modes[i];
+        }
     VkSwapchainKHR old_sc = u->swapchain, new_sc = VK_NULL_HANDLE;
     VkSwapchainCreateInfoKHR sci = { .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR, .surface = u->surface,
         .minImageCount = img_cnt, .imageFormat = chosen.format, .imageColorSpace = chosen.colorSpace,
         .imageExtent = ext, .imageArrayLayers = 1, .imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
         .imageSharingMode = VK_SHARING_MODE_EXCLUSIVE, .preTransform = xform, .compositeAlpha = alpha,
-        .presentMode = VK_PRESENT_MODE_FIFO_KHR, .clipped = VK_TRUE, .oldSwapchain = old_sc };
+        .presentMode = present, .clipped = VK_TRUE, .oldSwapchain = old_sc };
     VkResult vr = u->vk.CreateSwapchainKHR(u->dev, &sci, NULL, &new_sc);
     if (old_sc) u->vk.DestroySwapchainKHR(u->dev, old_sc, NULL);
     u->swapchain = (vr == VK_SUCCESS) ? new_sc : VK_NULL_HANDLE;
@@ -376,6 +406,8 @@ static int create_swapchain(aotx_w72b_upscaler_t *u, uint32_t req_w, uint32_t re
     u->render_done = calloc(cnt, sizeof(*u->render_done));
     if (!imgs || !u->sc_views || !u->fbs || !u->render_done) { free(imgs); return -ENOMEM; }
     u->sc_count = cnt;
+    snprintf(u->present_info,sizeof(u->present_info),"mode=%s images=%u slots=%u",
+             present == VK_PRESENT_MODE_MAILBOX_KHR ? "MAILBOX" : present == VK_PRESENT_MODE_IMMEDIATE_KHR ? "IMMEDIATE" : "FIFO", cnt, u->depth);
     if (u->vk.GetSwapchainImagesKHR(u->dev, u->swapchain, &cnt, imgs) != VK_SUCCESS || cnt != u->sc_count) { free(imgs); return -EIO; }
     VkSemaphoreCreateInfo smi = { .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
     for (uint32_t i = 0; i < cnt; ++i) {
@@ -408,53 +440,121 @@ static int build_swapchain(aotx_w72b_upscaler_t *u, uint32_t w, uint32_t h) {
         destroy_swapchain_views(u); VK_KILL(DestroySwapchainKHR, u->swapchain);
         u->extent = (VkExtent2D){w,h};
         pthread_mutex_lock(&u->cfg_lock); u->dst_width = u->dst_height = 0; pthread_mutex_unlock(&u->cfg_lock);
-    } else u->swapchain_valid = true;
+    } else {
+        u->swapchain_valid = true;
+        if (u->vulkan_active) {
+            pthread_mutex_lock(&u->cfg_lock); ++u->swapchain_recreates; pthread_mutex_unlock(&u->cfg_lock);
+        }
+    }
     return rc;
 }
-static int wait_frame(aotx_w72b_upscaler_t *u) {
-    VkResult r = u->vk.WaitForFences(u->dev, 1, &u->fence, VK_TRUE, 2000000000ULL);
-    if (r == VK_SUCCESS) return 0;
+static int wait_frame(aotx_w72b_upscaler_t *u, struct upload_slot *f) {
+    if (f->idle) return 0;
+    VkResult r = u->vk.WaitForFences(u->dev, 1, &f->fence, VK_TRUE, 2000000000ULL);
+    if (r == VK_SUCCESS) { f->idle = true; return 0; }
     if (r != VK_TIMEOUT) return gpu_error(u, r == VK_ERROR_DEVICE_LOST ? "device lost" : "fence wait");
     pthread_mutex_lock(&u->cfg_lock); ++u->fence_timeout_count; pthread_mutex_unlock(&u->cfg_lock);
     return -EAGAIN;
 }
-static int ensure_src_resources(aotx_w72b_upscaler_t *u, uint32_t w, uint32_t h) {
-    if (u->src_w == w && u->src_h == h && u->src_view && u->stg_ptr) return 0;
-    destroy_src_resources(u); /* the sole in-flight fence is signalled */
+static int ensure_src_resources(aotx_w72b_upscaler_t *u, struct upload_slot *f, uint32_t w, uint32_t h) {
+    if (f->src_w == w && f->src_h == h && f->src_view && f->stg_ptr) return 0;
+    destroy_src_resources(u, f); /* this slot is idle; the other slot may still be sampling */
     VkDeviceSize bytes = (VkDeviceSize)w * (VkDeviceSize)h * 4u;
     VkBufferCreateInfo bci = { VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, NULL, 0, bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_SHARING_MODE_EXCLUSIVE, 0, NULL };
     VkMemoryRequirements breq, ireq;
-    if (u->vk.CreateBuffer(u->dev, &bci, NULL, &u->stg_buf) != VK_SUCCESS) goto fail;
-    u->vk.GetBufferMemoryRequirements(u->dev, u->stg_buf, &breq);
-    if (alloc_vk_mem(u, breq, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, &u->stg_mem) != 0 ||
-        u->vk.BindBufferMemory(u->dev, u->stg_buf, u->stg_mem, 0) != VK_SUCCESS ||
-        u->vk.MapMemory(u->dev, u->stg_mem, 0, bytes, 0, (void **)&u->stg_ptr) != VK_SUCCESS) goto fail;
+    if (u->vk.CreateBuffer(u->dev, &bci, NULL, &f->stg_buf) != VK_SUCCESS) goto fail;
+    u->vk.GetBufferMemoryRequirements(u->dev, f->stg_buf, &breq);
+    if (alloc_vk_mem(u, breq, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, &f->stg_mem) != 0 ||
+        u->vk.BindBufferMemory(u->dev, f->stg_buf, f->stg_mem, 0) != VK_SUCCESS ||
+        u->vk.MapMemory(u->dev, f->stg_mem, 0, bytes, 0, (void **)&f->stg_ptr) != VK_SUCCESS) goto fail;
     VkImageCreateInfo ici = { VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO, NULL, 0, VK_IMAGE_TYPE_2D, VK_FORMAT_R8G8B8A8_UNORM,
         { w, h, 1 }, 1, 1, VK_SAMPLE_COUNT_1_BIT, VK_IMAGE_TILING_OPTIMAL,
         VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, VK_SHARING_MODE_EXCLUSIVE, 0, NULL, VK_IMAGE_LAYOUT_UNDEFINED };
-    if (u->vk.CreateImage(u->dev, &ici, NULL, &u->src_img) != VK_SUCCESS) goto fail;
-    u->vk.GetImageMemoryRequirements(u->dev, u->src_img, &ireq);
-    VkImageViewCreateInfo iv = { .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, .image = u->src_img,
+    if (u->vk.CreateImage(u->dev, &ici, NULL, &f->src_img) != VK_SUCCESS) goto fail;
+    u->vk.GetImageMemoryRequirements(u->dev, f->src_img, &ireq);
+    VkImageViewCreateInfo iv = { .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, .image = f->src_img,
         .viewType = VK_IMAGE_VIEW_TYPE_2D, .format = VK_FORMAT_R8G8B8A8_UNORM,
         .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 } };
-    if (alloc_vk_mem(u, ireq, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, &u->src_mem) != 0 ||
-        u->vk.BindImageMemory(u->dev, u->src_img, u->src_mem, 0) != VK_SUCCESS ||
-        u->vk.CreateImageView(u->dev, &iv, NULL, &u->src_view) != VK_SUCCESS) goto fail;
-    VkDescriptorImageInfo dii = { u->sampler, u->src_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
-    VkWriteDescriptorSet wds = { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, NULL, u->desc_set, 0, 0, 1,
+    if (alloc_vk_mem(u, ireq, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, &f->src_mem) != 0 ||
+        u->vk.BindImageMemory(u->dev, f->src_img, f->src_mem, 0) != VK_SUCCESS ||
+        u->vk.CreateImageView(u->dev, &iv, NULL, &f->src_view) != VK_SUCCESS) goto fail;
+    VkDescriptorImageInfo dii = { u->sampler, f->src_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+    VkWriteDescriptorSet wds = { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, NULL, f->desc_set, 0, 0, 1,
         VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &dii, NULL, NULL };
     u->vk.UpdateDescriptorSets(u->dev, 1, &wds, 0, NULL);
-    u->src_w = w; u->src_h = h; return 0;
+    f->src_w = w; f->src_h = h; return 0;
 fail:
-    destroy_src_resources(u); return -EIO;
+    destroy_src_resources(u, f); return -EIO;
 }
 
-static void barrier_src(aotx_w72b_upscaler_t *u, VkImageLayout old_l, VkImageLayout new_l,
+/* An imported AHB is retained by its dedicated allocation. Reuse that
+ * allocation only for the same system-wide buffer ID, on an idle slot. */
+static int import_ahb(aotx_w72b_upscaler_t *u, struct upload_slot *f,
+                      struct AHardwareBuffer *ahb, uint64_t id, uint32_t w, uint32_t h) {
+    if (!u->ahb_props || !u->export_fd) return -ENOTSUP;
+    if (id && f->ahb_id==id && f->src_w==w && f->src_h==h && f->release) return 0;
+    VkAndroidHardwareBufferFormatPropertiesANDROID fmt = {
+        .sType=VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID };
+    VkAndroidHardwareBufferPropertiesANDROID props = {
+        .sType=VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_PROPERTIES_ANDROID, .pNext=&fmt };
+    VkFormatFeatureFlags need = VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
+    if (u->ahb_props(u->dev,ahb,&props)!=VK_SUCCESS || !props.memoryTypeBits ||
+        (fmt.format!=VK_FORMAT_R8G8B8A8_UNORM && fmt.format!=VK_FORMAT_B8G8R8A8_UNORM) ||
+        (fmt.formatFeatures & need)!=need) return -ENOTSUP;
+    destroy_src_resources(u,f);
+    VkExternalMemoryImageCreateInfo ext = { VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO,
+        NULL, VK_EXTERNAL_MEMORY_HANDLE_TYPE_ANDROID_HARDWARE_BUFFER_BIT_ANDROID };
+    VkImageCreateInfo ci = { .sType=VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO, .pNext=&ext,
+        .imageType=VK_IMAGE_TYPE_2D, .format=fmt.format, .extent={w,h,1}, .mipLevels=1, .arrayLayers=1,
+        .samples=VK_SAMPLE_COUNT_1_BIT, .tiling=VK_IMAGE_TILING_OPTIMAL, .usage=VK_IMAGE_USAGE_SAMPLED_BIT };
+    if (u->vk.CreateImage(u->dev,&ci,NULL,&f->src_img)!=VK_SUCCESS) goto fail;
+    VkMemoryDedicatedAllocateInfo dedicated = { VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO,
+        NULL, f->src_img, VK_NULL_HANDLE };
+    VkImportAndroidHardwareBufferInfoANDROID imp = { VK_STRUCTURE_TYPE_IMPORT_ANDROID_HARDWARE_BUFFER_INFO_ANDROID,
+        &dedicated, ahb };
+    VkMemoryAllocateInfo ai = { VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, &imp, props.allocationSize,
+        (uint32_t)__builtin_ctz(props.memoryTypeBits) };
+    VkImageViewCreateInfo iv = { .sType=VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, .image=f->src_img,
+        .viewType=VK_IMAGE_VIEW_TYPE_2D, .format=fmt.format, .subresourceRange={VK_IMAGE_ASPECT_COLOR_BIT,0,1,0,1} };
+    if (u->vk.AllocateMemory(u->dev,&ai,NULL,&f->src_mem)!=VK_SUCCESS ||
+        u->vk.BindImageMemory(u->dev,f->src_img,f->src_mem,0)!=VK_SUCCESS ||
+        u->vk.CreateImageView(u->dev,&iv,NULL,&f->src_view)!=VK_SUCCESS) goto fail;
+    VkExportSemaphoreCreateInfo es = { VK_STRUCTURE_TYPE_EXPORT_SEMAPHORE_CREATE_INFO, NULL,
+        VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT };
+    VkSemaphoreCreateInfo sc = { VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO, &es, 0 };
+    if (u->vk.CreateSemaphore(u->dev,&sc,NULL,&f->release)!=VK_SUCCESS) goto fail;
+    VkDescriptorImageInfo image = { u->sampler, f->src_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+    VkWriteDescriptorSet wr = { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, NULL, f->desc_set, 0, 0, 1,
+        VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &image, NULL, NULL };
+    u->vk.UpdateDescriptorSets(u->dev,1,&wr,0,NULL);
+    f->src_w=w; f->src_h=h; f->ahb_id=id;
+    return 0;
+fail:
+    destroy_src_resources(u,f); return -EIO;
+}
+
+/* The synchronous reader acquisition already waited for the producer.
+ * FOREIGN ownership, not a transfer copy, preserves the Android contents. */
+static void foreign_barrier(aotx_w72b_upscaler_t *u, struct upload_slot *f, bool acquire) {
+    VkImageMemoryBarrier b = { VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER, NULL,
+        acquire ? 0 : VK_ACCESS_SHADER_READ_BIT, acquire ? VK_ACCESS_SHADER_READ_BIT : 0,
+        acquire ? VK_IMAGE_LAYOUT_UNDEFINED : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+        acquire ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_GENERAL,
+        acquire ? VK_QUEUE_FAMILY_FOREIGN_EXT : u->q_family,
+        acquire ? u->q_family : VK_QUEUE_FAMILY_FOREIGN_EXT,
+        f->src_img, {VK_IMAGE_ASPECT_COLOR_BIT,0,1,0,1} };
+    u->vk.CmdPipelineBarrier(f->cmd_buf,
+        acquire ? VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT : VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+        acquire ? VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT : VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
+        0,0,NULL,0,NULL,1,&b);
+}
+
+static void barrier_src(aotx_w72b_upscaler_t *u, struct upload_slot *f, VkImageLayout old_l, VkImageLayout new_l,
                         VkAccessFlags src_a, VkAccessFlags dst_a,
                         VkPipelineStageFlags src_s, VkPipelineStageFlags dst_s) {
     VkImageMemoryBarrier b = { VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER, NULL, src_a, dst_a, old_l, new_l,
-        VK_QUEUE_FAMILY_IGNORED, VK_QUEUE_FAMILY_IGNORED, u->src_img, { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 } };
-    u->vk.CmdPipelineBarrier(u->cmd_buf, src_s, dst_s, 0, 0, NULL, 0, NULL, 1, &b);
+        VK_QUEUE_FAMILY_IGNORED, VK_QUEUE_FAMILY_IGNORED, f->src_img, { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 } };
+    u->vk.CmdPipelineBarrier(f->cmd_buf, src_s, dst_s, 0, 0, NULL, 0, NULL, 1, &b);
 }
 
 void aotx_w72b_upscaler_detach_window(aotx_w72b_upscaler_t *u) {
@@ -465,14 +565,18 @@ void aotx_w72b_upscaler_detach_window(aotx_w72b_upscaler_t *u) {
             VkResult idle = u->vk.DeviceWaitIdle(u->dev);
             if (idle != VK_SUCCESS && idle != VK_ERROR_DEVICE_LOST) { gpu_error(u, "detach idle"); return; }
         }
-        destroy_src_resources(u); destroy_swapchain_views(u);
+        for (unsigned i = 0; i < u->depth; ++i) {
+            struct upload_slot *f = &u->frames[i];
+            destroy_src_resources(u, f);
+            VK_KILL(DestroySemaphore, f->img_avail); VK_KILL(DestroyFence, f->fence);
+        }
+        destroy_swapchain_views(u);
         VK_KILL(DestroySwapchainKHR, u->swapchain); destroy_pipelines_and_rp(u);
         VK_KILL(DestroyPipelineLayout, u->pipe_layout); VK_KILL(DestroyDescriptorPool, u->desc_pool);
         VK_KILL(DestroyDescriptorSetLayout, u->desc_layout); VK_KILL(DestroySampler, u->sampler);
-        VK_KILL(DestroySemaphore, u->img_avail); VK_KILL(DestroyFence, u->fence);
         VK_KILL(DestroyCommandPool, u->cmd_pool);
         if (u->vk.DestroyDevice) u->vk.DestroyDevice(u->dev, NULL);
-        u->dev = VK_NULL_HANDLE; u->queue = VK_NULL_HANDLE; u->cmd_buf = VK_NULL_HANDLE; u->desc_set = VK_NULL_HANDLE;
+        u->dev = VK_NULL_HANDLE; u->queue = VK_NULL_HANDLE; memset(u->frames, 0, sizeof(u->frames)); u->next_frame = 0;
     }
     if (u->surface && u->inst && u->vk.DestroySurfaceKHR) { u->vk.DestroySurfaceKHR(u->inst, u->surface, NULL); u->surface = VK_NULL_HANDLE; }
     if (u->inst && u->vk.DestroyInstance) { u->vk.DestroyInstance(u->inst, NULL); u->inst = VK_NULL_HANDLE; }
@@ -508,6 +612,10 @@ int aotx_w72b_upscaler_set_window(aotx_w72b_upscaler_t *u, void *native_window, 
     }
     static const char *const k_iext[2] = { VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_ANDROID_SURFACE_EXTENSION_NAME };
     VkApplicationInfo app = { .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO, .pApplicationName = "aotx64_upscaler", .apiVersion = VK_API_VERSION_1_0 };
+    PFN_vkEnumerateInstanceVersion version = (PFN_vkEnumerateInstanceVersion)
+        u->vk.GetInstanceProcAddr(NULL,"vkEnumerateInstanceVersion");
+    uint32_t api=0;
+    if (version && version(&api)==VK_SUCCESS && api>=VK_API_VERSION_1_1) app.apiVersion=VK_API_VERSION_1_1;
     VkInstanceCreateInfo ici = { .sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo = &app,
         .enabledExtensionCount = 2, .ppEnabledExtensionNames = k_iext };
     VkAndroidSurfaceCreateInfoKHR asci = { .sType = VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR,
@@ -535,13 +643,29 @@ int aotx_w72b_upscaler_set_window(aotx_w72b_upscaler_t *u, void *native_window, 
     }
     if (!found) { set_err(u, "no graphics+present queue"); goto fail; }
 
-    float prio = 1.0f; static const char *const k_dext[1] = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
+    float prio = 1.0f; static const char *const k_dext[] = { VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+        VK_ANDROID_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER_EXTENSION_NAME,
+        VK_EXT_QUEUE_FAMILY_FOREIGN_EXTENSION_NAME, VK_KHR_EXTERNAL_SEMAPHORE_FD_EXTENSION_NAME };
     VkDeviceQueueCreateInfo dqci = { .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
         .queueFamilyIndex = u->q_family, .queueCount = 1, .pQueuePriorities = &prio };
     VkDeviceCreateInfo dci = { .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, .queueCreateInfoCount = 1,
         .pQueueCreateInfos = &dqci, .enabledExtensionCount = 1, .ppEnabledExtensionNames = k_dext };
-    if (u->vk.CreateDevice(u->phys, &dci, NULL, &u->dev) != VK_SUCCESS || load_procs(u, true) != 0) {
+    u->ahb_props = NULL; u->export_fd = NULL;
+    bool external = false;
+#ifdef __ANDROID__
+    if (app.apiVersion>=VK_API_VERSION_1_1) {
+        dci.enabledExtensionCount=sizeof(k_dext)/sizeof(*k_dext);
+        external = u->vk.CreateDevice(u->phys,&dci,NULL,&u->dev)==VK_SUCCESS;
+        dci.enabledExtensionCount=1;
+    }
+#endif
+    if ((!external && u->vk.CreateDevice(u->phys, &dci, NULL, &u->dev) != VK_SUCCESS) || load_procs(u, true) != 0) {
         set_err(u, "device init failed"); goto fail;
+    }
+    if (external) {
+        u->ahb_props=(PFN_vkGetAndroidHardwareBufferPropertiesANDROID)
+            u->vk.GetDeviceProcAddr(u->dev,"vkGetAndroidHardwareBufferPropertiesANDROID");
+        u->export_fd=(PFN_vkGetSemaphoreFdKHR)u->vk.GetDeviceProcAddr(u->dev,"vkGetSemaphoreFdKHR");
     }
     u->vk.GetDeviceQueue(u->dev, u->q_family, 0, &u->queue);
 
@@ -554,21 +678,28 @@ int aotx_w72b_upscaler_set_window(aotx_w72b_upscaler_t *u, void *native_window, 
         .addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE };
     VkDescriptorSetLayoutBinding dsb = { 0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, VK_SHADER_STAGE_FRAGMENT_BIT, NULL };
     VkDescriptorSetLayoutCreateInfo dslci = { VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO, NULL, 0, 1, &dsb };
-    VkDescriptorPoolSize dps = { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1 };
-    VkDescriptorPoolCreateInfo dpci = { VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO, NULL, 0, 1, 1, &dps };
+    u->depth = u->game ? 3 : 2;
+    VkDescriptorPoolSize dps = { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, u->depth };
+    VkDescriptorPoolCreateInfo dpci = { VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO, NULL, 0, u->depth, 1, &dps };
     if (u->vk.CreateCommandPool(u->dev, &cpci, NULL, &u->cmd_pool) != VK_SUCCESS) { set_err(u, "cmd pool"); goto fail; }
     VkCommandBufferAllocateInfo cbai = { VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO, NULL, u->cmd_pool, VK_COMMAND_BUFFER_LEVEL_PRIMARY, 1 };
-    if (u->vk.AllocateCommandBuffers(u->dev, &cbai, &u->cmd_buf) != VK_SUCCESS ||
-        u->vk.CreateSemaphore(u->dev, &smi, NULL, &u->img_avail) != VK_SUCCESS ||
-        u->vk.CreateFence(u->dev, &fci, NULL, &u->fence) != VK_SUCCESS ||
-        u->vk.CreateSampler(u->dev, &sci, NULL, &u->sampler) != VK_SUCCESS ||
+    if (u->vk.CreateSampler(u->dev, &sci, NULL, &u->sampler) != VK_SUCCESS ||
         u->vk.CreateDescriptorSetLayout(u->dev, &dslci, NULL, &u->desc_layout) != VK_SUCCESS ||
         u->vk.CreateDescriptorPool(u->dev, &dpci, NULL, &u->desc_pool) != VK_SUCCESS) { set_err(u, "device resources failed"); goto fail; }
     VkDescriptorSetAllocateInfo dsai = { VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO, NULL, u->desc_pool, 1, &u->desc_layout };
     VkPushConstantRange pcr = { VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(w72b_push_const_t) };
     VkPipelineLayoutCreateInfo plci = { VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, NULL, 0, 1, &u->desc_layout, 1, &pcr };
-    if (u->vk.AllocateDescriptorSets(u->dev, &dsai, &u->desc_set) != VK_SUCCESS ||
-        u->vk.CreatePipelineLayout(u->dev, &plci, NULL, &u->pipe_layout) != VK_SUCCESS ||
+    for (unsigned i = 0; i < u->depth; ++i) {
+        struct upload_slot *f = &u->frames[i];
+        if (u->vk.AllocateCommandBuffers(u->dev, &cbai, &f->cmd_buf) != VK_SUCCESS ||
+            u->vk.CreateSemaphore(u->dev, &smi, NULL, &f->img_avail) != VK_SUCCESS ||
+            u->vk.CreateFence(u->dev, &fci, NULL, &f->fence) != VK_SUCCESS ||
+            u->vk.AllocateDescriptorSets(u->dev, &dsai, &f->desc_set) != VK_SUCCESS) {
+            set_err(u, "upload slot"); goto fail;
+        }
+        f->idle = true; /* new fence starts signalled */
+    }
+    if (u->vk.CreatePipelineLayout(u->dev, &plci, NULL, &u->pipe_layout) != VK_SUCCESS ||
         build_swapchain(u, width > 0 ? (uint32_t)width : 0u, height > 0 ? (uint32_t)height : 0u) != 0) { set_err(u, "layout/swapchain init failed"); goto fail; }
     u->native_window = native_window; snprintf(u->vk_lib_path, sizeof(u->vk_lib_path), "%s", lib);
     pthread_mutex_lock(&u->cfg_lock);
@@ -580,17 +711,36 @@ fail:
     aotx_w72b_upscaler_detach_window(u); return -EIO;
 }
 
-int w82c_present_rgba(aotx_w72b_upscaler_t *u, const uint8_t *rgba, uint32_t src_w,
-                      uint32_t src_h, uint32_t src_stride, struct w82c_upload *probe) {
-    if (!u || !rgba || !src_w || !src_h || src_stride < src_w * 4u) return -EINVAL;
+static void drain_ahb_release_on_err(aotx_w72b_upscaler_t *u, int *release_fd) {
+    VkResult wr = u->vk.DeviceWaitIdle(u->dev);
+    if (wr == VK_SUCCESS) {
+        for (unsigned i = 0; i < u->depth; ++i) u->frames[i].idle = true;
+    }
+    if (release_fd && *release_fd >= 0) {
+        if (wr != VK_SUCCESS) {
+            struct pollfd pfd = { *release_fd, POLLIN, 0 };
+            int pr;
+            do { pr = poll(&pfd, 1, 2000); } while (pr < 0 && errno == EINTR);
+        }
+        close(*release_fd);
+        *release_fd = -1;
+    }
+}
+
+static int present_source(aotx_w72b_upscaler_t *u, const uint8_t *rgba, uint32_t src_w,
+                          uint32_t src_h, uint32_t src_stride, struct w82c_upload *probe,
+                          struct AHardwareBuffer *ahb, uint64_t id, int *release_fd) {
+    if (!u || (!rgba && !ahb) || !src_w || !src_h || src_stride < src_w * 4u) return -EINVAL;
     if (!u->vulkan_active || !u->dev) return -ENODEV;
     if (u->reset_required) {
         char lib[sizeof(u->vk_lib_path)]; memcpy(lib, u->vk_lib_path, sizeof(lib));
         int rc = aotx_w72b_upscaler_set_window(u, u->native_window, u->extent.width, u->extent.height, lib);
         if (rc) return rc;
     }
-    /* Also guard the retry after a post-submit timeout, before touching any resources. */
-    int wait = wait_frame(u); if (wait) return wait;
+    /* Acquire semaphores belong to slots; present semaphores to swapchain images. */
+    struct upload_slot *f = &u->frames[u->next_frame];
+    uint64_t t0 = mono_ns();
+    int wait = wait_frame(u, f); if (wait) return wait;
     if (!u->swapchain_valid && build_swapchain(u, u->extent.width, u->extent.height)) return -EIO;
 
     pthread_mutex_lock(&u->cfg_lock);
@@ -599,65 +749,108 @@ int w82c_present_rgba(aotx_w72b_upscaler_t *u, const uint8_t *rgba, uint32_t src
     float sharp = u->sharpness;
     pthread_mutex_unlock(&u->cfg_lock);
 
-    uint64_t t0 = mono_ns();
-    if (ensure_src_resources(u, src_w, src_h) != 0) { set_err(u, "src alloc failed"); return -EIO; }
+    if (ahb) {
+        int rc = import_ahb(u,f,ahb,id,src_w,src_h);
+        if (rc) return rc;
+    } else if (ensure_src_resources(u, f, src_w, src_h) != 0) { set_err(u, "src alloc failed"); return -EIO; }
 
     uint32_t img_idx = 0;
-    VkResult ar = u->vk.AcquireNextImageKHR(u->dev, u->swapchain, 1000000000ULL, u->img_avail, VK_NULL_HANDLE, &img_idx);
+    VkResult ar = u->vk.AcquireNextImageKHR(u->dev, u->swapchain, 1000000000ULL, f->img_avail, VK_NULL_HANDLE, &img_idx);
     if (ar == VK_ERROR_OUT_OF_DATE_KHR) {
         if (build_swapchain(u, u->extent.width, u->extent.height) != 0) return -EIO;
-        pthread_mutex_lock(&u->cfg_lock); u->swapchain_recreates++; pthread_mutex_unlock(&u->cfg_lock);
-        ar = u->vk.AcquireNextImageKHR(u->dev, u->swapchain, 1000000000ULL, u->img_avail, VK_NULL_HANDLE, &img_idx);
+        ar = u->vk.AcquireNextImageKHR(u->dev, u->swapchain, 1000000000ULL, f->img_avail, VK_NULL_HANDLE, &img_idx);
     }
     if ((ar != VK_SUCCESS && ar != VK_SUBOPTIMAL_KHR) || img_idx >= u->sc_count) return gpu_error(u, "acquire failed");
 
-    size_t row_bytes = (size_t)src_w * 4u;
-    if (src_stride == row_bytes) memcpy(u->stg_ptr, rgba, row_bytes * src_h);
-    else for (uint32_t y = 0; y < src_h; ++y) memcpy(u->stg_ptr + (size_t)y * row_bytes, rgba + (size_t)y * src_stride, row_bytes);
+    if (!ahb) {
+        size_t row_bytes = (size_t)src_w * 4u;
+        if (src_stride == row_bytes) memcpy(f->stg_ptr, rgba, row_bytes * src_h);
+        else for (uint32_t y = 0; y < src_h; ++y) memcpy(f->stg_ptr + (size_t)y * row_bytes, rgba + (size_t)y * src_stride, row_bytes);
 
-    /* Measure the actual coherent staging bytes, after SHM copy, before GPU upload. */
-    if (probe) {
-        probe->rgb = w82c_pixels(u->stg_ptr, src_w, src_h, row_bytes, 4);
-        probe->aspect = aspect; probe->mode = mode; probe->staged = true;
+        /* Measure the actual coherent staging bytes, after SHM copy, before GPU upload. */
+        if (probe) {
+            probe->rgb = w82c_pixels(f->stg_ptr, src_w, src_h, row_bytes, 4);
+            probe->aspect = aspect; probe->mode = mode; probe->staged = true;
+        }
     }
-    if (u->vk.ResetCommandBuffer(u->cmd_buf, 0) != VK_SUCCESS) return gpu_error(u, "cmd reset");
+    if (u->vk.ResetCommandBuffer(f->cmd_buf, 0) != VK_SUCCESS) return gpu_error(u, "cmd reset");
     VkCommandBufferBeginInfo bi = { VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, NULL, VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT, NULL };
-    if (u->vk.BeginCommandBuffer(u->cmd_buf, &bi) != VK_SUCCESS) return gpu_error(u, "cmd begin");
-    barrier_src(u, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
-                VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
-    VkBufferImageCopy reg = { .imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 }, .imageExtent = { src_w, src_h, 1 } };
-    u->vk.CmdCopyBufferToImage(u->cmd_buf, u->stg_buf, u->src_img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &reg);
-    barrier_src(u, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
-                VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+    if (u->vk.BeginCommandBuffer(f->cmd_buf, &bi) != VK_SUCCESS) return gpu_error(u, "cmd begin");
+    if (ahb) foreign_barrier(u,f,true);
+    else {
+        barrier_src(u, f, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
+                    VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+        VkBufferImageCopy reg = { .imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 }, .imageExtent = { src_w, src_h, 1 } };
+        u->vk.CmdCopyBufferToImage(f->cmd_buf, f->stg_buf, f->src_img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &reg);
+        barrier_src(u, f, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                    VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
+                    VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
 
+    }
     VkClearValue clr = { .color = { .float32 = { 0.0f, 0.0f, 0.0f, 1.0f } } };
     VkRenderPassBeginInfo rbi = { VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO, NULL, u->render_pass, u->fbs[img_idx], { {0, 0}, u->extent }, 1, &clr };
-    u->vk.CmdBeginRenderPass(u->cmd_buf, &rbi, VK_SUBPASS_CONTENTS_INLINE);
     int32_t vx = 0, vy = 0; uint32_t vw = u->extent.width, vh = u->extent.height;
     aotx_w72b_upscaler_compute_viewport(src_w, src_h, u->extent.width, u->extent.height,
                                         (aotx_aspect_mode_t)aspect, &vx, &vy, &vw, &vh);
+    if (vw == u->extent.width && vh == u->extent.height) rbi.renderPass = u->overwrite_pass;
+    u->vk.CmdBeginRenderPass(f->cmd_buf, &rbi, VK_SUBPASS_CONTENTS_INLINE);
     VkViewport vp = { (float)vx, (float)vy, (float)vw, (float)vh, 0.0f, 1.0f };
     VkRect2D sc = { { vx, vy }, { vw, vh } };
-    u->vk.CmdSetViewport(u->cmd_buf, 0, 1, &vp); u->vk.CmdSetScissor(u->cmd_buf, 0, 1, &sc);
-    u->vk.CmdBindPipeline(u->cmd_buf, VK_PIPELINE_BIND_POINT_GRAPHICS, u->pipelines[mode]);
-    u->vk.CmdBindDescriptorSets(u->cmd_buf, VK_PIPELINE_BIND_POINT_GRAPHICS, u->pipe_layout, 0, 1, &u->desc_set, 0, NULL);
+    u->vk.CmdSetViewport(f->cmd_buf, 0, 1, &vp); u->vk.CmdSetScissor(f->cmd_buf, 0, 1, &sc);
+    u->vk.CmdBindPipeline(f->cmd_buf, VK_PIPELINE_BIND_POINT_GRAPHICS, u->pipelines[mode]);
+    u->vk.CmdBindDescriptorSets(f->cmd_buf, VK_PIPELINE_BIND_POINT_GRAPHICS, u->pipe_layout, 0, 1, &f->desc_set, 0, NULL);
     w72b_push_const_t pc = { (float)src_w, (float)src_h, (float)vw, (float)vh,
         1.0f / (float)src_w, 1.0f / (float)src_h, sharp, mode };
-    u->vk.CmdPushConstants(u->cmd_buf, u->pipe_layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
-    u->vk.CmdDraw(u->cmd_buf, 3, 1, 0, 0); u->vk.CmdEndRenderPass(u->cmd_buf);
-    if (u->vk.EndCommandBuffer(u->cmd_buf) != VK_SUCCESS) return gpu_error(u, "cmd end");
+    u->vk.CmdPushConstants(f->cmd_buf, u->pipe_layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
+    u->vk.CmdDraw(f->cmd_buf, 3, 1, 0, 0); u->vk.CmdEndRenderPass(f->cmd_buf);
+    if (ahb) foreign_barrier(u,f,false);
+    if (u->vk.EndCommandBuffer(f->cmd_buf) != VK_SUCCESS) return gpu_error(u, "cmd end");
 
     VkPipelineStageFlags ws = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    VkSubmitInfo si = { VK_STRUCTURE_TYPE_SUBMIT_INFO, NULL, 1, &u->img_avail, &ws, 1, &u->cmd_buf, 1, &u->render_done[img_idx] };
-    if (u->vk.ResetFences(u->dev, 1, &u->fence) != VK_SUCCESS ||
-        u->vk.QueueSubmit(u->queue, 1, &si, u->fence) != VK_SUCCESS) return gpu_error(u, "submit failed");
+    VkSemaphore done[2] = { u->render_done[img_idx], f->release };
+    VkSubmitInfo si = { VK_STRUCTURE_TYPE_SUBMIT_INFO, NULL, 1, &f->img_avail, &ws, 1, &f->cmd_buf, ahb ? 2u : 1u, done };
+    if (u->vk.ResetFences(u->dev, 1, &f->fence) != VK_SUCCESS ||
+        u->vk.QueueSubmit(u->queue, 1, &si, f->fence) != VK_SUCCESS) return gpu_error(u, "submit failed");
+    f->idle = false;
+    if (ahb) {
+        VkSemaphoreGetFdInfoKHR get = { VK_STRUCTURE_TYPE_SEMAPHORE_GET_FD_INFO_KHR,
+            NULL, f->release, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT };
+        int exp_fd = -1;
+        VkResult er = u->export_fd(u->dev, &get, &exp_fd);
+        if (er != VK_SUCCESS) {
+            /* Failed export is exceptional. Close any fd from non-conforming ICD
+             * and drain before allowing buffer reuse. */
+            if (exp_fd >= 0) close(exp_fd);
+            VkResult wr = u->vk.DeviceWaitIdle(u->dev);
+            if (release_fd) *release_fd = -1;
+            if (wr == VK_SUCCESS) {
+                for (unsigned i = 0; i < u->depth; ++i) u->frames[i].idle = true;
+                f->idle = true;
+            }
+            if (er == VK_ERROR_DEVICE_LOST || wr != VK_SUCCESS) {
+                u->ahb_props = NULL;
+                return gpu_error(u, "AHB release export");
+            }
+            if (er == VK_ERROR_EXTENSION_NOT_PRESENT || er == VK_ERROR_FEATURE_NOT_PRESENT) {
+                u->ahb_props = NULL;
+                return -ENOTSUP;
+            }
+            u->swapchain_valid = false;
+            set_err(u, "AHB release export transient");
+            return -EAGAIN;
+        }
+        /* A valid sync_file of -1 means already signalled. */
+        if (release_fd) *release_fd = exp_fd < 0 ? -2 : exp_fd;
+        else if (exp_fd >= 0) close(exp_fd);
+    }
+    u->next_frame = (u->next_frame + 1) % u->depth;
     VkPresentInfoKHR pi = { VK_STRUCTURE_TYPE_PRESENT_INFO_KHR, NULL, 1, &u->render_done[img_idx], 1, &u->swapchain, &img_idx, NULL };
     VkResult pr = u->vk.QueuePresentKHR(u->queue, &pi);
-    if (pr != VK_SUCCESS && pr != VK_SUBOPTIMAL_KHR && pr != VK_ERROR_OUT_OF_DATE_KHR)
+    if (pr != VK_SUCCESS && pr != VK_SUBOPTIMAL_KHR && pr != VK_ERROR_OUT_OF_DATE_KHR) {
+        if (ahb) drain_ahb_release_on_err(u, release_fd);
         return gpu_error(u, "present failed");
+    }
     if (pr == VK_ERROR_OUT_OF_DATE_KHR) u->swapchain_valid = false;
-    wait = wait_frame(u); if (wait) return wait;
     bool need_recreate = (pr == VK_ERROR_OUT_OF_DATE_KHR);
     if (!need_recreate && (pr == VK_SUBOPTIMAL_KHR || ar == VK_SUBOPTIMAL_KHR)) {
         VkSurfaceCapabilitiesKHR caps;
@@ -666,11 +859,10 @@ int w82c_present_rgba(aotx_w72b_upscaler_t *u, const uint8_t *rgba, uint32_t src
             (caps.currentExtent.width != u->extent.width || caps.currentExtent.height != u->extent.height))
             need_recreate = true;
     }
-    if (need_recreate) {
-        int rc = build_swapchain(u, u->extent.width, u->extent.height);
-        if (rc) return rc;
-        pthread_mutex_lock(&u->cfg_lock); u->swapchain_recreates++; pthread_mutex_unlock(&u->cfg_lock);
-        if (pr == VK_ERROR_OUT_OF_DATE_KHR) return -EAGAIN;
+    if (need_recreate) u->swapchain_valid = false; /* rebuild on next acquire, not before ACK */
+    if (pr == VK_ERROR_OUT_OF_DATE_KHR) {
+        if (ahb) drain_ahb_release_on_err(u, release_fd);
+        return -EAGAIN;
     }
     double dt_ms = (double)(mono_ns() - t0) / 1000000.0;
     pthread_mutex_lock(&u->cfg_lock);
@@ -681,9 +873,35 @@ int w82c_present_rgba(aotx_w72b_upscaler_t *u, const uint8_t *rgba, uint32_t src
 
     return 0;
 }
+
+int w82c_present_rgba(aotx_w72b_upscaler_t *u, const uint8_t *rgba, uint32_t w,
+                      uint32_t h, uint32_t stride, struct w82c_upload *probe) {
+    return present_source(u,rgba,w,h,stride,probe,NULL,0,NULL);
+}
+#ifdef __ANDROID__
+int w72_present_ahb(aotx_w72b_upscaler_t *u, struct AHardwareBuffer *buf, uint64_t id,
+                    uint32_t w, uint32_t h, int *release_fd) {
+    return present_source(u,NULL,w,h,w*4,NULL,buf,id,release_fd);
+}
+#endif
+
 #endif
 
 int aotx_w72b_upscaler_present_rgba(aotx_w72b_upscaler_t *u, const uint8_t *rgba,
                                     uint32_t src_w, uint32_t src_h, uint32_t src_stride) {
     return w82c_present_rgba(u, rgba, src_w, src_h, src_stride, NULL);
+}
+
+/* g_present_lock serializes snapshot, upload and detach. Coherent staging is
+ * read-only for the GPU; the IPC producer may already have reused its SHM. */
+const uint8_t *w72b_last_upload(aotx_w72b_upscaler_t *u, uint32_t w, uint32_t h) {
+#if defined(__ANDROID__) || defined(AOTX_TEST_VK)
+    if (u && u->vulkan_active) {
+        const struct upload_slot *f = &u->frames[u->next_frame ? u->next_frame - 1 : u->depth - 1];
+        if (f->src_w == w && f->src_h == h) return f->stg_ptr;
+    }
+#else
+    (void)u; (void)w; (void)h;
+#endif
+    return NULL;
 }

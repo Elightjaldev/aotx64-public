@@ -39,6 +39,8 @@ void aotx_w72b_upscaler_compute_viewport(uint32_t src_w, uint32_t src_h, uint32_
                                          aotx_aspect_mode_t mode, int32_t *vx, int32_t *vy,
                                          uint32_t *vw, uint32_t *vh);
 aotx_w72b_upscaler_t *aotx_w72b_upscaler_create(void);
+void aotx_w72b_game_present(aotx_w72b_upscaler_t *u, bool game);
+const char *aotx_w72b_present_info(aotx_w72b_upscaler_t *u);
 void aotx_w72b_upscaler_destroy(aotx_w72b_upscaler_t *u);
 int  aotx_w72b_upscaler_set_window(aotx_w72b_upscaler_t *u, void *native_window, int32_t width,
                                    int32_t height, const char *vk_lib_path);

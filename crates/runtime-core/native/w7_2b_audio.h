@@ -27,6 +27,8 @@ typedef struct aotx_audio_status {
 typedef struct aotx_w72b_audio {
     void *lib_handle, *stream, *aa_syms[17], *fn_set_buf_size;
     aotx_pcm_shm_t *pcm; /* immutable between start and close */
+    _Atomic uint32_t peak;
+    _Atomic int volume;
     float *ring, tone_phase;
     pthread_mutex_t ctrl_lock;
     pthread_t worker_thread;

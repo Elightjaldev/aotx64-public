@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
-#include "w7_2b_audio.h"
+#include "w10_va.h"
+#include "w9_audio_aaudio.h"
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -41,6 +42,7 @@ static size_t consume_lockfree(aotx_w72b_audio_t *a, void *out, size_t frames, b
     size_t sb = as_i16 ? sizeof(int16_t) : sizeof(float);
     if (LD(a->paused) || !LD(a->running) || !a->ring) { if (out && frames) memset(out, 0, frames * ch * sb); return 0u; }
     aotx_pcm_shm_t *p = a->pcm;
+    if (p && out && ch==2 && !as_i16) return w9_render(a,out,frames);
     if (p) {
         uint32_t rd = LDR(p->read_idx), avail = LD(p->write_idx) - rd;
         size_t left = avail < frames ? avail : frames;
@@ -155,9 +157,10 @@ int aotx_w72b_audio_init(aotx_w72b_audio_t *a) {
     if (!a) return -EINVAL;
     memset(a, 0, sizeof(*a));
     atomic_init(&a->wake_rfd, -1); atomic_init(&a->wake_wfd, -1); atomic_init(&a->sample_rate, 48000); atomic_init(&a->channels, 2);
+    atomic_init(&a->volume,100);
     atomic_init(&a->safe_mode, false); atomic_init(&a->buffer_mult, 1);
-    a->ring = (float *)calloc(AOTX_AUDIO_RING_FRAMES * AOTX_AUDIO_MAX_CH, sizeof(float));
-    if (!a->ring || pthread_mutex_init(&a->ctrl_lock, NULL) != 0) { free(a->ring); a->ring = NULL; return -ENOMEM; }
+    a->ring = (float *)w10_buffer("audio.ring",AOTX_AUDIO_RING_FRAMES * AOTX_AUDIO_MAX_CH * sizeof(float));
+    if (!a->ring || pthread_mutex_init(&a->ctrl_lock, NULL) != 0) { w10_release(a->ring,AOTX_AUDIO_RING_FRAMES * AOTX_AUDIO_MAX_CH * sizeof(float)); a->ring = NULL; return -ENOMEM; }
     a->lock_init = true;
     void *h = dlopen("libaaudio.so", RTLD_LAZY | RTLD_LOCAL);
     if (h && load_syms(a, h)) { a->lib_handle = h; ST(a->lib_loaded, true); snprintf(a->diag, sizeof(a->diag), "aaudio_loaded"); }
@@ -185,7 +188,7 @@ void aotx_w72b_audio_destroy(aotx_w72b_audio_t *a) {
     if (!a) return;
     aotx_w72b_audio_stop(a);
     if (a->lib_handle) { dlclose(a->lib_handle); a->lib_handle = NULL; }
-    free(a->ring); a->ring = NULL;
+    w10_release(a->ring,AOTX_AUDIO_RING_FRAMES * AOTX_AUDIO_MAX_CH * sizeof(float)); a->ring = NULL;
     if (a->lock_init) { pthread_mutex_destroy(&a->ctrl_lock); a->lock_init = false; }
 }
 int aotx_w72b_audio_start(aotx_w72b_audio_t *a, int32_t sr, int32_t ch, aotx_audio_fmt_t fmt, bool fv) {
@@ -195,6 +198,7 @@ int aotx_w72b_audio_start(aotx_w72b_audio_t *a, int32_t sr, int32_t ch, aotx_aud
     pthread_mutex_lock(&a->ctrl_lock);
     a->tone_phase = 0.0f; ST(a->wake_rfd, fds[0]); ST(a->wake_wfd, fds[1]); ST(a->worker_stop, false); ST(a->reconnect_pending, false);
     ST(a->sample_rate, sr > 0 ? sr : 48000); ST(a->channels, (ch >= 1 && ch <= (int32_t)AOTX_AUDIO_MAX_CH) ? ch : 2);
+    ST(a->peak,0);
     ST(a->stream_fmt, (int32_t)fmt); ST(a->write_idx, 0u); ST(a->read_idx, 0u); ST(a->callbacks, 0u);
     ST(a->underrun_count, 0u); ST(a->reconnect_ok_count, 0u); ST(a->reconnect_fail_count, 0u); ST(a->paused, false);
     bool defer = a->pcm && !fv && LD(a->lib_loaded);
@@ -223,9 +227,14 @@ static int set_paused(aotx_w72b_audio_t *a, bool p) {
     pthread_mutex_lock(&a->ctrl_lock);
     int rc = 0;
     if (LD(a->running) && !LD(a->worker_stop) && LD(a->paused) != p) {
+        if (!p && a->pcm && !a->stream) ST(a->pcm->read_idx,LD(a->pcm->write_idx));
         ST(a->paused, p); ST(a->stream_active, false);
         if (p || awaiting_pcm_locked(a)) {
             if (a->stream && CALL1(a, S_PAUSE, a->stream) != AA_OK) ST(a->reconnect_pending, true);
+            if (p && a->pcm && a->stream) {
+                close_live_locked(a);
+                ST(a->reconnect_pending,true);
+            }
         } else if (atomic_exchange(&a->reconnect_pending, false) ||
                    (!LD(a->virtual_mode) && (!a->stream || CALL1(a, S_START, a->stream) != AA_OK))) rc = reconnect_locked(a);
         else ST(a->stream_active, true);

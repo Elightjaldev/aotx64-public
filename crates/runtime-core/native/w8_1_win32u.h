@@ -1,3 +1,4 @@
+#ifndef AOTX_WIN32U_VK_HELPER
 /* Included in the Android Wine 11 nulldrv (driver.c). Only the Wine queue
  * thread calls USER/GDI. Dirty notifications from dce.c hold a surface lock,
  * so they must neither compose nor enter the server. */
@@ -158,3 +159,90 @@ static void sb_compose(void)
     if (copied) sb_frame(bits, w, h, w*4, 0);
     NtGdiDeleteObjectApp(bitmap);
 }
+#else /* AOTX_WIN32U_VK_HELPER */
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#define AOTX_WIN32U_VK_SANITIZER_V1 1
+
+/* Wine's winevulkan thunk64_vkCreateDevice allocates VkDeviceCreateInfo and
+ * its pNext feature structs from an uninitialized stack conversion_context
+ * buffer (dlls/winevulkan/vulkan_private.h:66, vulkan_thunks.c:56699,56706),
+ * leaving 4-byte struct padding words containing stale stack residue.
+ * Qualcomm Adreno Vulkan Driver 0.800.36 rejects such structs with
+ * VK_ERROR_FEATURE_NOT_PRESENT (-8) even when every requested feature bit is
+ * supported (diffs=0, pad_nz=12 -> r_zpad=0 on RMX5051). */
+static __attribute__((noinline)) void aotx_vk_zero_stack(void)
+{
+    volatile unsigned char buf[16384];
+    for (size_t i = 0; i < sizeof(buf); ++i) buf[i] = 0;
+}
+
+static inline unsigned int aotx_vk_pnext_tail_pad_offset(uint32_t stype)
+{
+    switch (stype)
+    {
+    case 1000059000u: return 236u; /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2 */
+    case 51u:         return 204u; /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES */
+    case 53u:         return 76u;  /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES */
+    case 55u:         return 100u; /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_4_FEATURES */
+    case 1000455000u: return 140u; /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_FEATURES_EXT */
+    case 1000251000u:              /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADER_INTERLOCK_FEATURES_EXT */
+    case 1000272000u:              /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAP_MEMORY_PLACED_FEATURES_EXT */
+    case 1000286000u: return 28u;  /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ROBUSTNESS_2_FEATURES_EXT/KHR */
+    case 1000102000u:              /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DEPTH_CLIP_ENABLE_FEATURES_EXT */
+    case 1000238000u:              /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PRIORITY_FEATURES_EXT */
+    case 1000248000u:              /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR */
+    case 1000275000u:              /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_EXT */
+    case 1000294001u:              /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR */
+    case 1000320000u:              /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_GRAPHICS_PIPELINE_LIBRARY_FEATURES_EXT */
+    case 1000339000u:              /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ATTACHMENT_FEEDBACK_LOOP_LAYOUT_FEATURES_EXT */
+    case 1000392000u:              /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MULTI_DRAW_FEATURES_EXT */
+    case 1000412000u:              /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PAGEABLE_DEVICE_LOCAL_MEMORY_FEATURES_EXT */
+    case 1000422000u:              /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_NON_SEAMLESS_CUBE_MAP_FEATURES_EXT */
+    case 1000462000u:              /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_MODULE_IDENTIFIER_FEATURES_EXT */
+    case 1000470000u:              /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_5_FEATURES_KHR */
+    case 1000546000u:              /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_POOL_OVERALLOCATION_FEATURES_NV */
+    case 1000555000u:              /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAW_ACCESS_CHAINS_FEATURES_NV */
+    case 1000562000u: return 20u;  /* VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_7_FEATURES_KHR */
+    default:          return 0u;
+    }
+}
+
+static inline unsigned int aotx_vk_clear_u32_pad(unsigned char *base, size_t off)
+{
+    uint32_t v = 0, zero = 0;
+    memcpy(&v, base + off, sizeof(v));
+    if (!v) return 0u;
+    memcpy(base + off, &zero, sizeof(zero));
+    return 1u;
+}
+
+static inline unsigned int aotx_vk_sanitize_device_create_info(void *ci_ptr)
+{
+    unsigned char *ci = (unsigned char *)ci_ptr;
+    unsigned char *node = NULL;
+    unsigned int cleared = 0u, steps = 0u;
+    if (!ci) return 0u;
+    /* VkDeviceCreateInfo 64-bit ABI padding holes: +4 (sType..pNext),
+     * +36 (enabledLayerCount..ppEnabledLayerNames), +52 (enabledExtensionCount..ppEnabledExtensionNames). */
+    cleared += aotx_vk_clear_u32_pad(ci, 4u);
+    cleared += aotx_vk_clear_u32_pad(ci, 36u);
+    cleared += aotx_vk_clear_u32_pad(ci, 52u);
+    memcpy(&node, ci + 8u, sizeof(node));
+    while (node && steps++ < 128u)
+    {
+        uint32_t stype = 0u;
+        unsigned int tail_off;
+        unsigned char *next = NULL;
+        memcpy(&stype, node, sizeof(stype));
+        cleared += aotx_vk_clear_u32_pad(node, 4u);
+        tail_off = aotx_vk_pnext_tail_pad_offset(stype);
+        if (tail_off) cleared += aotx_vk_clear_u32_pad(node, tail_off);
+        memcpy(&next, node + 8u, sizeof(next));
+        node = next;
+    }
+    return cleared;
+}
+#endif /* !AOTX_WIN32U_VK_HELPER */
